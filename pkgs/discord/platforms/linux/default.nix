@@ -16,6 +16,7 @@
   addDriverRunpath,
   makeDesktopItem,
   autoPatchelfHook,
+  patchelf,
   cups,
   curl,
   libdrm,
@@ -34,14 +35,13 @@
   libpulseaudio,
   libcxx,
   systemdLibs,
-  atk,
-  at-spi2-atk,
   at-spi2-core,
   cairo,
   dbus,
   expat,
   ffmpeg_7-headless,
   fontconfig,
+  krb5,
   freetype,
   gdk-pixbuf,
   glib,
@@ -82,8 +82,6 @@ in
     libdrm
     libgbm
     alsa-lib
-    atk
-    at-spi2-atk
     at-spi2-core
     cairo
     cups
@@ -122,11 +120,10 @@ in
     libsecret
     pciutils
     curl
+    # Chromium dlopens GSSAPI for HTTP Negotiate authentication
+    krb5.lib
   ]
-  ++ lib.optionals withTTS [ speechd-minimal ]
-  # NDI dlopens the FFmpeg 7 ABI for compressed audio and video decoding
-  # Its bundled libraries do not include libavcodec.so.61 or libavutil.so.59
-  ++ lib.optionals (moduleSrcs ? discord_ndi) [ ffmpeg_7-headless.lib ];
+  ++ lib.optionals withTTS [ speechd-minimal ];
 
   # Keep NSS out of LD_LIBRARY_PATH so xdg-open cannot leak an incompatible
   # version into Firefox children; autoPatchelf finds it through buildInputs
@@ -137,7 +134,8 @@ in
     brotli
     autoPatchelfHook
     wrapGAppsHook3
-  ];
+  ]
+  ++ lib.optionals (moduleSrcs ? discord_ndi) [ patchelf ];
 
   buildInputs = finalAttrs.runtimeLibraries ++ [
     nss
@@ -177,6 +175,16 @@ in
     ln --symbolic "$desktopItem/share/applications" $out/share/
 
     runHook postInstall
+  '';
+
+  preFixup = lib.optionalString (moduleSrcs ? discord_ndi) ''
+    addNdiCodecRunpath() {
+      # NDI dlopens the FFmpeg 7 ABI; keep it out of other processes' search paths
+      patchelf --add-rpath "${ffmpeg_7-headless.lib}/lib" \
+        "$out/${layout.modulesDir}/discord_ndi/libndi.so.6"
+    }
+    # autoPatchelf rewrites RUNPATH from link-time dependencies
+    postFixupHooks+=(addNdiCodecRunpath)
   '';
 
   # GApps prepares its wrapper arguments in preFixupPhases
