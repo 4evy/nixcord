@@ -6,7 +6,7 @@
 }:
 let
   buildClientMod = callPackage ../build-client-mod/build-client-mod.nix { };
-  version = "2026-11-30-unstable-2026-11-30";
+  version = "2026-12-01-unstable-2026-11-30";
   rev = "b7d4539629643091bff63b2ef26fb0b4be27aa8d";
   hash = "sha256-F9UJwnQ2kKZGDgaIYYpbJyiTdBUzrrnUaQa1nDfzFPc=";
   bunDepsHash = "sha256-mwaA1pyXAGrlxLNGV5lCtvBRIYJbPXsMHPqmd3uQs9s=";
