@@ -1,3 +1,4 @@
+import type { ParsedPluginsResult, SettingType } from '@nixcord/domain';
 import { generatePluginSchema } from '@nixcord/nix-generator';
 import { categorizePlugins, type ParsePluginsOptions } from '@nixcord/parser';
 import { Effect, Record, Schema } from 'effect';
@@ -21,6 +22,56 @@ export type {
   GeneratePluginOptionsSummary,
 } from './params.js';
 export { validateParsedResults } from './sources.js';
+
+// Both clients with profiles still migrate these flat keys at startup
+const customRpcLegacyTypes = [
+  [
+    { kind: 'string', nullable: true },
+    [
+      'appID',
+      'appName',
+      'details',
+      'detailsURL',
+      'state',
+      'stateURL',
+      'streamLink',
+      'imageBig',
+      'imageBigURL',
+      'imageBigTooltip',
+      'imageSmall',
+      'imageSmallURL',
+      'imageSmallTooltip',
+      'buttonOneText',
+      'buttonOneURL',
+      'buttonTwoText',
+      'buttonTwoURL',
+    ],
+  ],
+  [{ kind: 'integer' }, ['startTime', 'endTime', 'partySize', 'partyMaxSize']],
+  [{ kind: 'enum', values: [0, 1, 2, 3] }, ['timestampMode']],
+  [{ kind: 'enum', values: [0, 1, 2, 3, 4, 5, 6] }, ['type']],
+] as const satisfies readonly (readonly [SettingType, readonly string[]])[];
+
+const customRpcLegacySettings = Object.fromEntries(
+  customRpcLegacyTypes.flatMap(([type, names]) =>
+    names.map((name) => [name, { name, type }] as const)
+  )
+);
+
+const withLegacyCustomRpcSettings = (result: ParsedPluginsResult): ParsedPluginsResult => {
+  const plugin = result.vencordPlugins.CustomRPC;
+  if (!plugin?.settings.profiles) return result;
+  return {
+    ...result,
+    vencordPlugins: {
+      ...result.vencordPlugins,
+      CustomRPC: {
+        ...plugin,
+        settings: { ...customRpcLegacySettings, ...plugin.settings },
+      },
+    },
+  };
+};
 
 // Return the generation effect without choosing a runtime for API callers
 // Promise consumers execute it with Effect.runPromise
@@ -117,7 +168,10 @@ export const generatePluginOptions = (
     }
 
     const categorized = yield* generationValue('generation', () =>
-      categorizePlugins(vencordResult, equicordResult)
+      categorizePlugins(
+        withLegacyCustomRpcSettings(vencordResult),
+        equicordResult && withLegacyCustomRpcSettings(equicordResult)
+      )
     );
 
     if (verbose) {

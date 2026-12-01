@@ -1160,6 +1160,75 @@
     };
     "customRpc" = {
       "settings" = {
+        "appId" = {
+          "type" = "types.nullOr types.str";
+        };
+        "appName" = {
+          "type" = "types.nullOr types.str";
+        };
+        "details" = {
+          "type" = "types.nullOr types.str";
+        };
+        "detailsUrl" = {
+          "type" = "types.nullOr types.str";
+        };
+        "state" = {
+          "type" = "types.nullOr types.str";
+        };
+        "stateUrl" = {
+          "type" = "types.nullOr types.str";
+        };
+        "streamLink" = {
+          "type" = "types.nullOr types.str";
+        };
+        "imageBig" = {
+          "type" = "types.nullOr types.str";
+        };
+        "imageBigUrl" = {
+          "type" = "types.nullOr types.str";
+        };
+        "imageBigTooltip" = {
+          "type" = "types.nullOr types.str";
+        };
+        "imageSmall" = {
+          "type" = "types.nullOr types.str";
+        };
+        "imageSmallUrl" = {
+          "type" = "types.nullOr types.str";
+        };
+        "imageSmallTooltip" = {
+          "type" = "types.nullOr types.str";
+        };
+        "buttonOneText" = {
+          "type" = "types.nullOr types.str";
+        };
+        "buttonOneUrl" = {
+          "type" = "types.nullOr types.str";
+        };
+        "buttonTwoText" = {
+          "type" = "types.nullOr types.str";
+        };
+        "buttonTwoUrl" = {
+          "type" = "types.nullOr types.str";
+        };
+        "startTime" = {
+          "type" = "types.int";
+        };
+        "endTime" = {
+          "type" = "types.int";
+        };
+        "partySize" = {
+          "type" = "types.int";
+        };
+        "partyMaxSize" = {
+          "type" = "types.int";
+        };
+        "timestampMode" = {
+          "type" = "types.enum";
+        };
+        "type" = {
+          "type" = "types.enum";
+        };
         "enablePresence" = {
           "type" = "types.bool";
         };
