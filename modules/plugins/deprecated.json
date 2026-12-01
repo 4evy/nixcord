@@ -264,6 +264,17 @@
         "date": "2026-11-23"
       }
     },
+    "questify": {
+      "autoCompleteQuestTypes": {
+        "date": "2026-11-25"
+      },
+      "disableRelocationNotices": {
+        "date": "2026-11-26"
+      },
+      "questButtonIncludedTypes": {
+        "date": "2026-11-25"
+      }
+    },
     "serverListIndicators": {
       "useCompact": {
         "date": "2026-10-31"

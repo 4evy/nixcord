@@ -559,6 +559,10 @@ in
       default = true;
     };
   };
+  "betterTimeMention" = {
+    enable = lib.options.mkEnableOption "Lets @time take durations like 24m or 2 hours and zoned times like UTC 02:45, 0300 GMT+2 or Europe/Berlin 15:00. (Equicord-only)";
+
+  };
   "betterUploadButton" = {
     enable = lib.options.mkEnableOption "Upload with a single click, open menu with right click (Shared between Vencord and Equicord)";
 
@@ -1575,12 +1579,56 @@ in
     };
   };
   "customRpc" = {
-    enable = lib.options.mkEnableOption "Add a fully customisable Rich Presence (Game status) to your Discord profile (Equicord-only)";
+    enable = lib.options.mkEnableOption "Add a fully customisable Rich Presence (Game status) to your Discord profile (Shared between Vencord and Equicord)";
     "appId" = lib.options.mkOption {
       type = lib.types.nullOr lib.types.str;
       description = "";
     };
     "appName" = lib.options.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      description = "";
+    };
+    "details" = lib.options.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      description = "";
+    };
+    "detailsUrl" = lib.options.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      description = "";
+    };
+    "state" = lib.options.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      description = "";
+    };
+    "stateUrl" = lib.options.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      description = "";
+    };
+    "streamLink" = lib.options.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      description = "";
+    };
+    "imageBig" = lib.options.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      description = "";
+    };
+    "imageBigUrl" = lib.options.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      description = "";
+    };
+    "imageBigTooltip" = lib.options.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      description = "";
+    };
+    "imageSmall" = lib.options.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      description = "";
+    };
+    "imageSmallUrl" = lib.options.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      description = "";
+    };
+    "imageSmallTooltip" = lib.options.mkOption {
       type = lib.types.nullOr lib.types.str;
       description = "";
     };
@@ -1600,48 +1648,11 @@ in
       type = lib.types.nullOr lib.types.str;
       description = "";
     };
-    "details" = lib.options.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      description = "";
-    };
-    "detailsUrl" = lib.options.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      description = "";
-    };
-    "enablePresence" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Whether to show the presence";
-      default = true;
-    };
-    "endTime" = lib.options.mkOption {
+    "startTime" = lib.options.mkOption {
       type = lib.types.int;
       description = "";
     };
-    "imageBig" = lib.options.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      description = "";
-    };
-    "imageBigTooltip" = lib.options.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      description = "";
-    };
-    "imageBigUrl" = lib.options.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      description = "";
-    };
-    "imageSmall" = lib.options.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      description = "";
-    };
-    "imageSmallTooltip" = lib.options.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      description = "";
-    };
-    "imageSmallUrl" = lib.options.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      description = "";
-    };
-    "partyMaxSize" = lib.options.mkOption {
+    "endTime" = lib.options.mkOption {
       type = lib.types.int;
       description = "";
     };
@@ -1649,28 +1660,8 @@ in
       type = lib.types.int;
       description = "";
     };
-    "profiles" = lib.options.mkOption {
-      type = lib.types.listOf jsonAttrs;
-      description = "";
-    };
-    "selectedProfileId" = lib.options.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      description = "";
-    };
-    "startTime" = lib.options.mkOption {
+    "partyMaxSize" = lib.options.mkOption {
       type = lib.types.int;
-      description = "";
-    };
-    "state" = lib.options.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      description = "";
-    };
-    "stateUrl" = lib.options.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      description = "";
-    };
-    "streamLink" = lib.options.mkOption {
-      type = lib.types.nullOr lib.types.str;
       description = "";
     };
     "timestampMode" = lib.options.mkOption {
@@ -1692,6 +1683,19 @@ in
         5
         6
       ];
+      description = "";
+    };
+    "enablePresence" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Whether to show the presence";
+      default = true;
+    };
+    "profiles" = lib.options.mkOption {
+      type = lib.types.listOf jsonAttrs;
+      description = "";
+    };
+    "selectedProfileId" = lib.options.mkOption {
+      type = lib.types.nullOr lib.types.str;
       description = "";
     };
   };
@@ -2318,7 +2322,7 @@ in
 
   };
   "editUsers" = {
-    enable = lib.options.mkEnableOption "Customize how users appear in your Discord client. (Vencord-only)";
+    enable = lib.options.mkEnableOption "Customize how users appear in your Discord client. (Shared between Vencord and Equicord)";
     "users" = lib.options.mkOption {
       type = jsonAttrs;
       description = "";
@@ -5829,7 +5833,7 @@ in
     "migrationVersion" = lib.options.mkOption {
       type = lib.types.int;
       description = "The current migration version of the settings.";
-      default = 1;
+      default = 2;
     };
     "acknowledgedNotices" = lib.options.mkOption {
       type = jsonAttrs;
@@ -5841,19 +5845,14 @@ in
       description = "Disable all Quest features. (restart required)";
       default = false;
     };
-    "disableRelocationNotices" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Disable Quest relocation notices in the Discovery page. (restart required)";
-      default = true;
-    };
     "disableSponsoredBanner" = lib.options.mkOption {
       type = lib.types.bool;
-      description = "Disable the sponsored banner on the Quest page. (restart required)";
+      description = "Disable the sponsored banner on the Quest page.";
       default = false;
     };
     "disableAccountPanelPromo" = lib.options.mkOption {
       type = lib.types.bool;
-      description = "Disable the promoted Quest popup above your account panel. (restart required)";
+      description = "Disable the promoted Quest popup above your account panel.";
       default = true;
     };
     "disableAccountPanelQuestProgress" = lib.options.mkOption {
@@ -5906,9 +5905,14 @@ in
       description = "Automatically enroll in and complete eligible available Quests with supported and enabled task types on successful fetches while Discord is running.";
       default = false;
     };
+    "staggerSequentialAutoCompletes" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Stagger sequentially auto-completing Quests with 5s-3m delays.";
+      default = true;
+    };
     "autoCompleteQuestsSimultaneously" = lib.options.mkOption {
       type = lib.types.bool;
-      description = "Complete Quests simultaneously rather than sequentially. (restart required)";
+      description = "Simultaneously auto-complete Quests rather than sequentially. (restart required)";
       default = false;
     };
     "completeVideoQuestsQuicker" = lib.options.mkOption {
@@ -5921,18 +5925,30 @@ in
       description = "Prevent pausing the video when the Quest modal loses focus. (restart required)";
       default = false;
     };
-    "autoCompleteQuestTypes" = lib.options.mkOption {
-      type = jsonAttrs;
-      description = "Which types of Quests to auto-complete in the background. (restart required)";
-      default = {
-        "WATCH_VIDEO" = false;
-        "WATCH_VIDEO_ON_MOBILE" = false;
-        "ACHIEVEMENT_IN_ACTIVITY" = false;
-        "PLAY_ACTIVITY" = false;
-        "PLAY_ON_DESKTOP" = false;
-        "PLAY_ON_PLAYSTATION" = false;
-        "PLAY_ON_XBOX" = false;
-      };
+    "autoCompleteQuestCombinations" = lib.options.mkOption {
+      type = lib.types.listOf lib.types.str;
+      description = "Which reward and task combinations to auto-complete. (restart required)";
+      default = [ ];
+    };
+    "preventNotificationCombinations" = lib.options.mkOption {
+      type = lib.types.listOf lib.types.str;
+      description = "Reward and task combinations ignored by Quest Button visibility, badge count, and new Quest alerts.";
+      default = [ ];
+    };
+    "preventNotificationTerms" = lib.options.mkOption {
+      type = lib.types.str;
+      description = "Comma-separated terms ignored by Quest Button visibility, badge count, and new Quest alerts.";
+      default = "";
+    };
+    "hiddenQuestCombinations" = lib.options.mkOption {
+      type = lib.types.listOf lib.types.str;
+      description = "Reward and task combinations hidden from the Quests page and ignored by all Questify settings.";
+      default = [ ];
+    };
+    "hiddenQuestTerms" = lib.options.mkOption {
+      type = lib.types.str;
+      description = "Comma-separated terms hidden from the Quests page and ignored by all Questify settings.";
+      default = "";
     };
     "questButtonDisplay" = lib.options.mkOption {
       type = lib.types.enum [
@@ -5942,25 +5958,6 @@ in
       ];
       description = "Which display type to use for the Quest button in the server list. (restart required)";
       default = "always";
-    };
-    "questButtonIncludedTypes" = lib.options.mkOption {
-      type = jsonAttrs;
-      description = "Which reward types and Quest types to include when displaying Quest counts on the Quest button.";
-      default = {
-        "1" = true;
-        "2" = true;
-        "3" = true;
-        "4" = true;
-        "5" = true;
-        "WATCH_VIDEO" = true;
-        "WATCH_VIDEO_ON_MOBILE" = true;
-        "ACHIEVEMENT_IN_ACTIVITY" = true;
-        "ACHIEVEMENT_IN_GAME" = true;
-        "PLAY_ACTIVITY" = true;
-        "PLAY_ON_DESKTOP" = true;
-        "PLAY_ON_PLAYSTATION" = true;
-        "PLAY_ON_XBOX" = true;
-      };
     };
     "questButtonIndicator" = lib.options.mkOption {
       type = lib.types.enum [

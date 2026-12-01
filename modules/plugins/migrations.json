@@ -6293,6 +6293,18 @@
       "spotifyLyricsApiUrl"
     ],
     [
+      "questify",
+      "autoCompleteQuestTypes"
+    ],
+    [
+      "questify",
+      "disableRelocationNotices"
+    ],
+    [
+      "questify",
+      "questButtonIncludedTypes"
+    ],
+    [
       "serverListIndicators",
       "useCompact"
     ],
