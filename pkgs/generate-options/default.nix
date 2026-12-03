@@ -12,7 +12,6 @@
 let
   bun = callPackage ../../nix/bun/bun.nix { };
   buildBunPackage = callPackage ../bun/build-package.nix { };
-  sources = import ./sources.nix { inherit lib; };
 in
 buildBunPackage {
   pname = "plugin-options";
@@ -21,9 +20,17 @@ buildBunPackage {
   __structuredAttrs = true;
   strictDeps = true;
 
-  src = sources.project;
+  src = lib.fileset.toSource {
+    root = ../..;
+    fileset = (import ./filesets.nix { inherit lib; }).project;
+  };
 
   bunDeps = callPackage ./node-modules.nix { };
+
+  env = {
+    vencordSource = "${vencordSource}";
+    equicordSource = "${equicordSource}";
+  };
 
   passthru.updateScript = nix-update-script {
     attrPath = "generate";
@@ -75,14 +82,14 @@ buildBunPackage {
     cp modules/plugins/migrations.nix "$out/plugins/migrations.nix"
 
     ${lib.strings.optionalString (!skipGitMigrations) ''
-      git config --global --add safe.directory "${vencordSource}"
-      git config --global --add safe.directory "${equicordSource}"
+      git config --global --add safe.directory "$vencordSource"
+      git config --global --add safe.directory "$equicordSource"
     ''}
 
     ${lib.meta.getExe bun} packages/cli/dist/index.js \
-      --vencord "${vencordSource}" \
+      --vencord "$vencordSource" \
       --vencord-plugins src/plugins \
-      --equicord "${equicordSource}" \
+      --equicord "$equicordSource" \
       --equicord-plugins src/equicordplugins \
       --output "$out/dummy.nix" \
       --overrides modules/plugins/overrides.json \
@@ -102,13 +109,9 @@ buildBunPackage {
     export NIX_STATE_DIR="$TMPDIR/nix-state"
     mkdir --parents "$NIX_STATE_DIR"
 
-    for nixFile in "$out/plugins"/*.nix; do
-      if ! nix-instantiate --parse "$nixFile" > /dev/null 2>&1; then
-        echo "ERROR: Invalid Nix syntax in $nixFile"
-        nix-instantiate --parse "$nixFile" 2>&1 || true
-        exit 1
-      fi
-    done
+    while IFS= read -r -d "" nixFile; do
+      nix-instantiate --parse "$nixFile" > /dev/null
+    done < <(find "$out/plugins" -type f -name '*.nix' -print0)
 
     while IFS= read -r -d "" jsonFile; do
       ${lib.meta.getExe bun} --eval \

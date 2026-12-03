@@ -12,6 +12,11 @@ let
       map lib.fileset.maybeMissing [
         ./site/dist
         ./site/node_modules
+        ./site/.options-json-result
+        ./site/public/options.json
+        ./site/public/nixcord-logo.svg
+        ./site/public/nixcord-social-preview.png
+        ./site/public/nixcord-social-preview.svg
       ]
     )
   );
@@ -21,7 +26,7 @@ let
     fileset = lib.fileset.unions [
       ../modules/plugins/parse-rules.json
       # The generator project already includes workspace manifests and TS config
-      (lib.fileset.fromSource (import ../pkgs/generate-options/sources.nix { inherit lib; }).project)
+      (import ../pkgs/generate-options/filesets.nix { inherit lib; }).project
       siteSources
     ];
   };
