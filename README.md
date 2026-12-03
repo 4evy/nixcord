@@ -98,7 +98,7 @@ From your Nix configuration directory, pin Nixcord and Nixpkgs with
 
 ```sh
 nix-shell --packages npins --run 'npins init --bare'
-nix-shell --packages npins --run 'npins add github NixOS nixpkgs --branch nixos-26.05 --name nixpkgs'
+nix-shell --packages npins --run 'npins add github NixOS nixpkgs --branch nixos-26.11 --name nixpkgs'
 nix-shell --packages npins --run 'npins add github 4evy nixcord --branch main'
 ```
 
