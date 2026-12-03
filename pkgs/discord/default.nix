@@ -122,11 +122,12 @@ stdenv.mkDerivation (
             inherit
               binaryName
               layout
-              moduleSrcs
               commandLineArgs
               hasDeployKrisp
               deployKrisp
               ;
+            # The installer copies the separately prepared Krisp module
+            moduleSrcs = builtins.removeAttrs moduleSrcs [ "discord_krisp" ];
           }
           // (
             if stdenv.hostPlatform.isLinux then

@@ -115,7 +115,7 @@ in
     libappindicator
     libdbusmenu
     wayland
-    stdenv.cc.cc
+    (lib.getLib stdenv.cc.cc)
     # Electron dlopens these for keyring storage, GPU discovery and Crashpad
     libsecret
     pciutils
@@ -163,10 +163,6 @@ in
       mkdir --parents "$out/${layout.modulesDir}/${name}"
       brotli --decompress < ${src} | tar --extract --file=- --strip-components=1 --directory "$out/${layout.modulesDir}/${name}"
     '') moduleSrcs}
-
-    ${lib.optionalString (moduleSrcs ? discord_krisp) ''
-      mkdir --parents "$out/${layout.modulesDir}/discord_krisp/KMS/logs"
-    ''}
 
     ln --symbolic "$out/${layout.executable}" $out/bin/
     # Preserve support for case-insensitive build filesystems
@@ -218,8 +214,7 @@ in
 
   desktopItem = makeDesktopItem {
     name = finalAttrs.pname;
-    # Desktop URI handlers only forward the URL when Exec has a field code
-    exec = "${binaryName} %U";
+    exec = "${binaryName} --url -- %u";
     icon = finalAttrs.pname;
     inherit desktopName;
     comment = finalAttrs.meta.description;

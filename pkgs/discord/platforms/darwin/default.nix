@@ -6,7 +6,6 @@
   darwin,
   ffmpeg_7-headless,
   python3,
-  writeText,
   rcodesign,
   binaryName,
   layout,
@@ -81,25 +80,20 @@ in
       source ${darwin.signingUtils}
       sign "$out/${layout.modulesDir}/discord_ndi/libndi.dylib"
     ''
-    + ''
-      # Redirect module data APIs without changing native code or signatures
-      ${lib.strings.concatMapStringsSep "\n"
-        (module: ''
-          cat ${
-            writeText "${module}-redirect.js" (
-              "\n"
-              + ''
-                require('${./modules/redirect.cjs}')(module.exports, '${module}');
-              ''
-            )
-          } >> "$out/${layout.modulesDir}/${module}/index.js"
-        '')
+    # Redirect module data APIs only for modules shipped by the selected source
+    +
+      lib.concatMapStrings
+        (
+          module:
+          lib.optionalString (builtins.hasAttr module moduleSrcs) ''
+            printf '\n%s\n' "require('${./modules/redirect.cjs}')(module.exports, '${module}');" \
+              >> "$out/${layout.modulesDir}/${module}/index.js"
+          ''
+        )
         [
           "discord_intents"
           "discord_notifications"
-        ]
-      }
-    '';
+        ];
 
   postFixup = ''
     mv "$out/${layout.executable}" "$out/${layout.executable}.unwrapped"
