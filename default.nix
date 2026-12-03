@@ -9,34 +9,14 @@
   revision ? "main",
 }:
 let
-  packages = import ./pkgs {
-    inherit pkgs revision;
+  packagesFor = pkgs: import ./pkgs { inherit pkgs revision; };
+  packages = packagesFor pkgs;
+  moduleOutputs = import ./nix/mk-module-outputs.nix {
+    file = "${toString ./.}/default.nix";
+    getClientPackages = args: packagesFor args.pkgs;
   };
-  mkModule =
-    {
-      class,
-      module,
-      output,
-    }:
-    { pkgs, ... }:
-    let
-      location = "${toString ./.}/default.nix#${output}";
-    in
-    {
-      _class = class;
-      _file = location;
-      key = location;
-      imports = [ module ];
-      _module.args.clientPackages = import ./pkgs {
-        inherit pkgs revision;
-      };
-    };
-  moduleOutputs = import ./nix/mk-module-outputs.nix { inherit mkModule; };
   overlay = final: _previous: {
-    nixcord = import ./pkgs {
-      pkgs = final;
-      inherit revision;
-    };
+    nixcord = packagesFor final;
   };
 in
 packages
