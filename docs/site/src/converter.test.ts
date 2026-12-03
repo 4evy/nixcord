@@ -98,7 +98,7 @@ describe('convertSettingsJsonToNix', () => {
             Questify: {
               enabled: true,
               lastQuestPageFilters: {},
-              migrationVersion: 1,
+              questCompletedAlertVolume: 100,
               questOrder: ['UNCLAIMED', 'CLAIMED', 'IGNORED', 'EXPIRED'],
               questTileClaimedColor: {
                 color: 6105983,
@@ -125,7 +125,7 @@ describe('convertSettingsJsonToNix', () => {
 
     expect(result.output).toContain('questify.enable = true;');
     expect(result.output).not.toContain('lastQuestPageFilters');
-    expect(result.output).not.toContain('migrationVersion');
+    expect(result.output).not.toContain('questCompletedAlertVolume');
     expect(result.output).not.toContain('questOrder');
     expect(result.output).not.toContain('questTileClaimedColor');
     expect(result.output).not.toContain('questTileExpiredColor');
