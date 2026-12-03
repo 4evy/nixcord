@@ -28,7 +28,7 @@ let
       --replace-fail 'legalComments: "linked"' 'legalComments: "eof"'
   '';
 in
-buildBunPackage {
+buildBunPackage (finalAttrs: {
   inherit
     pname
     version
@@ -40,7 +40,9 @@ buildBunPackage {
     ;
   bunDeps = (callPackage ../bun/fetch-deps.nix { }) {
     name = "${pname}-bun-deps";
-    inherit src patches postPatch;
+    inherit (finalAttrs) src;
+    # Build-only customizations (e.g. user plugins) don't prepare the cache
+    inherit patches postPatch;
     hash = bunDepsHash;
   };
   nativeBuildInputs = [ git ];
@@ -69,4 +71,4 @@ buildBunPackage {
       bun ${./prepare-package.ts}
     '';
   };
-}
+})
