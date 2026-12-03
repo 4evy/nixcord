@@ -3,6 +3,8 @@
 {
   imports = [ inputs.nixcord.darwinModules.nixcord ];
 
+  nixpkgs.config.allowUnfreePackages = [ "discord" ];
+
   programs.nixcord = {
     enable = true;
     user = "your-username";
