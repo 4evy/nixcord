@@ -4,18 +4,7 @@
   revision ? "main",
 }:
 let
-  inherit (builtins)
-    isPath
-    readFile
-    ;
-
-  pathHasPrefix = lib.path.hasPrefix;
-  pathRemovePrefix = lib.path.removePrefix;
-  listHasPrefix = lib.lists.hasPrefix;
-
-  nixcordRoot = ./..;
-  nixcordRootString = toString nixcordRoot;
-  nixcordRootPrefix = "${nixcordRootString}/";
+  nixcordRootPrefix = "${toString ./..}/";
 
   mkGitHubDeclaration = subpath: line: {
     url =
@@ -29,69 +18,19 @@ let
     let
       declStr = toString decl;
     in
-    if isPath decl && pathHasPrefix nixcordRoot decl then
-      mkGitHubDeclaration (lib.strings.removePrefix "./" (pathRemovePrefix nixcordRoot decl)) null
-    else if lib.strings.hasPrefix nixcordRootPrefix declStr then
+    if lib.hasPrefix nixcordRootPrefix declStr then
       mkGitHubDeclaration (lib.strings.removePrefix nixcordRootPrefix declStr) null
     else
       decl;
 
-  linesWithNumbers =
-    file:
-    lib.lists.imap1 (line: text: {
-      inherit text;
-      inherit line;
-    }) (lib.strings.splitString "\n" (readFile file));
-
-  findLine =
-    entries: predicate: fallback:
-    (lib.lists.findFirst predicate { line = fallback; } entries).line;
-
-  pluginSettingLine =
-    source: pluginName: settingPath:
-    (lib.lists.foldl'
-      (position: settingName: {
-        indent = position.indent + "  ";
-        line = findLine source.lines (
-          entry:
-          entry.line >= position.line
-          && lib.strings.hasPrefix "${position.indent}\"${settingName}\" = " entry.text
-        ) position.line;
-      })
-      {
-        indent = "    ";
-        line = findLine source.lines (entry: entry.text == "  \"${pluginName}\" = {") 1;
-      }
-      settingPath
-    ).line;
-
   pluginPaths = import ../modules/plugins/schema/schema.nix;
-  pluginSource = {
-    subpath = "modules/plugins/options/options.nix";
-    lines = linesWithNumbers ../modules/plugins/options/options.nix;
-  };
+  pluginOptionsFile = "modules/plugins/options/options.nix";
 
-  pluginSourcesByName = lib.attrsets.zipAttrs (
-    map
-      (
-        category:
-        lib.attrsets.mapAttrs (_: plugin: {
-          inherit category;
-          inherit (plugin) settings;
-        }) pluginPaths.${category}
-      )
-      [
-        "shared"
-        "vencord"
-        "equicord"
-      ]
-  );
-
-  isNixcordOption = opt: listHasPrefix [ "programs" "nixcord" ] opt.loc;
+  isNixcordOption = opt: lib.lists.hasPrefix [ "programs" "nixcord" ] opt.loc;
 
   isPluginOption =
     opt:
-    listHasPrefix [
+    lib.lists.hasPrefix [
       "programs"
       "nixcord"
       "config"
@@ -113,21 +52,34 @@ let
         "settings"
         name
       ]) sourceSettingPath;
-      source = lib.lists.findFirst (candidate: lib.attrsets.hasAttrByPath schemaPath candidate) null (
-        lib.lists.reverseList (pluginSourcesByName.${pluginName} or [ ])
+      category =
+        lib.findFirst
+          (
+            category:
+            lib.hasAttrByPath (
+              [
+                category
+                pluginName
+              ]
+              ++ schemaPath
+            ) pluginPaths
+          )
+          null
+          [
+            "equicord"
+            "vencord"
+            "shared"
+          ];
+      # nixosOptionsDoc omits positions from transformOptions; get them from
+      # the evaluated option rather than scanning the generated Nix source
+      option = lib.attrByPath opt.loc { } evaluatedModules.options;
+      position = lib.findFirst (pos: toString pos.file == nixcordRootPrefix + pluginOptionsFile) { } (
+        option.declarationPositions or [ ]
       );
-      sourceSubpath = pluginSource.subpath;
-      line =
-        if source == null then
-          1
-        else if lib.lists.length opt.loc >= 6 then
-          pluginSettingLine pluginSource pluginName sourceSettingPath
-        else
-          findLine pluginSource.lines (entry: entry.text == "  \"${pluginName}\" = {") 1;
     in
-    mkGitHubDeclaration sourceSubpath line
-    // lib.attrsets.optionalAttrs (source != null) {
-      name = "${source.category} plugin option";
+    mkGitHubDeclaration pluginOptionsFile (position.line or null)
+    // lib.optionalAttrs (category != null) {
+      name = "${category} plugin option";
     };
 
   transformOption =
