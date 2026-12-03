@@ -625,22 +625,6 @@
     "noProfileThemes" = {
       "settings" = { };
     };
-    "noReplyMention" = {
-      "settings" = {
-        "userList" = {
-          "type" = "types.str";
-        };
-        "roleList" = {
-          "type" = "types.str";
-        };
-        "shouldPingListed" = {
-          "type" = "types.bool";
-        };
-        "inverseShiftReply" = {
-          "type" = "types.bool";
-        };
-      };
-    };
     "noServerEmojis" = {
       "settings" = {
         "shownEmojis" = {
@@ -883,6 +867,9 @@
     "supportHelper" = {
       "settings" = {
         "dismissedDevBuildWarning" = {
+          "type" = "types.bool";
+        };
+        "dismissedOutdatedVesktopWarning" = {
           "type" = "types.bool";
         };
       };
@@ -1245,6 +1232,9 @@
         "format" = {
           "type" = "types.enum";
         };
+        "showInHoverCard" = {
+          "type" = "types.bool";
+        };
       };
     };
     "decor" = {
@@ -1405,6 +1395,22 @@
           "type" = "types.bool";
         };
         "applyToIgnoredUsers" = {
+          "type" = "types.bool";
+        };
+      };
+    };
+    "noReplyMention" = {
+      "settings" = {
+        "userList" = {
+          "type" = "types.str";
+        };
+        "roleList" = {
+          "type" = "types.str";
+        };
+        "shouldPingListed" = {
+          "type" = "types.bool";
+        };
+        "inverseShiftReply" = {
           "type" = "types.bool";
         };
       };
@@ -2094,6 +2100,9 @@
           "type" = "types.bool";
         };
         "watchLargeGuilds" = {
+          "type" = "types.bool";
+        };
+        "showInHoverCard" = {
           "type" = "types.bool";
         };
       };
@@ -4399,6 +4408,25 @@
     "noPushToTalk" = {
       "settings" = { };
     };
+    "noReplyMention" = {
+      "settings" = {
+        "userList" = {
+          "type" = "types.str";
+        };
+        "roleList" = {
+          "type" = "types.str";
+        };
+        "shouldPingListed" = {
+          "type" = "types.bool";
+        };
+        "inverseShiftReply" = {
+          "type" = "types.bool";
+        };
+        "dmMentionToggle" = {
+          "type" = "types.bool";
+        };
+      };
+    };
     "normalizeMessageLinks" = {
       "settings" = { };
     };
@@ -4464,6 +4492,13 @@
           "type" = "types.bool";
         };
         "telegram" = {
+          "type" = "types.bool";
+        };
+      };
+    };
+    "openInMpv" = {
+      "settings" = {
+        "openOnClick" = {
           "type" = "types.bool";
         };
       };

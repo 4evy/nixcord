@@ -6,9 +6,9 @@
 }:
 let
   buildClientMod = callPackage ../build-client-mod/build-client-mod.nix { };
-  version = "1.15.20-unstable-2026-11-30";
-  rev = "02579c42ad40e2beafe1fdab17e3ddcf81c57401";
-  hash = "sha256-zvXwcq08Sjf0GoG+1/s+Pmn+hF41ZkP5wFjdFaCIa6w=";
+  version = "1.15.20-unstable-2026-12-03";
+  rev = "4a96887e7ce14119a5f48b5cf13819fc1908ba3b";
+  hash = "sha256-QGNhFolKpFe8gqTsJidMPvG2Hzqc5KsAWA1JTy4eYDk=";
   bunDepsHash = "sha256-yFwPl8fcKGfSKGKehIpyYyG8dB+Uwys7bag/2JCgjJU=";
   src = fetchFromGitHub {
     owner = "Vendicated";

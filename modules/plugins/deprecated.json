@@ -2,15 +2,15 @@
   "renames": {
     "AudioBookShelfRichPresence": {
       "to": "RichPresence",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "BetterQuickReact": {
       "to": "MoreQuickReactions",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "EmoteCloner": {
-      "to": "ExpressionCloner",
-      "date": "2026-10-23"
+      "to": "ExpressionManager",
+      "date": "2026-12-03"
     },
     "EquicordHelper": {
       "to": "EquiTweaks",
@@ -26,31 +26,31 @@
     },
     "ForwardAnywhere": {
       "to": "BetterForwards",
-      "date": "2026-10-24"
+      "date": "2026-12-03"
     },
     "FriendCloud": {
       "to": "MoreCommands",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "GensokyoRadioRPC": {
       "to": "RichPresence",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "GifRoulette": {
       "to": "MoreCommands",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "HideAttachments": {
       "to": "HideMedia",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "ImgToGif": {
       "to": "MoreCommands",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "JellyfinRichPresence": {
       "to": "RichPresence",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "LastFMRichPresence": {
       "to": "MusicRichPresence",
@@ -58,51 +58,51 @@
     },
     "MemberListActivities": {
       "to": "BetterActivities",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "MessageTags": {
       "to": "CustomCommands",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "MoreKaomoji": {
       "to": "MoreCommands",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "oneko": {
       "to": "CursorBuddy",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "Oneko": {
       "to": "CursorBuddy",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "PronounDB": {
       "to": "UserMessagesPronouns",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "RepeatMessage": {
       "to": "RepeatMessages",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "Search": {
       "to": "ReplaceGoogleSearch",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "SearchReply": {
       "to": "FullSearchContext",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "ShowAllRoles": {
       "to": "AlwaysExpandRoles",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "SortFriendRequests": {
       "to": "SortFriends",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "StatsfmPresence": {
       "to": "RichPresence",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "TenorGifSearch": {
       "to": "GifProviderSwitcher",
@@ -110,23 +110,19 @@
     },
     "TimelessClips": {
       "to": "ClipsEnhancements",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "TosuRPC": {
       "to": "RichPresence",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "VencordToolbox": {
       "to": "EquicordToolbox",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     },
     "ViewRawVariant": {
       "to": "ViewRaw",
-      "date": "2026-10-24"
-    },
-    "YoutubeDescription": {
-      "to": "FixYoutubeEmbeds",
-      "date": "2026-10-23"
+      "date": "2026-12-03"
     }
   },
   "removals": {

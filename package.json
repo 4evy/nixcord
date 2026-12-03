@@ -37,17 +37,17 @@
     "build:packages": "bun run --bun --filter './packages/*' build:bundle && bun --bun tsc --build packages/* modules/lib --emitDeclarationOnly --force"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
-    "@types/bun": "1.4.4",
+    "@biomejs/biome": "2.6.10",
+    "@types/bun": "1.4.5",
     "@types/fs-extra": "11.0.4",
-    "@types/node": "26.6.6",
-    "equicord": "https://github.com/Equicord/Equicord/archive/b7d4539629643091bff63b2ef26fb0b4be27aa8d.tar.gz",
-    "fallow": "3.44.0",
-    "svelte": "^5.58.0",
+    "@types/node": "26.6.11",
+    "equicord": "https://github.com/Equicord/Equicord/archive/15a157a7f8b81e3577d21ff71fcd067937b1cefb.tar.gz",
+    "fallow": "3.53.0",
+    "svelte": "^5.60.0",
     "typescript": "7.1.0-beta",
-    "vencord": "https://github.com/Vendicated/Vencord/archive/02579c42ad40e2beafe1fdab17e3ddcf81c57401.tar.gz",
-    "vite": "8.3.8",
-    "vitest": "5.1.1"
+    "vencord": "https://github.com/Vendicated/Vencord/archive/4a96887e7ce14119a5f48b5cf13819fc1908ba3b.tar.gz",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
   },
   "engines": {
     "bun": ">=1.4.3"

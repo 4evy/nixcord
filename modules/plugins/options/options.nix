@@ -699,6 +699,11 @@ in
       description = "Compact or human readable format:";
       default = "stopwatch";
     };
+    "showInHoverCard" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Show how long a user has been connected when hovering over them in a voice channel (restart required)";
+      default = true;
+    };
     "showRoleColor" = lib.options.mkOption {
       type = lib.types.bool;
       description = "Show the user's role color (if this plugin in enabled)";
@@ -5178,7 +5183,7 @@ in
     };
     "apiKey" = lib.options.mkOption {
       type = lib.types.nullOr lib.types.str;
-      description = "Last.fm API key. Not required but highly recommended to avoid rate limiting with our shared key";
+      description = "Last.fm API key. A Last.fm Pro account is required";
       default = null;
     };
     "username" = lib.options.mkOption {
@@ -5428,11 +5433,16 @@ in
 
   };
   "noReplyMention" = {
-    enable = lib.options.mkEnableOption "Disables reply pings by default (Shared between Vencord and Equicord)";
-    "userList" = lib.options.mkOption {
-      type = lib.types.str;
-      description = "List of user ids to allow or exempt pings for (separated by commas or spaces)";
-      default = "1234567890123445,1234567890123445";
+    enable = lib.options.mkEnableOption "Disables reply pings by default (Equicord-only)";
+    "dmMentionToggle" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Show the reply mention toggle in DMs and group DMs";
+      default = true;
+    };
+    "inverseShiftReply" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Invert Discord's shift replying behaviour (enable to make shift reply mention user)";
+      default = false;
     };
     "roleList" = lib.options.mkOption {
       type = lib.types.str;
@@ -5444,10 +5454,10 @@ in
       description = "Behaviour";
       default = true;
     };
-    "inverseShiftReply" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Invert Discord's shift replying behaviour (enable to make shift reply mention user)";
-      default = false;
+    "userList" = lib.options.mkOption {
+      type = lib.types.str;
+      description = "List of user ids to allow or exempt pings for (separated by commas or spaces)";
+      default = "1234567890123445,1234567890123445";
     };
   };
   "noRoleHeaders" = {
@@ -5588,6 +5598,14 @@ in
       type = lib.types.bool;
       description = "Open VRChat links in the VRCX app";
       default = true;
+    };
+  };
+  "openInMpv" = {
+    enable = lib.options.mkEnableOption "Opens video attachments and embeds in mpv. (Equicord-only)";
+    "openOnClick" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Open videos in mpv when clicked. Hold Alt, Shift, Ctrl or Meta to play them inline.";
+      default = false;
     };
   };
   "orbolayBridge" = {
@@ -8216,6 +8234,10 @@ in
   "supportHelper" = {
     enable = lib.options.mkEnableOption "Helps us provide support to you (Shared between Vencord and Equicord)";
     "dismissedDevBuildWarning" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "";
+    };
+    "dismissedOutdatedVesktopWarning" = lib.options.mkOption {
       type = lib.types.bool;
       description = "";
     };

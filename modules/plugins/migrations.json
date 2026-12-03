@@ -739,6 +739,50 @@
     },
     {
       "from": [
+        "emoteCloner",
+        "editAndDelete"
+      ],
+      "to": [
+        "expressionManager",
+        "editAndDelete"
+      ],
+      "warn": false
+    },
+    {
+      "from": [
+        "emoteCloner",
+        "enable"
+      ],
+      "to": [
+        "expressionManager",
+        "enable"
+      ],
+      "warn": false
+    },
+    {
+      "from": [
+        "emoteCloner",
+        "recents"
+      ],
+      "to": [
+        "expressionManager",
+        "recents"
+      ],
+      "warn": false
+    },
+    {
+      "from": [
+        "emoteCloner",
+        "stickerCopyAndOpen"
+      ],
+      "to": [
+        "expressionManager",
+        "stickerCopyAndOpen"
+      ],
+      "warn": false
+    },
+    {
+      "from": [
         "expressionCloner",
         "editAndDelete"
       ],
