@@ -14,14 +14,14 @@
 }:
 let
   buildBunPackage = callPackage ../bun/build-package.nix { };
-  version = "2.3.1";
+  version = "2.3.2";
   src = fetchFromGitHub {
     owner = "Milkshiift";
     repo = "GoofCord";
     tag = "v${version}";
-    hash = "sha256-958TIiBsXYTfYaQdNKeVJspdSE1vIYMX/wScfqekTBU=";
+    hash = "sha256-LvMzcThKx3VXB6dG4VuB6OolO/kFm98pq0M6ENk79Zs=";
   };
-  bunDepsHash = "sha256-Q8IMNARZpciWSc4B9FPMcSN75U+B5PD4cZlgVhQvt/g=";
+  bunDepsHash = "sha256-Ti4r85p1NPZRC4gPJRXDZwcHloBOberISBGe4bMiJiE=";
   dependencyPatches = [ ./dependencies.patch ];
 
   nodeModules = buildBunPackage {
@@ -114,12 +114,6 @@ goofcord.overrideAttrs (
   }
   // lib.attrsets.optionalAttrs stdenv.hostPlatform.isDarwin {
     desktopItems = [ ];
-
-    postPatch = (old.postPatch or "") + ''
-      # Disable code signing on macOS, as nixpkgs does for other Electron clients
-      substituteInPlace electron-builder.ts \
-        --replace-fail 'identity: "",' 'identity: null,'
-    '';
 
     installPhase = ''
       runHook preInstall
