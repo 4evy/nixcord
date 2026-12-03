@@ -45,12 +45,12 @@ jobs:
             return data.object.sha
 
       - name: Run Renovate
-        uses: renovatebot/github-action@ebcbb513d07ead4d9c0c2139064301db05e84a3e # v46.3.15
+        uses: renovatebot/github-action@6ade2f452bcca36cb9f578a9ca21cb1f16894fa5 # v48.0.1
         with:
           token: ${{ github.token }}
-          renovate-version: "44.261.2"
+          renovate-version: "45.14.1"
           renovate-image: >-
-            ghcr.io/renovatebot/renovate@sha256:1022cef9c87acb3a6fb6c00dd112cbcac2c86a2928975bc8949b8d5e9aba56b1
+            ghcr.io/renovatebot/renovate@sha256:31c4c39e707401b3ae8ac0e895040f551bb986c142221de2c472f891a95ce7a7
         env:
           LOG_LEVEL: info
           RENOVATE_GIT_AUTHOR: "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
