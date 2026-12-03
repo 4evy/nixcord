@@ -58,11 +58,13 @@ in
     };
 
     extraAssets = lib.options.mkOption {
-      type = lib.types.attrsOf (lib.types.coercedTo lib.types.path toString lib.types.str);
+      type = lib.types.attrsOf (lib.types.coercedTo lib.types.path (path: "${path}") lib.types.str);
       default = { };
       description = ''
         Additional local paths or URLs to load through GoofCord's asset loader.
-        Nixcord's managed PreVencord, PostVencord, client mod, Quick CSS, and theme assets take precedence.
+        Nix path literals are copied to the store; use a string for a live path.
+        Nixcord's managed PreVencord, PostVencord, client mod, Quick CSS, and
+        theme assets take precedence.
       '';
     };
 
