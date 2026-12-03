@@ -2,25 +2,33 @@
 let
   inherit (import ./discord.nix { inherit lib; }) branchDirName getPrimaryDiscordBranch;
 
+  hasNonDefaultDefinition = option: option.highestPrio < (lib.modules.mkOptionDefault null).priority;
+
   # Read only defined option values so absent upstream settings stay absent
   configFromOptions =
     include: opts:
-    lib.attrsets.concatMapAttrs (
-      name: option:
-      if lib.options.isOption option then
-        lib.attrsets.optionalAttrs (option.isDefined && include option) { ${name} = option.value; }
-      else
-        lib.attrsets.filterAttrs (_: value: value != { }) {
-          ${name} = configFromOptions include option;
-        }
-    ) opts;
+    builtins.listToAttrs (
+      lib.lists.concatMap (
+        name:
+        let
+          option = opts.${name};
+        in
+        if lib.options.isOption option then
+          lib.lists.optional (option.isDefined && include option) (
+            lib.attrsets.nameValuePair name option.value
+          )
+        else
+          let
+            children = configFromOptions include option;
+          in
+          lib.lists.optional (children != { }) (lib.attrsets.nameValuePair name children)
+      ) (builtins.attrNames opts)
+    );
 
   mkIsQuickCssUsed =
     cfg: appConfig:
-    let
-      appQuickCss = builtins.isAttrs appConfig && (appConfig.useQuickCss or false);
-    in
-    (cfg.config.useQuickCss || appQuickCss) && cfg.quickCss != "";
+    cfg.quickCss != ""
+    && (appConfig.useQuickCss or cfg.extraConfig.useQuickCss or cfg.config.useQuickCss) == true;
 
   inherit (import ./normalization/casing.nix { inherit lib; }) toSnakeCase;
 
@@ -81,6 +89,7 @@ in
 {
   inherit
     configFromOptions
+    hasNonDefaultDefinition
     mkIsQuickCssUsed
     toSnakeCase
     mkDorionConfigAttrs

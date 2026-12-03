@@ -70,14 +70,16 @@ let
           })
         ];
 
-      quickCssEnabled = cfg.quickCss != "";
       quickCssOnDiscord =
-        cfg.discord.enable
-        && quickCssEnabled
-        && lib.lists.any isQuickCssUsed [
-          cfg.vencordConfig
-          cfg.equicordConfig
-        ];
+        discord.enable
+        && isQuickCssUsed (
+          if discord.equicord.enable then
+            cfg.equicordConfig
+          else if discord.vencord.enable then
+            cfg.vencordConfig
+          else
+            { }
+        );
       desktopClients = [
         "vesktop"
         "equibop"
@@ -91,7 +93,7 @@ let
           fullSettings = settings.${name + "SettingsFile"};
           clientSettings = settings.${name + "ClientSettingsFile"};
           state = settings.${name + "StateFile"};
-          quickCssUsed = cfg.${name}.enable && quickCssEnabled && isQuickCssUsed cfg.${name + "Config"};
+          quickCssUsed = cfg.${name}.enable && isQuickCssUsed cfg.${name + "Config"};
         }
       ) desktopClients;
 

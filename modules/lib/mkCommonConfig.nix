@@ -12,6 +12,7 @@ let
   inherit (import ./. { inherit lib; })
     applyPostPatch
     mkBrowserBuild
+    hasNonDefaultDefinition
     mkIsQuickCssUsed
     mkPluginKit
     mkDorionConfigAttrs
@@ -26,7 +27,10 @@ let
 
   inherit (cfg) parseRules;
 
-  inherit (import ./normalization/normalization.nix { inherit lib parseRules; }) mkVencordCfg;
+  normalizeModConfig = lib.attrsets.genAttrs [ "vencord" "equicord" ] (
+    client: (import ./normalization/normalization.nix { inherit lib parseRules client; }).mkVencordCfg
+  );
+  mkVencordCfg = normalizeModConfig.vencord;
   inherit (pkgs.callPackage ./packages/packages.nix { inherit lib; }) mkFinalPackages;
 
   pluginKit = mkPluginKit {
@@ -64,7 +68,7 @@ let
     inherit
       pkgs
       cfg
-      mkVencordCfg
+      normalizeModConfig
       vencordFullConfig
       equicordFullConfig
       vesktopFullConfig
@@ -85,13 +89,13 @@ let
       import ./legcord.nix { inherit lib pkgs; } {
         inherit client themes;
         browserBuild = mkBrowserBuild { inherit cfg client; };
-        settings = mkVencordCfg (
+        settings = normalizeModConfig.${client} (
           pluginKit.mkFullConfig {
             inherit client;
             inherit (cfg) extraConfig;
           }
         );
-        quickCss = if options.programs.nixcord.quickCss.highestPrio < 1500 then cfg.quickCss else null;
+        quickCss = if hasNonDefaultDefinition options.programs.nixcord.quickCss then cfg.quickCss else null;
       }
     else
       null
@@ -126,7 +130,9 @@ let
     else
       null;
 
-  goofcordModSettings = builtins.toJSON (mkVencordCfg goofcordFullConfig);
+  goofcordModSettings = builtins.toJSON (
+    normalizeModConfig.${cfg.goofcord.clientMod} goofcordFullConfig
+  );
 
   goofcordSettingsBootstrapText = ''
     ;localStorage.setItem(

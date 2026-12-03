@@ -20,6 +20,7 @@ let
   newPath = base ++ migration.to;
   oldOption = lib.attrsets.attrByPath oldPath null options;
   cfg = config.programs.nixcord;
+  inherit (import ../../lib/config.nix { inherit lib; }) hasNonDefaultDefinition;
   inherit (import ../../lib/plugins/schema.nix { inherit lib; })
     getEnabledClients
     clientHasOptionPath
@@ -31,9 +32,8 @@ let
     client: clientHasOptionPath client migration.to
   ) migrationClients;
 
-  optionDefaultPriority = (lib.modules.mkOptionDefault null).priority;
   oldOptionHasNonDefaultDefinition =
-    lib.options.isOption oldOption && oldOption.highestPrio < optionDefaultPriority;
+    lib.options.isOption oldOption && hasNonDefaultDefinition oldOption;
 in
 {
   options = lib.attrsets.optionalAttrs migration.declare (

@@ -7,7 +7,8 @@
 }:
 let
   cfg = config.programs.nixcord;
-  inherit (import ../lib { inherit lib; }) mkPluginKit configFromOptions;
+  jsonFormat = pkgs.formats.json { };
+  inherit (import ../lib { inherit lib; }) mkPluginKit configFromOptions hasNonDefaultDefinition;
   inherit
     (import ../lib/normalization/normalization.nix {
       inherit lib;
@@ -21,7 +22,7 @@ let
     configOptions = options.programs.nixcord.config;
   };
   # Preserve browser settings that were not explicitly declared in Nix
-  declaredConfig = configFromOptions (option: option.highestPrio < 1500);
+  declaredConfig = configFromOptions hasNonDefaultDefinition;
   normalize =
     extraConfig: mkVencordCfg (pluginKit.migrateFreeformConfigFor cfg.browser.client extraConfig);
   settings = lib.lists.foldl' lib.attrsets.recursiveUpdate { } (
@@ -50,7 +51,7 @@ in
       description = "Browser extension package to configure with settings, CSS, and user plugins.";
     };
     extraConfig = lib.options.mkOption {
-      type = lib.types.attrsOf (pkgs.formats.json { }).type;
+      type = lib.types.attrsOf jsonFormat.type;
       default = { };
       description = "Browser-only mod settings overriding config and extraConfig. Native client overrides are excluded.";
     };
@@ -86,7 +87,7 @@ in
 
   config = lib.modules.mkIf (cfg.enable && cfg.browser.enable) {
     programs.nixcord.browser.settingsFile =
-      (pkgs.formats.json { }).generate "nixcord-${cfg.browser.client}-browser-settings.json"
+      jsonFormat.generate "nixcord-${cfg.browser.client}-browser-settings.json"
         {
           settings = builtins.removeAttrs settings [ "themes" ];
           # Vencord requires both backup fields, even when Quick CSS is empty
@@ -99,7 +100,7 @@ in
         cfg
         settings
         ;
-      quickCss = if options.programs.nixcord.quickCss.highestPrio < 1500 then cfg.quickCss else null;
+      quickCss = if hasNonDefaultDefinition options.programs.nixcord.quickCss then cfg.quickCss else null;
     };
   };
 }

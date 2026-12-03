@@ -109,6 +109,7 @@ let
       freeformClientConfigs = clientConfigsFor { };
 
       pluginNameMigrations = deprecatedPluginNameMigrations // generatedPluginNameMigrations;
+      deprecatedPluginKeys = lib.attrsets.mapAttrs (oldName: _: pluginName oldName) pluginNameMigrations;
 
       filterPluginAttrs =
         schema: attrs:
@@ -208,13 +209,16 @@ let
         let
           plugins = pluginsOf configAttrs;
         in
-        lib.trivial.pipe pluginNameMigrations [
-          (lib.attrsets.filterAttrs (
-            oldName: newName:
-            pluginName oldName != pluginName newName && isPluginEnabled (plugins.${pluginName oldName} or null)
-          ))
-          lib.attrsets.attrNames
-        ];
+        if plugins == { } then
+          [ ]
+        else
+          builtins.filter (
+            oldName:
+            let
+              key = deprecatedPluginKeys.${oldName};
+            in
+            isPluginEnabled (plugins.${key} or null) && key != pluginName pluginNameMigrations.${oldName}
+          ) (builtins.attrNames deprecatedPluginKeys);
 
       vencordOnlyMask = lib.attrsets.removeAttrs vencordPlugins (
         sharedPluginNames ++ equicordPluginNames
@@ -224,10 +228,16 @@ let
       );
 
       collectEnabledExclusivePlugins =
-        exclusiveMask: configAttrs:
-        builtins.filter (name: isPluginEnabled ((pluginsOf configAttrs).${pluginName name} or null)) (
-          builtins.attrNames exclusiveMask
-        );
+        exclusiveMask:
+        let
+          keys = lib.attrsets.mapAttrs (name: _: pluginName name) exclusiveMask;
+          names = builtins.attrNames keys;
+        in
+        configAttrs:
+        let
+          plugins = pluginsOf configAttrs;
+        in
+        builtins.filter (name: isPluginEnabled (plugins.${keys.${name}} or null)) names;
 
       collectEnabledEquicordOnlyPlugins = collectEnabledExclusivePlugins equicordOnlyMask;
       collectEnabledVencordOnlyPlugins = collectEnabledExclusivePlugins vencordOnlyMask;

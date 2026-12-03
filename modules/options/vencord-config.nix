@@ -66,9 +66,13 @@ in
 {
   options.programs.nixcord = {
     quickCss = lib.options.mkOption {
-      type = lib.types.str;
+      type = lib.types.lines;
       default = "";
-      description = "CSS written to the client's Quick CSS file. Set `config.useQuickCss = true` to load it.";
+      description = ''
+        CSS written to the client's Quick CSS file. Definitions from multiple
+        modules are joined with newlines. Set `config.useQuickCss = true` to
+        load it.
+      '';
     };
     config = {
       notifyAboutUpdates = lib.options.mkEnableOption "update notifications";

@@ -6,7 +6,7 @@ let
     {
       pkgs,
       cfg,
-      mkVencordCfg,
+      normalizeModConfig,
       vencordFullConfig,
       equicordFullConfig,
       vesktopFullConfig,
@@ -14,53 +14,28 @@ let
     }:
     let
       jsonFormat = pkgs.formats.json { };
-      discordSettings = cfg.discord.settings // disabledUpdateSettings;
-
-      settingSpecs = {
-        vencordSettingsFile = {
-          enable = true;
-          name = "settings";
-          value = vencordFullConfig;
-        };
-        equicordSettingsFile = {
-          enable = true;
-          name = "equicord-settings";
-          value = equicordFullConfig;
-        };
-        discordSettingsFile = {
-          enable = cfg.discord.settings != { };
-          name = "discord-settings";
-          value = discordSettings;
-        };
-      }
-      //
-        lib.attrsets.concatMapAttrs
-          (name: fullConfig: {
-            "${name}SettingsFile" = {
-              enable = true;
-              name = "${name}-settings";
-              value = fullConfig;
-            };
-            "${name}ClientSettingsFile" = {
-              enable = cfg.${name}.settings != { };
-              name = "${name}-client-settings";
-              value = cfg.${name}.settings;
-            };
-            "${name}StateFile" = {
-              enable = cfg.${name}.state != { };
-              name = "${name}-state";
-              value = cfg.${name}.state;
-            };
-          })
-          {
-            vesktop = vesktopFullConfig;
-            equibop = equibopFullConfig;
-          };
+      optionalJson = name: value: if value == { } then null else jsonFormat.generate name value;
+      desktopSettings = name: normalized: {
+        "${name}SettingsFile" = jsonFormat.generate "${name}-settings.json" normalized;
+        "${name}ClientSettingsFile" = optionalJson "${name}-client-settings.json" cfg.${name}.settings;
+        "${name}StateFile" = optionalJson "${name}-state.json" cfg.${name}.state;
+      };
     in
-    lib.attrsets.mapAttrs (
-      _: spec:
-      if spec.enable then jsonFormat.generate "${spec.name}.json" (mkVencordCfg spec.value) else null
-    ) settingSpecs;
+    {
+      vencordSettingsFile = jsonFormat.generate "settings.json" (
+        normalizeModConfig.vencord vencordFullConfig
+      );
+      equicordSettingsFile = jsonFormat.generate "equicord-settings.json" (
+        normalizeModConfig.equicord equicordFullConfig
+      );
+      discordSettingsFile =
+        if cfg.discord.settings == { } then
+          null
+        else
+          jsonFormat.generate "discord-settings.json" (cfg.discord.settings // disabledUpdateSettings);
+    }
+    // desktopSettings "vesktop" (normalizeModConfig.vencord vesktopFullConfig)
+    // desktopSettings "equibop" (normalizeModConfig.equicord equibopFullConfig);
 
   mkThemeFile =
     { pkgs }:
