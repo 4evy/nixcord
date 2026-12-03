@@ -38,14 +38,15 @@ let
     branch:
     "${if pkgs.stdenvNoCC.hostPlatform.isDarwin then discordConfigBase else xdgConfigHome}/${branch}"
   ) (builtins.attrValues branchDirName);
+  discordConfigDirs = getDiscordConfigDirs cfg;
 in
 {
   disableDiscordUpdates = wrapScript ''
     set -o errexit -o nounset -o pipefail
-    ${lib.meta.getExe' pkgs.coreutils "install"} --directory --owner ${lib.strings.escapeShellArg cfg.user} ${lib.strings.optionalString pkgs.stdenvNoCC.hostPlatform.isDarwin "--group staff"} ${
-      lib.strings.escapeShellArgs ([ cfg.configDir ] ++ getDiscordConfigDirs cfg)
+    ${lib.meta.getExe' pkgs.coreutils "mkdir"} --parents -- ${
+      lib.strings.escapeShellArgs ([ cfg.configDir ] ++ discordConfigDirs)
     }
-    for config_dir in ${lib.strings.escapeShellArgs (getDiscordConfigDirs cfg)}; do
+    for config_dir in ${lib.strings.escapeShellArgs discordConfigDirs}; do
       if [ -f "$config_dir/settings.json" ]; then
         ${lib.meta.getExe' pkgs.jq "jq"} ${disabledUpdateSettingsJq} "$config_dir/settings.json" > "$config_dir/settings.json.tmp" && mv "$config_dir/settings.json.tmp" "$config_dir/settings.json"
       else

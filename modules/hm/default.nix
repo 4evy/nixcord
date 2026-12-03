@@ -60,7 +60,9 @@
         script:
         lib.hm.dag.entryAfter [ "writeBoundary" ] ''
           if [[ ! -v DRY_RUN ]]; then
-            ${script}
+            (
+              ${script}
+            )
           fi
         ''
       );
@@ -74,10 +76,10 @@
           xdgConfigHome = lib.modules.mkDefault config.xdg.configHome;
         }
         // mkConfigDirs cfg (
-          if pkgs.stdenvNoCC.hostPlatform.isLinux then
-            config.xdg.configHome
+          if pkgs.stdenvNoCC.hostPlatform.isDarwin then
+            "${cfg.homeDirectory}/Library/Application Support"
           else
-            "${config.home.homeDirectory}/Library/Application Support"
+            cfg.xdgConfigHome
         );
       }
       {
