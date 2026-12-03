@@ -1,4 +1,4 @@
-export type OptionDeclaration = {
+type OptionDeclaration = {
   name?: string;
   url?: string;
 };

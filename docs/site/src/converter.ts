@@ -27,7 +27,7 @@ class NixFloat extends Number {
   }
 }
 
-export type ConverterStats = {
+type ConverterStats = {
   configPluginCount: number;
   extraPluginCount: number;
   knownSettingCount: number;
@@ -35,7 +35,7 @@ export type ConverterStats = {
   preservedSettingCount: number;
 };
 
-export type ConverterResult = {
+type ConverterResult = {
   output: string;
   stats: ConverterStats;
 };

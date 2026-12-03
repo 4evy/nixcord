@@ -11,6 +11,7 @@
     "packages/slice-executor/src/runner.ts",
     "pkgs/discord/patching/krisp/main.ts"
   ],
+  "ignoreBinaries": ["nix-instantiate"],
   "ignoreDependencies": [
     "@typescript/native",
     "electron",
@@ -35,6 +36,7 @@
   "framework": [
     {
       "name": "nixcord-tooling",
+      "detection": {"type": "fileExists", "pattern": "flake.nix"},
       "entryPoints": [
         "scripts/**/*.ts"
       ],

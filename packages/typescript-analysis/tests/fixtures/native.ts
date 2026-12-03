@@ -8,7 +8,7 @@ import {
 
 const fixtures = new Set<NativeFixture>();
 afterEach(async () => {
-  await Promise.all([...fixtures].map((fixture) => fixture.dispose()));
+  await Promise.all([...fixtures].map((fixture) => fixture.session?.dispose()));
   fixtures.clear();
 });
 
@@ -31,8 +31,5 @@ export class NativeFixture {
   get checker(): TypeChecker {
     if (!this.session) throw new Error('Open a fixture source before reading the checker');
     return this.session.checker;
-  }
-  async dispose(): Promise<void> {
-    await this.session?.dispose();
   }
 }
