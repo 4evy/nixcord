@@ -5347,6 +5347,9 @@
     };
     "showHiddenChannels" = {
       "settings" = {
+        "channelFilter" = {
+          "type" = "types.enum";
+        };
         "channelStyle" = {
           "type" = "types.enum";
         };

@@ -7338,6 +7338,15 @@ in
   };
   "showHiddenChannels" = {
     enable = lib.options.mkEnableOption "Shows hidden channels. Discord heavily limited this functionality. More info in the plugin settings. (Equicord-only)";
+    "channelFilter" = lib.options.mkOption {
+      type = lib.types.enum [
+        0
+        1
+        2
+      ];
+      description = "Which hidden channels to show. Other hidden channels only show their name and topic if Discord didn't hide them, but in voice channels you can still see who's connected. (restart required)\n\nValues: 0 = All hidden channels, 1 = Only voice and stage channels, 2 = Only voice and stage channels with users connected";
+      default = 0;
+    };
     "channelStyle" = lib.options.mkOption {
       type = lib.types.enum [
         0
@@ -9321,7 +9330,7 @@ in
     enable = lib.options.mkEnableOption "Removes 2500kbps bitrate cap on chromium and vesktop clients, enables stereo stream audio with a higher bitrate, raises the start bitrate of streams, uses hardware H264 encoding, fixes CPU usage growing endlessly while screensharing and prevents local audio playback during thumbnail generation. (Shared between Vencord and Equicord)";
     "betterCodecs" = lib.options.mkOption {
       type = lib.types.bool;
-      description = "MAY CAUSE ISSUES! Prefer better codecs like AV1 and VP9 when streaming. Should improve quality but may lead to issues like infinitely loading streams. (restart required)";
+      description = "MAY CAUSE ISSUES! Enable the AV1 codec, preferred over H264 when your device can encode it in hardware. Should improve quality but may lead to issues like infinitely loading streams. (restart required)";
       default = false;
     };
   };
