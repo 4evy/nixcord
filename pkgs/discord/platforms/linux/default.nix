@@ -165,8 +165,19 @@ in
     '') moduleSrcs}
 
     ln --symbolic "$out/${layout.executable}" $out/bin/
-    # Preserve support for case-insensitive build filesystems
-    ln --symbolic "$out/${layout.executable}" $out/bin/${lib.strings.toLower binaryName} || true
+    # Keep the lowercase alias and expose the command from Discord's desktop file
+    for alias in ${
+      lib.escapeShellArgs (
+        lib.unique [
+          (lib.toLower binaryName)
+          finalAttrs.pname
+        ]
+      )
+    }; do
+      if [[ ! -e "$out/bin/$alias" ]]; then
+        ln --symbolic "$out/${layout.executable}" "$out/bin/$alias"
+      fi
+    done
     ln --symbolic "$out/${layout.appDir}/discord.png" $out/share/icons/hicolor/256x256/apps/${finalAttrs.pname}.png
     ln --symbolic "$desktopItem/share/applications" $out/share/
 
@@ -214,7 +225,7 @@ in
 
   desktopItem = makeDesktopItem {
     name = finalAttrs.pname;
-    exec = "${binaryName} --url -- %u";
+    exec = "${finalAttrs.pname} --url -- %u";
     icon = finalAttrs.pname;
     inherit desktopName;
     comment = finalAttrs.meta.description;
@@ -224,6 +235,6 @@ in
       "InstantMessaging"
     ];
     mimeTypes = [ "x-scheme-handler/discord" ];
-    startupWMClass = "discord";
+    startupWMClass = finalAttrs.pname;
   };
 }
