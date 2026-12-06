@@ -21,11 +21,11 @@ let
   harmlessScript =
     builtins.replaceStrings
       [
-        (lib.meta.getExe' pkgs.coreutils "id")
+        "runuser --user testuser -- "
         (lib.meta.getExe' pkgs.coreutils "install")
       ]
       [
-        (lib.meta.getExe' pkgs.coreutils "true")
+        ""
         (lib.meta.getExe' pkgs.coreutils "true")
       ]
       generatedScript;
@@ -39,6 +39,8 @@ pkgs.runCommand "nixos-activation-safety-test" { } ''
   set +o pipefail
 
   ${harmlessScript}
+  status=$?
+  (( status == 0 )) || exit "$status"
 
   case "$-" in
     *e*) echo "Client activation leaked errexit into the shared activation shell" >&2; exit 1 ;;

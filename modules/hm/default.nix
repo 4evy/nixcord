@@ -43,15 +43,13 @@
       writableHomeActivations = lib.attrsets.genAttrs' fileSpecsByWritable.right (
         spec:
         lib.attrsets.nameValuePair spec.name (
-          lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-            dest=${lib.strings.escapeShellArg spec.dest}
-            src=${lib.strings.escapeShellArg spec.src}
-            if [ -L "$dest" ]; then
-              run rm "$dest"
-            elif [ -e "$dest" ]; then
-              run chmod u+w "$dest" 2>/dev/null || true
-            fi
-            run ${install} -D --mode=644 "$src" "$dest"
+          lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+            run ${install} -DT --mode=644 -- ${
+              lib.escapeShellArgs [
+                spec.src
+                spec.dest
+              ]
+            }
           ''
         )
       );

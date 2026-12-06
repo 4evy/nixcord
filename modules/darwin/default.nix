@@ -49,9 +49,10 @@
       ++ lib.lists.optional cfg.dorion.enable cfg.dorion.configDir
       ++ lib.lists.optional cfg.legcord.enable cfg.legcord.configDir;
 
-      activationScripts = common.mkActivationScripts (script: ''
-        sudo --user=${lib.strings.escapeShellArg cfg.user} -- ${pkgs.runtimeShell} -c ${lib.strings.escapeShellArg script}
-      '');
+      asUser = script: ''
+        sudo --user=${lib.escapeShellArg cfg.user} -- ${pkgs.runtimeShell} -c ${lib.escapeShellArg script}
+      '';
+      activationScripts = common.mkActivationScripts asUser;
 
       install = lib.meta.getExe' pkgs.coreutils "install";
 
@@ -79,18 +80,11 @@
         '';
       })
       (lib.modules.mkIf (fileSpecs != [ ]) {
-        system.activationScripts.applications.text = lib.modules.mkAfter (
-          let
-            mkDir =
-              dir:
-              "${install} --directory --owner ${lib.strings.escapeShellArg cfg.user} --group staff ${lib.strings.escapeShellArg dir}";
-          in
-          ''
-            ${lib.strings.concatMapStringsSep "\n" mkDir managedConfigDirs}
-
-            ${fileCopyCommands "sudo --user=${lib.strings.escapeShellArg cfg.user} -- ${install} -D --mode=0644"}
-          ''
-        );
+        system.activationScripts.applications.text = lib.modules.mkAfter (asUser ''
+          set -o errexit
+          ${lib.getExe' pkgs.coreutils "mkdir"} --parents -- ${lib.escapeShellArgs managedConfigDirs}
+          ${fileCopyCommands "${install} -DT --mode=0644 --"}
+        '');
       })
       (lib.modules.mkIf cfg.dorion.enable {
         system.activationScripts.applications.text = lib.modules.mkAfter activationScripts.setupDorionVencordSettings;
