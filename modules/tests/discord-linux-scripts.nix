@@ -9,7 +9,12 @@ pkgs.runCommand "discord-linux-scripts-check"
   ''
     set -o errexit -o nounset -o pipefail
 
-
+    check_staged_voice() {
+      local staged="$1/discord_voice/index.js"
+      cmp "$store/discord_voice/index.js" "$staged"
+      test ! -L "$staged"
+      test -w "$staged"
+    }
     store="$PWD/store-modules"
     export DISCORD_CONFIG_DIR_NAME=discord
     export DISCORD_VERSION=1.0.0
@@ -20,7 +25,7 @@ pkgs.runCommand "discord-linux-scripts-check"
     mkdir --parents "$store/discord_desktop_core" "$store/discord_krisp" "$store/discord_voice"
     printf 'store core\n' > "$store/discord_desktop_core/index.js"
     printf 'store krisp\n' > "$store/discord_krisp/index.js"
-    printf 'store voice\n' > "$store/discord_voice/index.js"
+    ln -s ${pkgs.writeText "voice-index.js" "store voice\n"} "$store/discord_voice/index.js"
 
     export DISCORD_STAGE_PLATFORM=linux
     export DISCORD_USER_DATA_DIR="$PWD/linux-user-data"
@@ -28,9 +33,13 @@ pkgs.runCommand "discord-linux-scripts-check"
     linux_modules="$linux_config/1.0.0/modules"
     mkdir --parents "$linux_modules/discord_old" "$linux_modules/discord_krisp"
     printf 'old\n' > "$linux_modules/discord_old/index.js"
+    ln -s "$PWD/removed-store-path" "$linux_modules/discord_removed"
+    mkdir "$linux_modules/pending"
+    touch "$linux_modules/pending/discord_removed-2.zip" "$linux_modules/pending/discord_voice-2.zip"
     printf 'writable krisp\n' > "$linux_modules/discord_krisp/module.node"
     printf 'hash\n' > "$linux_modules/discord_krisp/.nix-krisp-hash"
     printf '{"KEEP":true}\n' > "$linux_config/settings.json"
+    chmod 640 "$linux_config/settings.json"
 
     bash ${../../pkgs/discord/modules/stage.sh} "$store"
 
@@ -40,6 +49,10 @@ pkgs.runCommand "discord-linux-scripts-check"
     done
     grep --fixed-strings --line-regexp 'store core' "$linux_modules/discord_desktop_core/index.js"
     test ! -e "$linux_modules/discord_old"
+    check_staged_voice "$linux_modules"
+    test ! -L "$linux_modules/discord_removed"
+    test ! -e "$linux_modules/pending/discord_removed-2.zip"
+    test -f "$linux_modules/pending/discord_voice-2.zip"
     test ! -L "$linux_modules/discord_krisp"
     grep --fixed-strings --line-regexp 'writable krisp' "$linux_modules/discord_krisp/module.node"
     grep --fixed-strings --line-regexp 'hash' "$linux_modules/discord_krisp/.nix-krisp-hash"
@@ -47,7 +60,15 @@ pkgs.runCommand "discord-linux-scripts-check"
       "$linux_modules/installed.json"
     jq --exit-status '.KEEP == true and .SKIP_HOST_UPDATE == true and .SKIP_MODULE_UPDATE == true and .USE_NEW_UPDATER == false' \
       "$linux_config/settings.json"
+    test "$(stat -c %a "$linux_config/settings.json")" = 640
     test ! -e "$linux_config/module_data"
+
+    managed_settings=${pkgs.writeText "managed-settings.json" ''{"KEEP":"declarative"}''}
+    ln -sf "$managed_settings" "$linux_config/settings.json"
+    printf 'locally modified\n' > "$linux_modules/discord_voice/index.js"
+    bash ${../../pkgs/discord/modules/stage.sh} "$store"
+    test "$linux_config/settings.json" -ef "$managed_settings"
+    check_staged_voice "$linux_modules"
 
     export DISCORD_STAGE_PLATFORM=darwin
     export DISCORD_USER_DATA_DIR="$PWD/darwin-user-data"
@@ -72,6 +93,8 @@ pkgs.runCommand "discord-linux-scripts-check"
       test -d "$darwin_module_data/$module"
     done
     grep --fixed-strings --line-regexp 'store core' "$darwin_modules/discord_desktop_core/index.js"
+    check_staged_voice "$darwin_modules"
+    check_staged_voice "$darwin_module_data"
     test ! -e "$darwin_modules/discord_old"
     test ! -e "$darwin_module_data/discord_old"
     test ! -L "$darwin_modules/discord_krisp"
