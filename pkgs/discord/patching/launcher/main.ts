@@ -81,9 +81,41 @@ const hostRules: Rule[] = [
     replacement: launcherLiteral,
   },
 ];
-// Discord's macOS-only launcher helper already supplies its own executable
-// and arguments. On Linux, both direct relaunches and the shared fallback
-// must go through the Nix launcher
+function isWindowsRelaunch(call: CallExpression): boolean {
+  const [options] = call.arguments;
+  if (call.arguments.length !== 1 || !Node.isObjectLiteralExpression(options)) return false;
+  const execPath = options.properties.find(
+    (property) => Node.isPropertyAssignment(property) && referenceName(property.name) === 'execPath'
+  );
+  if (!execPath || !Node.isPropertyAssignment(execPath)) return false;
+  const value = execPath.initializer;
+  if (!Node.isPropertyAccessExpression(value) || value.name.text !== 'executable') return false;
+  const binding = value.expression;
+  if (!Node.isIdentifier(binding)) return false;
+
+  const block = firstAncestor(call, SyntaxKind.Block);
+  return (
+    block !== undefined &&
+    Node.isBlock(block) &&
+    block.statements.some(
+      (statement) =>
+        Node.isVariableStatement(statement) &&
+        statement.declarationList.declarations.some(({ name, initializer }) => {
+          if (referenceName(name) !== binding.text || !initializer) return false;
+          const restart = Node.isConditionalExpression(initializer)
+            ? initializer.whenTrue
+            : initializer;
+          return (
+            Node.isCallExpression(restart) &&
+            referenceName(restart.expression) === 'windowsLauncherRestart'
+          );
+        })
+    )
+  );
+}
+
+// Leave platform-specific launchers alone; route the Linux fallback and direct
+// relaunches through the Nix launcher
 const relaunch: Rule = {
   name: 'app.relaunch calls',
   select: (scope) =>
@@ -93,7 +125,9 @@ const relaunch: Rule = {
         const name = referenceName(node.expression);
         if (name !== 'app.relaunch' && !name?.endsWith('.app.relaunch')) return false;
         const fn = firstAncestor(node, SyntaxKind.FunctionDeclaration);
-        return !(fn && Node.isFunctionDeclaration(fn) && fn.name?.text === 'relaunchMacOSLauncher');
+        if (fn && Node.isFunctionDeclaration(fn) && fn.name?.text === 'relaunchMacOSLauncher')
+          return false;
+        return !isWindowsRelaunch(node);
       }),
   expected: 'nonempty',
   replacement: (node) => {
