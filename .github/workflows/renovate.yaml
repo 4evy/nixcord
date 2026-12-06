@@ -48,9 +48,9 @@ jobs:
         uses: renovatebot/github-action@6ade2f452bcca36cb9f578a9ca21cb1f16894fa5 # v48.0.1
         with:
           token: ${{ github.token }}
-          renovate-version: "45.14.1"
+          renovate-version: "45.16.1"
           renovate-image: >-
-            ghcr.io/renovatebot/renovate@sha256:31c4c39e707401b3ae8ac0e895040f551bb986c142221de2c472f891a95ce7a7
+            ghcr.io/renovatebot/renovate@sha256:78168e37a90aeb8f20fae8ac236b65fedcbbed22f939219989d05254f9098b4f
         env:
           LOG_LEVEL: info
           RENOVATE_GIT_AUTHOR: "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
