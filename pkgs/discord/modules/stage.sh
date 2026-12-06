@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-# shellcheck shell=bash
-if [[ "${BASH_SOURCE[0]}" = "$0" ]]; then
-  set -o errexit -o nounset -o pipefail
-fi
+set -o errexit -o nounset -o pipefail
 
 store_modules=$1
 

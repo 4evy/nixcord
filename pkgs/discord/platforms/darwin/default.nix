@@ -30,7 +30,6 @@ let
     ${fixDistroSymlinks directory}
   '';
 
-  darwinSigningPython = python3.withPackages (ps: [ ps.pyyaml ]);
   launcher = callPackage ./launcher {
     configuration = {
       directories = [
@@ -54,7 +53,12 @@ let
   };
 in
 {
-  nativeBuildInputs = [ brotli ] ++ lib.optionals (moduleSrcs ? discord_ndi) [ cctools ];
+  nativeBuildInputs = [
+    brotli
+    (python3.withPackages (ps: [ ps.pyyaml ]))
+    rcodesign
+  ]
+  ++ lib.optional (moduleSrcs ? discord_ndi) cctools;
   dontStrip = true;
 
   installPhase = ''
@@ -98,7 +102,6 @@ in
   postFixup = ''
     mv "$out/${layout.executable}" "$out/${layout.executable}.unwrapped"
     install --mode=755 ${lib.getExe launcher} "$out/${layout.executable}"
-    ${darwinSigningPython.interpreter} ${./launcher/signing.py} \
-      ${lib.meta.getExe rcodesign} "$out/${layout.appDir}" ${lib.strings.escapeShellArg binaryName}
+    python3 ${./launcher/signing.py} rcodesign "$out/${layout.appDir}" ${lib.escapeShellArg binaryName}
   '';
 }

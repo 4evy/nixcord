@@ -1,7 +1,6 @@
 {
   lib,
   writeShellApplication,
-  writeShellScript,
   nix-update-script,
   nix,
   callPackage,
@@ -64,6 +63,4 @@ let
     '';
   };
 in
-writeShellScript "update-${attrPath}" ''
-  exec ${lib.getExe script} "$@"
-''
+lib.getExe script

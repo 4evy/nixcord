@@ -35,8 +35,5 @@ writeShellApplication {
       lib.attrsets.mapAttrs (_: moduleVersion: { installedVersion = moduleVersion; }) stagedModuleVersions
     );
   };
-  text = ''
-    # shellcheck disable=SC1091
-    source ${./stage.sh} "$@"
-  '';
+  text = builtins.readFile ./stage.sh;
 }
