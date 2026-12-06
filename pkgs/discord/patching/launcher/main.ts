@@ -3,10 +3,16 @@
 import type { Node as AstNode, CallExpression } from 'typescript/ast';
 import { bundle, type Rule } from '../bundle.ts';
 
-const [nativePath, kind, filename, launcher] = process.argv.slice(2);
-if (!nativePath || !filename || !launcher?.startsWith('/') || !['host', 'core'].includes(kind)) {
+const [nativePath, platform, kind, filename, launcher] = process.argv.slice(2);
+if (
+  !nativePath ||
+  !['linux', 'darwin'].includes(platform) ||
+  !['host', 'core'].includes(kind) ||
+  !filename ||
+  !launcher?.startsWith('/')
+) {
   throw new Error(
-    'Usage: launcher/main.ts <native-api.js> <host|core> <bundle.js> <absolute-launcher>'
+    'Usage: launcher/main.ts <native-api.js> <linux|darwin> <host|core> <bundle.js> <absolute-launcher>'
   );
 }
 await using patch = await bundle(nativePath, filename);
@@ -136,5 +142,9 @@ const relaunch: Rule = {
     return `${call.expression.getText()}({ execPath: ${launcherLiteral}, args: process.argv.slice(1) })`;
   },
 };
-const count = await apply([...(kind === 'host' ? hostRules : []), relaunch]);
+// The Darwin host ships the Linux factories but never dispatches to them
+const count = await apply([
+  ...(platform === 'linux' && kind === 'host' ? hostRules : []),
+  relaunch,
+]);
 console.log(`Patched ${kind} launcher: ${count} expressions`);
