@@ -43,7 +43,7 @@
     "@types/node": "26.6.11",
     "equicord": "https://github.com/Equicord/Equicord/archive/d4c6a3be8a2b40db5ff4342148aaa5912efce903.tar.gz",
     "fallow": "3.53.0",
-    "svelte": "^5.60.0",
+    "svelte": "^5.60.2",
     "typescript": "7.1.0-beta",
     "vencord": "https://github.com/Vendicated/Vencord/archive/cc016948815d3eec824860949d1a53d7d428a807.tar.gz",
     "vite": "8.4.1",

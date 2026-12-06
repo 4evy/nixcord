@@ -10,7 +10,7 @@
         "@types/node": "26.6.11",
         "equicord": "https://github.com/Equicord/Equicord/archive/d4c6a3be8a2b40db5ff4342148aaa5912efce903.tar.gz",
         "fallow": "3.53.0",
-        "svelte": "^5.60.0",
+        "svelte": "^5.60.2",
         "typescript": "7.1.0-beta",
         "vencord": "https://github.com/Vendicated/Vencord/archive/cc016948815d3eec824860949d1a53d7d428a807.tar.gz",
         "vite": "8.4.1",
@@ -20,13 +20,13 @@
     "docs/site": {
       "name": "nixcord-docs",
       "dependencies": {
-        "@lucide/svelte": "^1.87.0",
+        "@lucide/svelte": "^1.88.0",
         "@nixcord/nix-generator": "workspace:*",
         "@sveltejs/vite-plugin-svelte": "^7.3.3",
         "@tailwindcss/vite": "^4.3.5",
         "highlight.js": "^11.12.0",
         "mode-watcher": "^1.1.0",
-        "svelte": "^5.60.0",
+        "svelte": "^5.60.2",
         "tailwindcss": "^4.3.5",
         "vite": "^8.4.1",
       },
@@ -65,7 +65,7 @@
       "name": "@nixcord/domain",
       "version": "1.0.0",
       "dependencies": {
-        "valibot": "^1.5.0",
+        "valibot": "^1.6.0",
       },
     },
     "packages/git-analyzer": {
@@ -86,7 +86,7 @@
         "effect": "4.2.0",
         "fs-extra": "^11.4.1",
         "pathe": "^2.0.3",
-        "valibot": "^1.5.0",
+        "valibot": "^1.6.0",
       },
       "devDependencies": {
         "fs-fixture": "2.16.2",
@@ -104,7 +104,7 @@
         "fast-glob": "^3.3.3",
         "fs-extra": "^11.4.1",
         "pathe": "^2.0.3",
-        "valibot": "^1.5.0",
+        "valibot": "^1.6.0",
       },
       "devDependencies": {
         "fs-fixture": "2.16.2",
@@ -230,7 +230,7 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
-    "@lucide/svelte": ["@lucide/svelte@1.87.0", "", { "peerDependencies": { "svelte": "^5" } }, "sha512-kGHC6/Q94uvpSD+rull5WG5zRc3lufOH0vMtRV1+y2wMX52rAfhFB6Rz8J1PNvMpHTXFQIWvS8nHH3D2HLXxnw=="],
+    "@lucide/svelte": ["@lucide/svelte@1.88.0", "", { "peerDependencies": { "svelte": "^5" } }, "sha512-Qk8ryAov44f/WUUc1JHHdglzq13xzlI9yeqbsxCsOQ2Q3w5JrjXLLbI24CI9RLoLIIOhaG9T51sC0rc2AZUQOg=="],
 
     "@nixcord/cli": ["@nixcord/cli@workspace:packages/cli"],
 
@@ -634,7 +634,7 @@
 
     "style-to-object": ["style-to-object@1.0.14", "", { "dependencies": { "inline-style-parser": "0.2.7" } }, "sha512-LIN7rULI0jBscWQYaSswptyderlarFkjQ+t79nzty8tcIAceVomEVlLzH5VP4Cmsv6MtKhs7qaAiwlcp+Mgaxw=="],
 
-    "svelte": ["svelte@5.60.0", "", { "dependencies": { "@jridgewell/remapping": "^2.3.5", "@jridgewell/sourcemap-codec": "^1.6.0", "@sveltejs/acorn-typescript": "^1.0.13", "@types/estree": "^1.0.9", "acorn": "^8.18.0", "aria-query": "5.3.1", "axobject-query": "^4.1.0", "clsx": "^2.1.1", "devalue": "^6.0.4", "esm-env": "^1.2.1", "esrap": "^2.4.2", "is-reference": "^3.0.3", "locate-character": "^3.0.0", "magic-string": "^0.30.11", "zimmerframe": "^1.1.2" } }, "sha512-bDTfmx+ShVS/q+spRLZ5DEHGzdOivIMlWzapnDO/SonFmL5QhRPhs6E/RsnkIyjLYwFCctXlre0uFLFUQGoKmQ=="],
+    "svelte": ["svelte@5.60.2", "", { "dependencies": { "@jridgewell/remapping": "^2.3.5", "@jridgewell/sourcemap-codec": "^1.6.0", "@sveltejs/acorn-typescript": "^1.0.13", "@types/estree": "^1.0.9", "acorn": "^8.18.0", "aria-query": "5.3.1", "axobject-query": "^4.1.0", "clsx": "^2.1.1", "devalue": "^6.0.4", "esm-env": "^1.2.1", "esrap": "^2.4.2", "is-reference": "^3.0.3", "locate-character": "^3.0.0", "magic-string": "^0.30.11", "zimmerframe": "^1.1.2" } }, "sha512-AlsscDbX17QNh1MV4ZO/7a8XpjDrWTDX8Wv3QjHzFATvC7NL+z/PRvu0poBAkVZe8dvpvieGBqcJio7aopkh0A=="],
 
     "svelte-toolbelt": ["svelte-toolbelt@0.7.1", "", { "dependencies": { "clsx": "^2.1.1", "runed": "^0.23.2", "style-to-object": "^1.0.8" }, "peerDependencies": { "svelte": "^5.0.0" } }, "sha512-HcBOcR17Vx9bjaOceUvxkY3nGmbBmCBBbuWLLEWO6jtmWH8f/QoWmbyUfQZrpDINH39en1b8mptfPQT9VKQ1xQ=="],
 
@@ -656,7 +656,7 @@
 
     "universalify": ["universalify@2.0.1", "", {}, "sha512-gptHNQghINnc/vTGIk0SOFGFNXw7JVrlRUtConJRlvaw6DuX0wO5Jeko9sWrMBhh+PsYAZ7oXAiOnf/UKogyiw=="],
 
-    "valibot": ["valibot@1.5.0", "", { "peerDependencies": { "typescript": ">=5" }, "optionalPeers": ["typescript"] }, "sha512-nil6AkP2TChWL43Z5uJ6GTxX01CUA+g8LWUM+N/rB9NBbkUMaUsi9PUNzlUPgoKASgmx9f7eGOYpJ04/fSa6FQ=="],
+    "valibot": ["valibot@1.6.0", "", { "peerDependencies": { "typescript": ">=5" }, "optionalPeers": ["typescript"] }, "sha512-r8Cpu38zehdfONp8KbtWDDAFR3S3sklmSm0hAn61yC5WUKJvMr4LTds+c3kQqkjw4bKliHlo29doqZk0mbiTXQ=="],
 
     "vencord": ["vencord@https://github.com/Vendicated/Vencord/archive/cc016948815d3eec824860949d1a53d7d428a807.tar.gz", { "dependencies": { "@intrnl/xxhash64": "^0.1.2", "@vap/core": "0.0.12", "@vap/shiki": "0.10.5", "@vencord/monaco-editor": "0.57.0-beta.4", "fflate": "^0.8.3", "gifenc": "github:mattdesl/gifenc#64842fca317b112a8590f8fef2bf3825da8f6fe3" } }, "sha512-U0IdTtmTV3L8dK99XvmXIE+/eBFw7T7XDSQqTuZvEZbMYI7iGXmm31dTCZ0cl+wEItfNXDGJ3oLQHnhuL2+OlA=="],
 

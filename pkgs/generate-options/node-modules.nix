@@ -5,5 +5,5 @@
     root = ../..;
     fileset = (import ./filesets.nix { inherit lib; }).manifests;
   };
-  hash = "sha256-X4ErLbNbHXL//gELyqg8eT2c+Du0DWS6oLA+wcNPROM=";
+  hash = "sha256-Dvf0K0qDJ1RBYEJ+3mABz5l4QFPO0zFNuP7JuRR5faY=";
 }
