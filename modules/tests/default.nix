@@ -8,14 +8,10 @@
   activation-scripts = import ./activation-scripts.nix { inherit pkgs; };
   platform-paths = import ./platform-paths.nix { inherit pkgs; };
   darwin-activation-stage = import ./darwin-activation-stage.nix { inherit pkgs; };
-  discord-package-arguments = import ./discord-package-arguments.nix { inherit pkgs; };
-  discord-install = import ./discord-install.nix { inherit pkgs; };
-  discord-launcher = import ./discord-launcher.nix { inherit pkgs; };
   goofcord-support = import ./goofcord-support.nix { inherit pkgs; };
   user-plugins = import ./user-plugins.nix { inherit pkgs; };
 }
 // pkgs.lib.attrsets.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
   nixos-activation-safety = import ./nixos-activation-safety.nix { inherit pkgs; };
-  discord-linux-scripts = import ./discord-linux-scripts.nix { inherit pkgs; };
-  discord-update-sources = import ./discord-update-sources.nix { inherit pkgs; };
 }
+// import ../../pkgs/discord/tests.nix pkgs

@@ -14,9 +14,6 @@ let
         inherit (pkgs.stdenv.hostPlatform) system;
         config.allowUnfree = true;
       };
-  discordAvailable = pkgs.lib.meta.availableOn pkgs.stdenv.hostPlatform (
-    pkgs.callPackage ../../pkgs/discord/metadata.nix { }
-  );
   discordVariants = {
     discord-with-vencord = {
       withVencord = true;
@@ -32,37 +29,29 @@ let
       withKrisp = true;
     };
   };
-  discordIntegrationChecks = pkgs.lib.attrsets.optionalAttrs discordAvailable (
+  discordIntegrationChecks = pkgs.lib.optionalAttrs (packages ? discord) (
     pkgs.lib.mapAttrs (
-      _: args:
-      pkgs.callPackage ../../pkgs/discord (
-        {
-          inherit (packages) vencord equicord openasar;
-        }
-        // args
-      )
+      _: args: packages.discord.override ({ inherit (packages) vencord equicord; } // args)
     ) discordVariants
     // {
-      discord-multiple-branches-with-equicord-krisp =
-        let
-          branches = [
-            "stable"
-            "ptb"
-            "canary"
-          ];
-        in
-        pkgs.buildEnv {
-          name = "discord-multiple-branches-with-equicord-krisp";
-          paths = map (
-            branch:
-            (pkgs.callPackage ../../pkgs/discord {
-              inherit branch;
-              withEquicord = true;
-              withKrisp = true;
-              inherit (packages) equicord;
-            })
-          ) branches;
-        };
+      discord-multiple-branches-with-equicord-krisp = pkgs.buildEnv {
+        name = "discord-multiple-branches-with-equicord-krisp";
+        paths =
+          map
+            (
+              package:
+              package.override {
+                withEquicord = true;
+                withKrisp = true;
+                inherit (packages) equicord;
+              }
+            )
+            [
+              packages.discord
+              packages.discord-ptb
+              packages.discord-canary
+            ];
+      };
     }
   );
   nonFlake = import ../.. { inherit pkgs; };
