@@ -5,9 +5,10 @@ let
     "equicord"
     "vencord"
   ];
-  mkApp = package: {
+  mkApp = description: package: {
     type = "app";
     program = lib.getExe package;
+    meta = { inherit description; };
   };
   updatePackages = builtins.filter (name: builtins.hasAttr name packages) [
     "discord-patch-tools"
@@ -15,6 +16,8 @@ let
     "discord-ptb"
     "discord-canary"
     "discord-development"
+    "discord-phoenix-patched"
+    "sunbird"
     "equicord"
     "vencord"
     "goofcord"
@@ -29,6 +32,7 @@ let
     ] (_: "pkgs/discord/sources/sources.json")
     // {
       discord-patch-tools = "pkgs/discord/patching/default.nix";
+      discord-phoenix-patched = "pkgs/discord/phoenix/sources.json";
       generate = "pkgs/generate-options/node-modules.nix";
     };
   update = pkgs.writeShellApplication {
@@ -82,8 +86,8 @@ let
     '';
   };
   updateApp =
-    names:
-    mkApp (
+    description: names:
+    mkApp description (
       pkgs.writeShellApplication {
         name = "update-${lib.concatStringsSep "-" names}";
         text = ''
@@ -93,65 +97,59 @@ let
     );
 in
 {
-  apps.update = (mkApp update) // {
-    meta.description = "Update all local package pins, or selected package names, with nix-update";
-  };
-  apps.update-plugins = updateApp pluginPackages;
-  apps.update-discord = updateApp (builtins.filter (lib.hasPrefix "discord") updatePackages);
+  update = mkApp "Update all local package pins, or selected package names, with nix-update" update;
+  update-plugins = updateApp "Update Vencord and Equicord" pluginPackages;
+  update-discord = updateApp "Update Discord packages available on this system" (
+    builtins.filter (lib.hasPrefix "discord") updatePackages
+  );
 
-  apps.generate =
-    (mkApp (
-      pkgs.writeShellApplication {
-        name = "generate-plugin-options";
-        runtimeInputs = [
-          pkgs.coreutils
-          pkgs.git
-          pkgs.nix
-          pkgs.nixfmt
-        ];
-        text = ''
-          if [[ "''${GENERATE_WITH_GIT:-0}" == "1" ]]; then
-            generate_tmp=$(mktemp --directory)
-            cleanup() {
-              rm --recursive --force -- "$generate_tmp"
-            }
-            trap cleanup EXIT
+  generate = mkApp "Regenerate plugin option files" (
+    pkgs.writeShellApplication {
+      name = "generate-plugin-options";
+      runtimeInputs = [
+        pkgs.coreutils
+        pkgs.git
+        pkgs.nix
+        pkgs.nixfmt
+      ];
+      text = ''
+        if [[ "''${GENERATE_WITH_GIT:-0}" == "1" ]]; then
+          generate_tmp=$(mktemp --directory)
+          cleanup() {
+            rm --recursive --force -- "$generate_tmp"
+          }
+          trap cleanup EXIT
 
-            ${lib.concatMapStringsSep "\n" (
-              name:
-              let
-                src = packages.${name}.src;
-              in
-              ''
-                git init --quiet "$generate_tmp/${name}"
-                git -C "$generate_tmp/${name}" remote add origin ${lib.escapeShellArg "https://github.com/${src.owner}/${src.repo}"}
-                git -C "$generate_tmp/${name}" fetch --no-tags --shallow-since="60 days ago" origin ${lib.escapeShellArg src.rev}
-                git -C "$generate_tmp/${name}" checkout --detach FETCH_HEAD
-              ''
-            ) pluginPackages}
+          ${lib.concatMapStringsSep "\n" (
+            name:
+            let
+              src = packages.${name}.src;
+            in
+            ''
+              git init --quiet "$generate_tmp/${name}"
+              git -C "$generate_tmp/${name}" remote add origin ${lib.escapeShellArg "https://github.com/${src.owner}/${src.repo}"}
+              git -C "$generate_tmp/${name}" fetch --no-tags --shallow-since="60 days ago" origin ${lib.escapeShellArg src.rev}
+              git -C "$generate_tmp/${name}" checkout --detach FETCH_HEAD
+            ''
+          ) pluginPackages}
 
-            generated=$(nix build --impure --no-link --print-out-paths \
-              --file ${../generate-with-git.nix} \
-              --argstr root "$PWD" \
-              --argstr system ${lib.escapeShellArg pkgs.stdenv.hostPlatform.system} \
-              --argstr vencordSource "$generate_tmp/vencord" \
-              --argstr equicordSource "$generate_tmp/equicord")
-          else
-            generated=$(nix build .#generate --no-link --print-out-paths)
-          fi
+          generated=$(nix build --impure --no-link --print-out-paths \
+            --file ${../generate-with-git.nix} \
+            --argstr root "$PWD" \
+            --argstr system ${lib.escapeShellArg pkgs.stdenv.hostPlatform.system} \
+            --argstr vencordSource "$generate_tmp/vencord" \
+            --argstr equicordSource "$generate_tmp/equicord")
+        else
+          generated=$(nix build .#generate --no-link --print-out-paths)
+        fi
 
-          mkdir --parents ./modules/plugins
-          cp --recursive "$generated/plugins/." ./modules/plugins/
-          chmod --recursive u+w ./modules/plugins
-          nixfmt ./modules/plugins/*.nix ./modules/plugins/{options,schema}/*.nix
-        '';
-      }
-    ))
-    // {
-      meta.description = "Regenerate plugin option files";
-    };
+        mkdir --parents ./modules/plugins
+        cp --recursive "$generated/plugins/." ./modules/plugins/
+        chmod --recursive u+w ./modules/plugins
+        nixfmt ./modules/plugins/*.nix ./modules/plugins/{options,schema}/*.nix
+      '';
+    }
+  );
 
-  apps.update-goofcord = (updateApp [ "goofcord" ]) // {
-    meta.description = "Refresh GoofCord's Bun dependency cache";
-  };
+  update-goofcord = updateApp "Refresh GoofCord's Bun dependency cache" [ "goofcord" ];
 }

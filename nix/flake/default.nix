@@ -18,7 +18,7 @@ let
     in
     {
       inherit packages;
-      apps = (import ./apps.nix { inherit pkgs packages; }).apps;
+      apps = import ./apps.nix { inherit pkgs packages; };
       checks = (import ./checks.nix { inherit inputs pkgs packages; }).checks // {
         treefmt = treefmt.config.build.check inputs.self;
       };
