@@ -54,6 +54,9 @@ let
       };
     }
   );
+  packageTests =
+    name:
+    pkgs.lib.mapAttrs' (test: pkgs.lib.nameValuePair "${name}-${test}") (packages.${name}.tests or { });
   nonFlake = import ../.. { inherit pkgs; };
   nonFlakeNixos = import (pkgs.lib.path.append pkgs.path "nixos/lib/eval-config.nix") {
     system = "x86_64-linux";
@@ -72,6 +75,12 @@ in
   checks =
     import ../../modules/tests { inherit pkgs; }
     // discordIntegrationChecks
+    // packageTests "discord-phoenix-patched"
+    // packageTests "sunbird"
+    // pkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.isLinux && packages ? discord-phoenix-patched) {
+      discord-phoenix-fhs-launch =
+        (packages.discord-phoenix-patched.override { useFHSEnv = true; }).tests.launch;
+    }
     // {
       non-flake-interface = nonFlakeInterface;
       hm-writable-files = import ../../modules/tests/hm-writable-files.nix {

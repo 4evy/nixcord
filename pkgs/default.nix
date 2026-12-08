@@ -3,49 +3,44 @@
   revision ? "main",
 }:
 let
-  inherit (pkgs) lib;
+  inherit (pkgs) callPackage lib;
 
-  discordAvailable = lib.meta.availableOn pkgs.stdenv.hostPlatform (
-    pkgs.callPackage ./discord/metadata.nix { }
-  );
-  discordVariants = {
+  availableOnHost = lib.meta.availableOn pkgs.stdenv.hostPlatform;
+  docsArtifacts = import ../docs {
+    inherit pkgs revision;
+  };
+in
+{
+  inherit (pkgs) openasar;
+
+  discord-patch-tools = callPackage ./discord/patching { };
+
+  vencord = callPackage ./vencord { };
+  equicord = callPackage ./equicord { };
+  generate = callPackage ./generate-options { };
+  docs-json = docsArtifacts.json;
+}
+// lib.optionalAttrs (availableOnHost (callPackage ./discord/metadata.nix { })) (
+  lib.mapAttrs (_: args: callPackage ./discord ({ inherit (pkgs) openasar; } // args)) {
     discord = { };
     discord-ptb.branch = "ptb";
     discord-canary.branch = "canary";
     discord-development.branch = "development";
-  };
-  openasar = pkgs.openasar;
-  discordPackages = lib.attrsets.optionalAttrs discordAvailable (
-    lib.attrsets.mapAttrs (
-      _name: args: pkgs.callPackage ./discord ({ inherit openasar; } // args)
-    ) discordVariants
-  );
-  docsArtifacts = import ../docs {
-    inherit pkgs revision;
-  };
-  docsSystems = [
-    "x86_64-linux"
-    "aarch64-darwin"
-  ];
-  docsPackages =
-    lib.attrsets.optionalAttrs (builtins.elem pkgs.stdenv.hostPlatform.system docsSystems)
-      {
-        docs = docsArtifacts.html;
-      };
-  goofcordPackages = lib.attrsets.optionalAttrs (pkgs ? goofcord) {
-    goofcord = pkgs.callPackage ./goofcord { };
-  };
-in
-discordPackages
-// docsPackages
-// goofcordPackages
-// {
-  inherit openasar;
-
-  discord-patch-tools = pkgs.callPackage ./discord/patching { };
-
-  vencord = pkgs.callPackage ./vencord { };
-  equicord = pkgs.callPackage ./equicord { };
-  generate = pkgs.callPackage ./generate-options { };
-  docs-json = docsArtifacts.json;
+  }
+)
+// lib.filterAttrs (_: availableOnHost) {
+  discord-phoenix-patched = callPackage ./discord/phoenix { sunbird = null; };
+  sunbird = callPackage ./sunbird { };
+}
+//
+  lib.optionalAttrs
+    (lib.elem pkgs.stdenv.hostPlatform.system [
+      "x86_64-linux"
+      "aarch64-darwin"
+    ])
+    {
+      docs = docsArtifacts.html;
+    }
+// lib.optionalAttrs (pkgs ? goofcord) {
+  goofcord = callPackage ./goofcord { };
 }
