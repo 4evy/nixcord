@@ -6,6 +6,7 @@
     "pkgs/build-client-mod/normalize-lockfile.ts",
     "pkgs/discord/patching/updater/main.ts",
     "pkgs/discord/patching/launcher/main.ts",
+    "pkgs/discord/phoenix/patch/patch.ts",
     "pkgs/discord/platforms/darwin/modules/redirect.cjs",
     "modules/lib/legcord-build.ts",
     "packages/slice-executor/src/runner.ts",

@@ -11,7 +11,12 @@
   useFHSEnv ? false,
 }:
 let
-  inherit (stdenvNoCC.hostPlatform) isDarwin isLinux system;
+  inherit (stdenvNoCC.hostPlatform)
+    isAarch64
+    isDarwin
+    isLinux
+    system
+    ;
   sources = lib.importJSON ./sources.json;
   mkPackage =
     if isDarwin then
@@ -80,7 +85,12 @@ mkPackage (
         desktop = callPackage ./test-desktop.nix { package = finalAttrs.finalPackage; };
       }
       // lib.optionalAttrs isLinux {
-        launch = callPackage ./test-launch.nix { package = finalAttrs.finalPackage; };
+        launch =
+          let
+            test = callPackage ./test-launch.nix { package = finalAttrs.finalPackage; };
+          in
+          # GitHub's ARM Linux runners lack KVM; QEMU can run the same check in software
+          if isAarch64 then test.extend { modules = [ { requiredFeatures.kvm = false; } ]; } else test;
       };
     };
   }

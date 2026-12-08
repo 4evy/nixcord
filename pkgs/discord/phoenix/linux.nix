@@ -14,8 +14,7 @@
 let
   appId = "com.discord.libdiscord";
   inherit (stdenvNoCC.hostPlatform) isx86_64;
-  # x86-64 ships its host as bin/discord-phoenix, ARM64 as bin/DiscordDevelopment
-  host = if isx86_64 then "discord-phoenix" else "DiscordDevelopment";
+  host = "discord-phoenix";
   hostAbi = if isx86_64 then "x86_64" else "arm64-v8a";
   runtimeFor = import ./linux-runtime.nix;
   payloadInputs = [ brotli ] ++ lib.optional (sunbird == null) bun;
@@ -25,8 +24,18 @@ let
   installPayload = ''
     mkdir -p "$app"
     brotli --decompress < ${finalAttrs.src} | tar -x --strip-components=1 -C "$app" files
+    # Older ARM64 distros share the x86-64 name; newer ones ship DiscordDevelopment
+    hostPath="$app/bin/${host}"
+    if [[ ! -x "$hostPath" ]]; then
+      hostPath="$app/bin/DiscordDevelopment"
+      if [[ ! -x "$hostPath" ]]; then
+        echo "Phoenix payload has no executable host in bin/" >&2
+        exit 1
+      fi
+      ln -s DiscordDevelopment "$app/bin/${host}"
+    fi
     ${lib.optionalString (sunbird == null) ''
-      bun ${./patch/patch.ts} ${patcher} "$app/bin/${host}" ${hostAbi}
+      bun ${./patch/patch.ts} ${patcher} "$hostPath" ${hostAbi}
     ''}
   '';
 in
