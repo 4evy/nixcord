@@ -1,0 +1,42 @@
+Nix provides both the loader and the desktop entry. Do not hand links,
+autostart, or updates over to a separately installed Sunbird launcher.
+
+--- a/crates/runtime-desktop/src/managed.rs
++++ b/crates/runtime-desktop/src/managed.rs
+@@ -59,5 +59,5 @@
+          .inspect_err(|err| log::warn!("loader path: {err}"))
+          .ok();
+-      let origin = classify(path, managed_path());
++      let origin = Loader::Development(path);
+       if let Loader::Development(path) = &origin {
+          log::info!(
+--- a/crates/ui-desktop/src/lib.rs
++++ b/crates/ui-desktop/src/lib.rs
+@@ -437,22 +437,22 @@
+ /// The installed Sunbird launcher, when there is one.
+ #[must_use]
+ pub fn launcher() -> Option<PathBuf> {
+-   Os::launcher()
++   None
+ }
+ 
+ /// Adds or removes the OS entry that starts Sunbird's launcher at login.
+-pub fn set_autostart(mode: Autostart) -> Result<(), Error> {
+-   Os::set_autostart(mode)
++pub fn set_autostart(_mode: Autostart) -> Result<(), Error> {
++   Err(Error::Unsupported)
+ }
+ 
+ /// Makes `discord://` links open Discord with Sunbird.
+ pub fn claim_links() -> Result<(), Error> {
+-   Os::claim_links()
++   Err(Error::Unsupported)
+ }
+ 
+ /// Makes Discord's own "open on startup" switch start Discord with Sunbird.
+ pub fn claim_startup() -> Result<(), Error> {
+-   Os::claim_startup()
++   Err(Error::Unsupported)
+ }
+ 
+ static NOTIFICATION_HANDLER: OnceLock<fn(&str, &str)> = OnceLock::new();
