@@ -5,7 +5,6 @@
   buildFHSEnv,
   fetchurl,
   fetchFromGitHub,
-  applyPatches,
   callPackage,
   sunbird ? null,
   # Linux compatibility mode for software expecting conventional library paths
@@ -24,15 +23,11 @@ let
   platform = callPackage (if isDarwin then ./darwin.nix else ./linux.nix) (
     { inherit patcher sunbird; } // lib.optionalAttrs isLinux { inherit useFHSEnv; }
   );
-  # The pinned revision predates 2.0.101024, hence the local patch
-  patcher = applyPatches {
-    src = fetchFromGitHub {
-      owner = "Vendicated";
-      repo = "DiscordPhoenixPatcher";
-      rev = "d832927885590c29d9d800a48f1cbb631df428ac";
-      hash = "sha256-PZliEFn5HHtSTxA3m9dvXgJ24+jKVfTs97WKnpvyZVE=";
-    };
-    patches = [ ./patch/patcher.patch ];
+  patcher = fetchFromGitHub {
+    owner = "Vendicated";
+    repo = "DiscordPhoenixPatcher";
+    rev = "59f0e8428f8c8bd7fa6077abc4e9abd19b0e3f53";
+    hash = "sha256-9v4pgxkCI/lNxeCyZDPoxkPYJ+EL9lU4ULfQOOFWI4Q=";
   };
 in
 assert lib.assertMsg (!useFHSEnv || isLinux) "discord-phoenix: useFHSEnv is Linux-only";
