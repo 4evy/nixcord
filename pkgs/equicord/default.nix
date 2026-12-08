@@ -6,9 +6,9 @@
 }:
 let
   buildClientMod = callPackage ../build-client-mod/build-client-mod.nix { };
-  version = "2026-12-05-unstable-2026-12-07";
-  rev = "985c8b4fec64019eaa4172b4c9a133e18bd63467";
-  hash = "sha256-eCInp4EWpzRvCiXzvr0swFrbiKOGHTHE7uCQTOEE2FQ=";
+  version = "2026-12-05-unstable-2026-12-08";
+  rev = "d4e64e006cc0c6172ff1069b598ddb76d9a94441";
+  hash = "sha256-DAy8wFNYT4EAHsZRzT97ceX8XCQ9r+agXxxWC0EJXjo=";
   bunDepsHash = "sha256-mwaA1pyXAGrlxLNGV5lCtvBRIYJbPXsMHPqmd3uQs9s=";
   src = fetchFromGitHub {
     owner = "Equicord";

@@ -6244,78 +6244,9 @@
     "fixYoutubeEmbeds",
     "fullUserInChatbox",
     "platformSpoofer",
-    "showAllBadges",
     "youtubeAdblock"
   ],
   "settingRemovals": [
-    [
-      "equicordHelper",
-      "accountStandingButton"
-    ],
-    [
-      "equicordHelper",
-      "autoCorrect"
-    ],
-    [
-      "equicordHelper",
-      "disableAdoptTagPrompt"
-    ],
-    [
-      "equicordHelper",
-      "disableHolidayNotifications"
-    ],
-    [
-      "equicordHelper",
-      "enableAutoCorrect"
-    ],
-    [
-      "equicordHelper",
-      "forceRoleIcon"
-    ],
-    [
-      "equicordHelper",
-      "hideVoiceIndicatorForMutedChannels"
-    ],
-    [
-      "equicordHelper",
-      "jsonGateway"
-    ],
-    [
-      "equicordHelper",
-      "noBulletPoints"
-    ],
-    [
-      "equicordHelper",
-      "noMirroredCamera"
-    ],
-    [
-      "equicordHelper",
-      "noModalAnimation"
-    ],
-    [
-      "equicordHelper",
-      "noOnboarding"
-    ],
-    [
-      "equicordHelper",
-      "refreshSlashCommands"
-    ],
-    [
-      "equicordHelper",
-      "removeActivitySection"
-    ],
-    [
-      "equicordHelper",
-      "restoreFileDownloadButton"
-    ],
-    [
-      "equicordHelper",
-      "showAllBadges"
-    ],
-    [
-      "equicordHelper",
-      "showYourOwnActivityButtons"
-    ],
     [
       "globalBadges",
       "showModStyle"

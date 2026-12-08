@@ -2533,7 +2533,10 @@ in
   };
   "equicordHelper" = {
     enable = lib.options.mkEnableOption "Used to provide support and fix discord caused crashes. (Equicord-only)";
-
+    "dismissedUnofficialGuildWarning" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "";
+    };
   };
   "equicordToolbox" = {
     enable = lib.options.mkEnableOption "Adds a button next to the inbox button in the channel header that houses Equicord quick actions (Equicord-only)";

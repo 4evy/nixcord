@@ -3011,7 +3011,11 @@
       };
     };
     "equicordHelper" = {
-      "settings" = { };
+      "settings" = {
+        "dismissedUnofficialGuildWarning" = {
+          "type" = "types.bool";
+        };
+      };
     };
     "equicordToolbox" = {
       "settings" = {

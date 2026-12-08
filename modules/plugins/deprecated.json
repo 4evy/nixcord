@@ -141,9 +141,6 @@
     "platformSpoofer": {
       "date": "2026-11-03"
     },
-    "showAllBadges": {
-      "date": "2026-10-19"
-    },
     "youtubeAdblock": {
       "date": "2026-11-21"
     }
@@ -188,59 +185,6 @@
     }
   },
   "settingRemovals": {
-    "equicordHelper": {
-      "accountStandingButton": {
-        "date": "2026-10-19"
-      },
-      "autoCorrect": {
-        "date": "2026-10-19"
-      },
-      "disableAdoptTagPrompt": {
-        "date": "2026-10-19"
-      },
-      "disableHolidayNotifications": {
-        "date": "2026-10-19"
-      },
-      "enableAutoCorrect": {
-        "date": "2026-10-19"
-      },
-      "forceRoleIcon": {
-        "date": "2026-10-19"
-      },
-      "hideVoiceIndicatorForMutedChannels": {
-        "date": "2026-10-19"
-      },
-      "jsonGateway": {
-        "date": "2026-10-19"
-      },
-      "noBulletPoints": {
-        "date": "2026-10-19"
-      },
-      "noMirroredCamera": {
-        "date": "2026-10-19"
-      },
-      "noModalAnimation": {
-        "date": "2026-10-19"
-      },
-      "noOnboarding": {
-        "date": "2026-10-19"
-      },
-      "refreshSlashCommands": {
-        "date": "2026-10-19"
-      },
-      "removeActivitySection": {
-        "date": "2026-10-19"
-      },
-      "restoreFileDownloadButton": {
-        "date": "2026-10-19"
-      },
-      "showAllBadges": {
-        "date": "2026-10-19"
-      },
-      "showYourOwnActivityButtons": {
-        "date": "2026-10-19"
-      }
-    },
     "globalBadges": {
       "showModStyle": {
         "date": "2026-11-15"
