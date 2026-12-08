@@ -1,0 +1,48 @@
+{
+  lib,
+  stdenv,
+  autoPatchelfHook,
+  addDriverRunpath,
+  copyDesktopItems,
+  wrapGAppsHook3,
+  host,
+  runtime,
+  payloadInputs,
+  installPayload,
+  sunbird,
+}:
+finalAttrs: {
+  strictDeps = true;
+  dontUnpack = true;
+  dontStrip = true;
+  dontWrapGApps = true;
+  nativeBuildInputs = payloadInputs ++ [
+    autoPatchelfHook
+    copyDesktopItems
+    wrapGAppsHook3
+  ];
+  buildInputs = runtime.linked ++ runtime.dlopen ++ runtime.gstPlugins ++ [ stdenv.cc.cc.lib ];
+  autoPatchelfFlags = [ "--preserve-origin" ];
+  # dlopen can originate in a shared library, not just the executable
+  appendRunpaths = map (pkg: "${lib.getLib pkg}/lib") runtime.dlopen ++ [
+    "${addDriverRunpath.driverLink}/lib"
+  ];
+  desktopItems = [ finalAttrs.passthru.desktopItem ];
+  installPhase = ''
+    runHook preInstall
+    app="$out/opt/${finalAttrs.pname}"
+    ${installPayload}
+    mkdir -p "$out/bin" "$out/share"
+    ln -s "$app/share/doc" "$out/share/doc"
+    ${lib.optionalString stdenv.hostPlatform.isAarch64 ''
+      ln -s "$app/share/icons" "$out/share/icons"
+    ''}
+    runHook postInstall
+  '';
+  preFixup = ''
+    makeWrapper "$out/opt/${finalAttrs.pname}/bin/${host}" "$out/bin/${finalAttrs.pname}" \
+      "''${gappsWrapperArgs[@]}" \
+      ${lib.optionalString (sunbird != null) "--prefix LD_PRELOAD : ${sunbird}/lib/libphoenix.so"} \
+      --suffix PATH : ${lib.makeBinPath runtime.tools}
+  '';
+}

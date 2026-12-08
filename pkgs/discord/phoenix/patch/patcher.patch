@@ -1,0 +1,93 @@
+diff --git a/src/native/host.ts b/src/native/host.ts
+index 535062d..096a6cd 100644
+--- a/src/native/host.ts
++++ b/src/native/host.ts
+@@ -9,15 +9,21 @@ type Elf = Pick<ReturnType<typeof readElf>, "is64Bit" | "dataSegments" | "reloca
+     decodePointer?: (value: bigint) => number;
+ };
+ 
+-const experiment = "2026-11-phoenix-app-access";
++const experiments = ["2026-11-phoenix-app-access", "2026-12-phoenix-app-access-desktop"];
+ 
+ export class MissingPhoenixHostExperimentError extends Error {
+     constructor() {
+-        super(`Missing Phoenix host experiment ${experiment}.`);
++        super(`Missing Phoenix host experiment ${experiments.join(" or ")}.`);
+     }
+ }
+ 
+-function experimentSlots(elf: Elf, rodata: MappedSection, relativeType: number | undefined, relocationLimit: number) {
++function experimentSlots(
++    elf: Elf,
++    rodata: MappedSection,
++    relativeType: number | undefined,
++    relocationLimit: number,
++    experiment: string
++) {
+     const name = utf8.encode(experiment);
+     const strings = new Set<number>();
+     for (const offset of byteSequenceOffsets(rodata.bytes, name)) {
+@@ -131,15 +137,17 @@ export function patchPhoenixHost(bytes: Bytes, abi: string) {
+ 
+     const code = image.section(text, true);
+     const rodata = image.section(constants);
+-    let slots: Set<number>;
++    let slotsFor: (experiment: string) => Set<number>;
+     let findFunction: (reference: CodeRange, patchSize: number) => number;
+     if (format !== "ELF") {
+-        slots = experimentSlots({ ...image, relocations: [] }, rodata, undefined, 0);
++        const host = { ...image, relocations: [] };
++        slotsFor = experiment => experimentSlots(host, rodata, undefined, 0, experiment);
+         const findRange = image.functionLookup(code);
+         findFunction = (reference, patchSize) => findRange(reference, patchSize).start - code.address;
+     } else {
+         // Bound packed relocations to one entry per four bytes of the host file.
+-        slots = experimentSlots(image, rodata, patch.relativeType, Math.floor(bytes.byteLength / 4));
++        const relocationLimit = Math.floor(bytes.byteLength / 4);
++        slotsFor = experiment => experimentSlots(image, rodata, patch.relativeType, relocationLimit, experiment);
+         if (image.is64Bit) {
+             const findRange = unwindFunctionLookup(image, code);
+             findFunction = (reference, patchSize) => findRange(reference, patchSize).start - code.address;
+@@ -147,22 +155,32 @@ export function patchPhoenixHost(bytes: Bytes, abi: string) {
+             findFunction = thumbFunctionLookup(image.section(".ARM.exidx"), code);
+         }
+     }
+-    let evaluator: number | undefined;
+-    for (const reference of patch.references(code, slots)) {
+-        const offset = findFunction(reference, patch.returnTrue.length);
+-        if (evaluator !== undefined && evaluator !== offset) {
+-            throw new Error(`Multiple Phoenix host functions reference ${experiment} for ${abi}.`);
++    const evaluators = new Set<number>();
++    for (const experiment of experiments) {
++        let slots: Set<number>;
++        try {
++            slots = slotsFor(experiment);
++        } catch (error) {
++            // Builds older than an experiment do not carry it.
++            if (error instanceof MissingPhoenixHostExperimentError) {
++                continue;
++            }
++            throw error;
++        }
++        for (const reference of patch.references(code, slots)) {
++            evaluators.add(findFunction(reference, patch.returnTrue.length));
+         }
+-        evaluator = offset;
+     }
+-    if (evaluator === undefined) {
+-        throw new Error(`No Phoenix host function references ${experiment} for ${abi}.`);
++    if (!evaluators.size) {
++        throw new MissingPhoenixHostExperimentError();
+     }
+ 
+     // Rust returns Some(true) as 1 in the low byte of the return register.
+-    code.bytes.set(patch.returnTrue, evaluator);
++    for (const evaluator of evaluators) {
++        code.bytes.set(patch.returnTrue, evaluator);
++    }
+     return {
+-        offset: code.bytes.byteOffset - bytes.byteOffset + evaluator,
++        offsets: [...evaluators].map(evaluator => code.bytes.byteOffset - bytes.byteOffset + evaluator),
+         length: patch.returnTrue.length
+     };
+ }
