@@ -12,6 +12,9 @@ fi
 nix_args=(--option allow-import-from-derivation false)
 if [[ "$system" == *-darwin ]]; then
   nix_args+=(--max-jobs 1 --cores 2)
+elif [[ "$system" == aarch64-linux && "$partition" == clients ]]; then
+  # Concurrent Phoenix VMs without KVM hit the guest boot deadline
+  nix_args+=(--max-jobs 1)
 fi
 
 # Both partitions select from the same list so new checks cannot fall through
@@ -20,7 +23,7 @@ add_targets() {
   local output=$1 prefix=".#$1.$system" names name
   names=$(nix "${nix_args[@]}" eval --json "$prefix" --apply builtins.attrNames |
     jq -r --arg output "$output" --arg partition "$partition" '
-      .[] | select($output == "packages" or
+      .[] | select($partition == "all" or $output == "packages" or
         (startswith("discord") == ($partition == "clients"))) | tojson')
   if [[ -n "$names" ]]; then
     while IFS= read -r name; do
@@ -31,6 +34,10 @@ add_targets() {
 
 case "$partition" in
   modules) nix "${nix_args[@]}" flake check --no-build ;;
+  all)
+    nix "${nix_args[@]}" flake check --no-build
+    add_targets packages
+    ;;
   clients) add_targets packages ;;
   *) echo "Unknown partition: $partition" >&2; exit 1 ;;
 esac

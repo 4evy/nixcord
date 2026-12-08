@@ -200,6 +200,10 @@ jobs:
             nix_args+=(--max-jobs 1 --cores 2)
           fi
           nix build "${nix_args[@]}" --no-link --print-build-logs "${packages[@]}"
+          if [[ "$EXPECTED_SYSTEM" == "aarch64-linux" ]]; then
+            # Run the Phoenix VMs without competing emulators on the same host
+            nix_args+=(--max-jobs 1)
+          fi
           nix flake check "${nix_args[@]}" --print-build-logs
 
       - name: Upload verified GoofCord dependencies

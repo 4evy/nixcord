@@ -15,14 +15,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        system: [x86_64-linux, aarch64-linux, aarch64-darwin]
+        system: [x86_64-linux, aarch64-linux]
         partition: [modules, clients]
         include:
           - system: x86_64-linux
             runner: ubuntu-26.04
           - system: aarch64-linux
             runner: ubuntu-26.04-arm
+          # Use one hosted Mac for both partitions to reduce runner demand
           - system: aarch64-darwin
+            partition: all
             runner: macos-26
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 360
