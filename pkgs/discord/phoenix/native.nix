@@ -4,6 +4,8 @@
   autoPatchelfHook,
   addDriverRunpath,
   copyDesktopItems,
+  makeShellWrapper,
+  mesa,
   wrapGAppsHook3,
   host,
   runtime,
@@ -19,6 +21,7 @@ finalAttrs: {
   nativeBuildInputs = payloadInputs ++ [
     autoPatchelfHook
     copyDesktopItems
+    makeShellWrapper
     wrapGAppsHook3
   ];
   buildInputs = runtime.linked ++ runtime.dlopen ++ runtime.gstPlugins ++ [ stdenv.cc.cc.lib ];
@@ -40,7 +43,11 @@ finalAttrs: {
     runHook postInstall
   '';
   preFixup = ''
-    makeWrapper "$out/opt/${finalAttrs.pname}/bin/${host}" "$out/bin/${finalAttrs.pname}" \
+    # Host ICDs on non-NixOS may depend on libraries outside the Nix closure
+    makeShellWrapper "$out/opt/${finalAttrs.pname}/bin/${host}" "$out/bin/${finalAttrs.pname}" \
+      --run 'if [[ ! -d ${addDriverRunpath.driverLink}/share/vulkan/icd.d && -z $VK_ADD_DRIVER_FILES ]]; then
+        export VK_ADD_DRIVER_FILES=${mesa}/share/vulkan/icd.d
+      fi' \
       "''${gappsWrapperArgs[@]}" \
       ${lib.optionalString (sunbird != null) "--prefix LD_PRELOAD : ${sunbird}/lib/libphoenix.so"} \
       --suffix PATH : ${lib.makeBinPath runtime.tools}
