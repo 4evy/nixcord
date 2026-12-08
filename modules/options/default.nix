@@ -68,6 +68,12 @@
         description = "The final Discord packages keyed by configured branch (read-only).";
       };
 
+      phoenix = lib.options.mkOption {
+        type = lib.types.nullOr lib.types.package;
+        readOnly = true;
+        description = "The final Discord Phoenix package, or null if disabled (read-only).";
+      };
+
       vesktop = lib.options.mkOption {
         type = lib.types.package;
         readOnly = true;

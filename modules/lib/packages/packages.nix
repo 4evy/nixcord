@@ -66,6 +66,19 @@ let
 
       discord = discordBranches.${getPrimaryDiscordBranch cfg};
 
+      phoenix =
+        let
+          inherit (cfg.discord) phoenix;
+        in
+        if !phoenix.enable then
+          null
+        else if !phoenix.sunbird.enable then
+          phoenix.package
+        else if packageSupportsOverride phoenix.package "sunbird" then
+          phoenix.package.override { sunbird = phoenix.sunbird.package; }
+        else
+          throw "discord.phoenix.sunbird.enable requires a discord.phoenix.package with a sunbird override";
+
       vesktop = cfg.vesktop.package.override {
         withSystemVencord = cfg.vesktop.useSystemVencord;
         withMiddleClickScroll = cfg.vesktop.autoscroll.enable;

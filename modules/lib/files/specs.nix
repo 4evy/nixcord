@@ -114,6 +114,18 @@ let
             "equicord"
           ];
 
+      sunbirdPlugins = lib.lists.optionals (discord.phoenix.enable && discord.phoenix.sunbird.enable) (
+        lib.attrsets.mapAttrsToList (
+          name: src:
+          copy {
+            inherit src;
+            name = "sunbird-${name}";
+            enable = true;
+            dest = "${discord.phoenix.sunbird.pluginsDir}/${name}.js";
+          }
+        ) discord.phoenix.sunbird.plugins
+      );
+
       legcordWebSpecs = lib.lists.concatLists (
         lib.attrsets.mapAttrsToList (
           name: build:
@@ -246,6 +258,7 @@ let
         oneOffSpecs
         ++ discordSettingsSpecs
         ++ discordModSettingsSpecs
+        ++ sunbirdPlugins
         ++ desktopSettingsSpecs
         ++ legcordWebSpecs
         ++ goofcordAssetSpecs

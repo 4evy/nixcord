@@ -7,8 +7,8 @@
 Configure Discord clients, plugins, and themes with Nix.
 
 Nixcord provides Home Manager, NixOS, and nix-darwin modules for Discord with
-Vencord or Equicord, plus Vesktop, Equibop, GoofCord, Legcord, Dorion, and
-browser extensions.
+Vencord or Equicord, plus Discord Phoenix, Vesktop, Equibop, GoofCord, Legcord,
+Dorion, and browser extensions.
 
 [![Flake Checks](https://github.com/4evy/nixcord/actions/workflows/check.yaml/badge.svg?branch=main)](https://github.com/4evy/nixcord/actions/workflows/check.yaml)
 [![Docs](https://github.com/4evy/nixcord/actions/workflows/github-pages.yaml/badge.svg?branch=main)](https://github.com/4evy/nixcord/actions/workflows/github-pages.yaml)
@@ -197,6 +197,37 @@ programs.nixcord = {
 
 Equibop uses Equicord; enable it with `equibop.enable = true`. You can enable
 multiple clients. Leave `discord.enable` on if you also want Discord installed.
+
+For Discord's native Phoenix client, set `discord.phoenix.enable = true`. Set
+`discord.enable = false` to install Phoenix alone. Without a module, run the
+`discord-phoenix-patched` package:
+
+```sh
+nix run github:4evy/nixcord#discord-phoenix-patched
+```
+
+On Linux, Phoenix runs directly by default. To use the bubblewrap FHS
+environment, set `discord.phoenix.package` to the Phoenix package with
+`.override { useFHSEnv = true; }`.
+
+Nixcord packages Phoenix for x86-64 Linux, ARM64 Linux, and Apple silicon
+macOS. Intel macOS is excluded because
+[Nixpkgs 26.11 dropped `x86_64-darwin` support](https://nixos.org/manual/nixpkgs/stable/release-notes#x86_64-darwin-26.11).
+
+To load [Sunbird](https://sunbird.tools/) in Phoenix, opt in explicitly:
+
+```nix
+programs.nixcord.discord.phoenix = {
+  enable = true;
+  sunbird.enable = true;
+  # Optional: install a bundled JavaScript plugin from your configuration
+  # sunbird.plugins.word-count = ./word-count.js;
+};
+```
+
+This variant uses the Phoenix build tested by the Sunbird release. Nix manages
+the runtime; **Settings -> Sunbird** manages plugins and their preferences.
+`config.plugins` and `userPlugins` do not configure Sunbird.
 
 ### Set plugins and themes
 

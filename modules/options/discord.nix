@@ -33,6 +33,51 @@ in
       default = true;
       description = "Whether to install the final Discord package.";
     };
+    phoenix = {
+      enable = lib.options.mkEnableOption "Discord Phoenix, the standalone native client for eligible accounts";
+      package = lib.options.mkPackageOption pkgs "discord-phoenix-patched" { } // {
+        default =
+          selectedClientPackages.discord-phoenix-patched or (pkgs.callPackage ../../pkgs/discord/phoenix {
+            sunbird = null;
+          });
+        defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/discord/phoenix { sunbird = null; }";
+        description = ''
+          The native Phoenix client does not load Discord's Electron mods or
+          settings. Set `discord.enable = false` to install Phoenix alone.
+        '';
+      };
+      sunbird = {
+        enable = lib.options.mkEnableOption "the Sunbird plugin runtime for Discord Phoenix";
+        package = lib.options.mkPackageOption pkgs "sunbird" { } // {
+          default = selectedClientPackages.sunbird or (pkgs.callPackage ../../pkgs/sunbird { });
+          defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/sunbird { }";
+          description = "Sunbird runtime library to load into Phoenix.";
+        };
+        plugins = lib.options.mkOption {
+          type = lib.types.addCheck (lib.types.attrsOf lib.types.path) (
+            plugins:
+            builtins.all (name: builtins.match "[A-Za-z0-9_-]+" name != null) (builtins.attrNames plugins)
+          );
+          default = { };
+          example = lib.options.literalExpression "{ word-count = ./word-count.js; }";
+          description = ''
+            Bundled JavaScript plugin files keyed by Sunbird plugin name (letters,
+            digits, hyphens, and underscores). These are native Phoenix plugins,
+            not Vencord plugins. Manage their settings in Sunbird.
+          '';
+        };
+        pluginsDir = lib.options.mkOption {
+          type = lib.types.path;
+          default =
+            if pkgs.stdenv.hostPlatform.isDarwin then
+              "${config.programs.nixcord.homeDirectory}/Library/Application Support/libdiscord/sunbird/plugins"
+            else
+              "${config.programs.nixcord.homeDirectory}/.local/share/discord-phoenix/sunbird/plugins";
+          defaultText = lib.options.literalMD "Sunbird's desktop plugin directory (under `xdg.dataHome` on Linux with Home Manager).";
+          description = "Where Nixcord installs plugin bundles. Override this if you set `PHOENIX_HOME` or `LIBDISCORD_DATA_DIR` when launching Phoenix.";
+        };
+      };
+    };
     package = lib.options.mkPackageOption pkgs "Discord" { default = "discord"; } // {
       default =
         selectedClientPackages.discord or (pkgs.callPackage ../../pkgs/discord {
