@@ -43,18 +43,27 @@ jobs:
           import subprocess
           from pathlib import Path
 
-          path = "pkgs/discord/sources/sources.json"
-          previous = json.loads(subprocess.check_output(["git", "show", f"HEAD:{path}"]))
-          current = json.loads(Path(path).read_text())
+          def sources(path):
+              previous = json.loads(subprocess.check_output(["git", "show", f"HEAD:{path}"]))
+              return previous, json.loads(Path(path).read_text())
+
+          previous, current = sources("pkgs/discord/sources/sources.json")
+          old_phoenix, phoenix = sources("pkgs/discord/phoenix/sources.json")
           tools_changed = subprocess.run([
               "git", "diff", "--quiet", "HEAD", "--", "pkgs/discord/patching/default.nix"
           ]).returncode != 0
-          changed = previous != current or tools_changed
+          phoenix_changed = subprocess.run([
+              "git", "diff", "--quiet", "HEAD", "--", "pkgs/discord/phoenix",
+              ":(exclude)pkgs/discord/phoenix/sources.json",
+          ]).returncode != 0
+          changed = previous != current or tools_changed or phoenix_changed or old_phoenix != phoenix
           packages = []
           for branch in ("stable", "ptb", "canary", "development"):
               key = f"linux-{branch}"
               if previous.get(key) != current.get(key) or tools_changed:
                   packages.append(".#discord" if branch == "stable" else f".#discord-{branch}")
+          if old_phoenix["x86_64-linux"] != phoenix["x86_64-linux"] or phoenix_changed:
+              packages.append(".#discord-phoenix-patched")
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               print(f"changed={str(changed).lower()}", file=output)
               print(f"packages={' '.join(packages)}", file=output)
@@ -65,26 +74,31 @@ jobs:
       - name: Validate sources
         run: |
           set -o errexit -o nounset -o pipefail
-          jq --exit-status '
+          jq --exit-status --slurp '
             def validHash:
               type == "string"
               and test("^sha256(-[A-Za-z0-9+/]{43}=|:[0-9a-fA-F]{64})$");
+            def validDownload:
+              (.url | type == "string" and startswith("https://"))
+              and (.hash | validHash);
             def validSource:
               .kind == "distro"
               and (.version | type == "string" and length > 0)
-              and (.distro.url | type == "string" and startswith("https://"))
-              and (.distro.hash | validHash)
+              and (.distro | validDownload)
               and (.modules | type == "object" and length > 0)
               and all(.modules[];
                 (.version | type == "number")
-                and (.url | type == "string" and startswith("https://"))
-                and (.hash | validHash)
+                and validDownload
               );
-            ([keys[] | select(test("^(linux|osx)-(stable|ptb|canary|development)$"))] | length) == 8
-            and all(.[]; validSource)
-          ' pkgs/discord/sources/sources.json
+            length == 2
+            and (.[0] | length == 8
+              and all(keys[]; test("^(linux|osx)-(stable|ptb|canary|development)$"))
+              and all(.[]; validSource))
+            and (.[1] | keys == ["aarch64-darwin", "aarch64-linux", "x86_64-linux"]
+              and all(.[]; (.version | type == "string" and length > 0) and validDownload))
+          ' pkgs/discord/sources/sources.json pkgs/discord/phoenix/sources.json
 
-      - name: Build changed Discord channels
+      - name: Build changed x86-64 Linux Discord channels
         if: steps.sources.outputs.packages != ''
         env:
           DISCORD_PACKAGES: ${{ steps.sources.outputs.packages }}
@@ -101,6 +115,7 @@ jobs:
           kind: discord
           paths: |-
             pkgs/discord/sources/sources.json
+            pkgs/discord/phoenix/sources.json
             pkgs/discord/patching/default.nix
 
   publish:

@@ -64,7 +64,10 @@ jobs:
         run: |
           case "$UPDATE_KIND" in
             discord)
-              paths=(pkgs/discord/sources/sources.json pkgs/discord/patching/default.nix)
+              paths=(
+                pkgs/discord/sources/sources.json pkgs/discord/phoenix/sources.json
+                pkgs/discord/patching/default.nix
+              )
               ;;
             plugins)
               paths=(

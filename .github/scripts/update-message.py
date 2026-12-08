@@ -351,9 +351,18 @@ def plugin_message(paths):
     return message("plugins", subject, lines)
 
 
-def channel_label(channel):
+def channel_names(channel, phoenix):
+    if phoenix:
+        platform = {
+            "aarch64-darwin": "macOS",
+            "aarch64-linux": "Linux ARM64",
+            "x86_64-linux": "Linux x86-64",
+        }.get(channel, channel)
+        return f"{platform} Phoenix", "Phoenix"
     platform, _, release = channel.partition("-")
-    return f"{ {'linux': 'Linux', 'osx': 'macOS'}.get(platform, platform) } {release.upper() if release == 'ptb' else release.capitalize()}"
+    platform = {"linux": "Linux", "osx": "macOS"}.get(platform, platform)
+    release = release.upper() if release == "ptb" else release.capitalize()
+    return f"{platform} {release}", release
 
 
 def discord_message(paths):
@@ -374,8 +383,8 @@ def discord_message(paths):
             left, right = old.get(channel), new.get(channel)
             if left == right:
                 continue
-            channels.append(channel)
-            label = channel_label(channel)
+            label, release = channel_names(channel, path == "pkgs/discord/phoenix/sources.json")
+            channels.append((label, release))
             if left is None or right is None:
                 lines.append(
                     f"{label}: {'add' if right is not None else 'remove'} source"
@@ -385,8 +394,11 @@ def discord_message(paths):
             if left.get("version") != right.get("version"):
                 versions.append((label, right.get("version")))
                 details.append(f"{left.get('version')} -> {right.get('version')}")
-            elif left.get("distro") != right.get("distro"):
-                details.append("refresh distro source")
+            else:
+                old_download, new_download = left.get("distro", left), right.get("distro", right)
+                for key, name in (("url", "URL"), ("hash", "hash")):
+                    if old_download.get(key) != new_download.get(key):
+                        details.append(f"refresh download {name}")
             old_modules, new_modules = left.get("modules", {}), right.get("modules", {})
             for verb, names in zip(
                 ("add", "remove", "refresh"),
@@ -404,17 +416,10 @@ def discord_message(paths):
     if len(versions) == 1:
         subject = f"update {versions[0][0]} to {versions[0][1]}"
     elif len(channels) == 1:
-        subject = f"refresh {channel_label(channels[0])} sources"
+        subject = f"refresh {channels[0][0]} sources"
     elif channels:
-        releases = sorted({channel.partition("-")[2] for channel in channels})
-        subject = (
-            ("update " if versions else "refresh ")
-            + join_names(
-                release.upper() if release == "ptb" else release.capitalize()
-                for release in releases
-            )
-            + " sources"
-        )
+        releases = sorted({release for _, release in channels}, key=str.lower)
+        subject = ("update " if versions else "refresh ") + join_names(releases) + " sources"
     elif patch_tools_changed:
         subject = "refresh patch tool dependencies"
     else:
