@@ -1,5 +1,4 @@
 diff --git a/src/equicordplugins/contentWarning/index.tsx b/src/equicordplugins/contentWarning/index.tsx
-index 0c6982d..5cba043 100644
 --- a/src/equicordplugins/contentWarning/index.tsx
 +++ b/src/equicordplugins/contentWarning/index.tsx
 @@ -21,7 +21,14 @@ const cl = classNameFactory("vc-content-warning-");
@@ -76,16 +75,11 @@ index 0c6982d..5cba043 100644
      flagged: {
          type: OptionType.COMPONENT,
          component: () => <FlaggedWords />,
-@@ -165,7 +181,7 @@ export default definePlugin({
-     ],
- 
+@@ -167,2 +183,3 @@ export default definePlugin({
      modify(message, child) {
--        if (triggerWords.some(w => safeMatchesRegex(message.content, w))) {
-+        if (getTriggerWords().some(w => safeMatchesRegex(message.content, w))) {
-             return <TriggerContainer child={child} />;
-         } else {
-             return child;
-@@ -173,6 +189,6 @@ export default definePlugin({
++        const triggerWords = getTriggerWords();
+         if (triggerWords.some(w => safeMatchesRegex(message.content, w))) {
+@@ -173,6 +190,6 @@ export default definePlugin({
      },
  
      async start() {
