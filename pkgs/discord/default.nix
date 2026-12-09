@@ -35,53 +35,28 @@ let
     layout
     ;
 
-  mods = {
-    vencord = {
-      enabled = withVencord;
-      patcher = "${vencord}/patcher.js";
-      dataDirEnv = "VENCORD_USER_DATA_DIR";
-      dataDirSuffix = "/Library/Application Support/Vencord";
-    };
-    equicord = {
-      enabled = withEquicord;
-      patcher = "${equicord}/desktop/patcher.js";
-      dataDirEnv = "EQUICORD_USER_DATA_DIR";
-      dataDirSuffix = "/Library/Application Support/Equicord";
-    };
-  };
-  enabledMods = lib.filter (mod: mod.enabled) (builtins.attrValues mods);
-  mod = if enabledMods == [ ] then null else builtins.head enabledMods;
+  mod =
+    if withVencord then
+      {
+        patcher = "${vencord}/patcher.js";
+        dataDirEnv = "VENCORD_USER_DATA_DIR";
+        dataDirSuffix = "/Library/Application Support/Vencord";
+      }
+    else if withEquicord then
+      {
+        patcher = "${equicord}/desktop/patcher.js";
+        dataDirEnv = "EQUICORD_USER_DATA_DIR";
+        dataDirSuffix = "/Library/Application Support/Equicord";
+      }
+    else
+      null;
 
   sourceSet = callPackage ./sources { inherit branch withKrisp source; };
   inherit (sourceSet)
-    version
     moduleSrcs
     moduleVersions
     krispSrc
     ;
-
-  krisp = callPackage ./krisp {
-    inherit
-      withKrisp
-      version
-      configDirName
-      krispSrc
-      ;
-  };
-  inherit (krisp) krispModule deployKrisp patchVoiceKrisp;
-  hasKrispModule = withKrisp && krispModule != null;
-  hasDeployKrisp = withKrisp && deployKrisp != null;
-
-  stageModules = callPackage ./modules {
-    inherit version configDirName;
-    stagedModuleVersions = moduleVersions;
-  };
-
-  krispRuntimePath =
-    if stdenv.hostPlatform.isLinux then
-      "require('path').join(process.env.DISCORD_USER_DATA_DIR || process.env.XDG_CONFIG_HOME || require('path').join(require('os').homedir(), '.config'), '${configDirName}', '${version}', 'modules', 'discord_krisp')"
-    else
-      "require('path').join(process.env.DISCORD_USER_DATA_DIR || require('path').join(require('os').userInfo().homedir, 'Library', 'Application Support'), '${configDirName}', '${version}', 'modules', 'discord_krisp')";
 
   patchedOpenasar = openasar.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [ ./patching/openasar.patch ];
@@ -97,7 +72,7 @@ assert lib.asserts.assertMsg (lib.meta.availableOn stdenv.hostPlatform {
   inherit meta;
 }) "Discord: unsupported platform '${stdenv.hostPlatform.system}'";
 assert lib.asserts.assertMsg (
-  builtins.length enabledMods <= 1
+  !(withVencord && withEquicord)
 ) "Discord: Vencord and Equicord cannot both be enabled";
 assert lib.asserts.assertMsg (
   !stdenv.hostPlatform.isDarwin
@@ -115,7 +90,26 @@ assert lib.asserts.assertMsg (
 stdenv.mkDerivation (
   finalAttrs:
   let
-    platformBuilder =
+    inherit (finalAttrs) version;
+    krisp = callPackage ./krisp {
+      inherit
+        withKrisp
+        version
+        configDirName
+        krispSrc
+        ;
+    };
+    inherit (krisp) krispModule deployKrisp patchVoiceKrisp;
+    hasKrispModule = withKrisp && krispModule != null;
+    hasDeployKrisp = withKrisp && deployKrisp != null;
+
+    krispRuntimePath =
+      if stdenv.hostPlatform.isLinux then
+        "require('path').join(process.env.DISCORD_USER_DATA_DIR || process.env.XDG_CONFIG_HOME || require('path').join(require('os').homedir(), '.config'), '${configDirName}', '${version}', 'modules', 'discord_krisp')"
+      else
+        "require('path').join(process.env.DISCORD_USER_DATA_DIR || require('path').join(require('os').userInfo().homedir, 'Library', 'Application Support'), '${configDirName}', '${version}', 'modules', 'discord_krisp')";
+
+    platformAttrs =
       callPackage (if stdenv.hostPlatform.isLinux then ./platforms/linux else ./platforms/darwin)
         (
           {
@@ -135,15 +129,21 @@ stdenv.mkDerivation (
             else
               { inherit appDataDir modDataDir mod; }
           )
-        );
-    platformAttrs = platformBuilder finalAttrs;
+        )
+        finalAttrs;
   in
   platformAttrs
   // {
-    inherit pname version meta;
+    inherit pname meta;
+    inherit (sourceSet) version;
     src = fetchurl { inherit (sourceSet.source.distro) url hash; };
     dontUnpack = true;
-    stageModules = lib.getExe stageModules;
+    stageModules = lib.getExe (
+      callPackage ./modules {
+        inherit version configDirName;
+        stagedModuleVersions = moduleVersions;
+      }
+    );
 
     postInstall =
       callPackage ./install.nix {

@@ -12,61 +12,48 @@
   copyDesktopItems,
   rcodesign,
 }:
-let
-  buildBunPackage = callPackage ../bun/build-package.nix { };
-  version = "2.3.2";
-  src = fetchFromGitHub {
-    owner = "Milkshiift";
-    repo = "GoofCord";
-    tag = "v${version}";
-    hash = "sha256-LvMzcThKx3VXB6dG4VuB6OolO/kFm98pq0M6ENk79Zs=";
-  };
-  bunDepsHash = "sha256-Ti4r85p1NPZRC4gPJRXDZwcHloBOberISBGe4bMiJiE=";
-  dependencyPatches = [ ./dependencies.patch ];
-
-  nodeModules = buildBunPackage {
-    pname = "goofcord-modules";
-    inherit version src;
-    patches = dependencyPatches;
-    postPatch = "cp ${./bun.lock} bun.lock";
-    bunDeps = (callPackage ../bun/fetch-deps.nix { }) {
-      name = "goofcord-bun-deps";
-      inherit src;
-      patches = dependencyPatches;
-      postPatch = "cp ${./bun.lock} bun.lock";
-      hash = bunDepsHash;
-    };
-    buildInputs = lib.optionals stdenv.hostPlatform.isLinux [
-      libx11
-      libxtst
-    ];
-    dontBuild = true;
-    installPhase = ''
-      runHook preInstall
-      cp --recursive node_modules "$out"
-      runHook postInstall
-    '';
-  };
-
-  updateScript = callPackage ../bun/update-script.nix { } {
-    patches = dependencyPatches;
-    attrPath = "goofcord";
-  };
-in
 goofcord.overrideAttrs (
-  old:
+  finalAttrs: old:
   let
-    env = builtins.removeAttrs (old.env or { }) [
-      "GOOFCORD_PATCHCORD_PATH"
-      "GOOFCORD_VENBIND_PATH"
-    ];
+    bunDepsHash = "sha256-Ti4r85p1NPZRC4gPJRXDZwcHloBOberISBGe4bMiJiE=";
+    dependencyPatches = [ ./dependencies.patch ];
   in
   {
-    inherit version src;
+    version = "2.3.2";
+    src = fetchFromGitHub {
+      owner = "Milkshiift";
+      repo = "GoofCord";
+      tag = "v${finalAttrs.version}";
+      hash = "sha256-LvMzcThKx3VXB6dG4VuB6OolO/kFm98pq0M6ENk79Zs=";
+    };
+
+    node-modules = (callPackage ../bun/build-package.nix { }) (modules: {
+      pname = "${finalAttrs.pname}-modules";
+      inherit (finalAttrs) version src;
+      patches = dependencyPatches;
+      postPatch = "cp ${./bun.lock} bun.lock";
+      bunDeps = (callPackage ../bun/fetch-deps.nix { }) {
+        name = "${finalAttrs.pname}-bun-deps";
+        inherit (modules) src patches postPatch;
+        hash = bunDepsHash;
+      };
+      buildInputs = lib.optionals stdenv.hostPlatform.isLinux [
+        libx11
+        libxtst
+      ];
+      dontBuild = true;
+      installPhase = ''
+        runHook preInstall
+        cp --recursive node_modules "$out"
+        runHook postInstall
+      '';
+    });
     patches = (old.patches or [ ]) ++ dependencyPatches;
-    node-modules = nodeModules;
     env =
-      env
+      builtins.removeAttrs (old.env or { }) [
+        "GOOFCORD_PATCHCORD_PATH"
+        "GOOFCORD_VENBIND_PATH"
+      ]
       // lib.attrsets.optionalAttrs stdenv.hostPlatform.isDarwin {
         CSC_IDENTITY_AUTO_DISCOVERY = "false";
       };
@@ -82,7 +69,7 @@ goofcord.overrideAttrs (
       ];
     configurePhase = ''
       runHook preConfigure
-      cp --recursive ${nodeModules} node_modules
+      cp --recursive ${finalAttrs.node-modules} node_modules
       chmod --recursive u+w node_modules
       patchShebangs --build node_modules
       runHook postConfigure
@@ -108,8 +95,11 @@ goofcord.overrideAttrs (
     };
 
     passthru = (old.passthru or { }) // {
-      inherit updateScript;
-      bunDeps = nodeModules.bunDeps;
+      updateScript = callPackage ../bun/update-script.nix { } {
+        patches = dependencyPatches;
+        attrPath = "goofcord";
+      };
+      bunDeps = finalAttrs.node-modules.bunDeps;
     };
   }
   // lib.attrsets.optionalAttrs stdenv.hostPlatform.isDarwin {
@@ -132,11 +122,12 @@ goofcord.overrideAttrs (
     postFixup = (old.postFixup or "") + ''
       ${lib.meta.getExe rcodesign} sign \
         --code-signature-flags runtime \
-        --entitlements-xml-file ${src}/build/entitlements.mac.plist \
+        --entitlements-xml-file ${finalAttrs.src}/build/entitlements.mac.plist \
         ${
-          lib.strings.escapeShellArgs (
-            lib.lists.concatMap
-              (
+          lib.trivial.pipe
+            [ "" " (Renderer)" " (GPU)" " (Plugin)" ]
+            [
+              (lib.concatMap (
                 suffix:
                 let
                   helper = "Contents/Frameworks/GoofCord Helper${suffix}.app";
@@ -145,16 +136,11 @@ goofcord.overrideAttrs (
                   "--code-signature-flags"
                   "${helper}:runtime"
                   "--entitlements-xml-file"
-                  "${helper}:${src}/build/entitlements.mac.plist"
+                  "${helper}:${finalAttrs.src}/build/entitlements.mac.plist"
                 ]
-              )
-              [
-                ""
-                " (Renderer)"
-                " (GPU)"
-                " (Plugin)"
-              ]
-          )
+              ))
+              lib.escapeShellArgs
+            ]
         } \
         "$out/Applications/GoofCord.app"
     '';

@@ -12,9 +12,6 @@
   patches ? [ ],
   postPatch ? "",
 }:
-let
-  bun = callPackage ../../nix/bun/bun.nix { };
-in
 stdenvNoCC.mkDerivation {
   inherit
     name
@@ -23,7 +20,7 @@ stdenvNoCC.mkDerivation {
     postPatch
     ;
   nativeBuildInputs = [
-    bun
+    (callPackage ../../nix/bun/bun.nix { })
     writableTmpDirAsHomeHook
   ];
   dontConfigure = true;
