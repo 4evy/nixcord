@@ -89,8 +89,20 @@ mkPackage (
           let
             test = callPackage ./test-launch.nix { package = finalAttrs.finalPackage; };
           in
-          # GitHub's ARM Linux runners lack KVM; QEMU can run the same check in software
-          if isAarch64 then test.extend { modules = [ { requiredFeatures.kvm = false; } ]; } else test;
+          if isAarch64 then
+            test.extend {
+              modules = [
+                {
+                  # Hosted ARM Linux runners use software emulation
+                  requiredFeatures.kvm = false;
+                  nodes.machine.virtualisation.cores = 2;
+                  # Keep guest boot time out of the window assertion's deadline
+                  testScript = lib.mkBefore "machine.connect()";
+                }
+              ];
+            }
+          else
+            test;
       };
     };
   }
