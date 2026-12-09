@@ -54,14 +54,14 @@ let
       ];
 
       pluginsOf = attrs: attrs.plugins or { };
-      normalizePlugins = config: pluginsOf (mkVencordCfg config);
       pluginName =
         name:
-        builtins.head (
-          builtins.attrNames (normalizePlugins {
-            plugins.${name}.enable = true;
-          })
-        );
+        lib.trivial.pipe { plugins.${name}.enable = true; } [
+          mkVencordCfg
+          pluginsOf
+          builtins.attrNames
+          builtins.head
+        ];
 
       mergePlugins =
         configs:
@@ -151,7 +151,7 @@ let
         lib.attrsets.recursiveUpdate withoutOld (lib.attrsets.setAttrByPath to mergedValue);
 
       migrateDeprecatedPluginNamesFor =
-        clientSchema: configAttrs:
+        clientSchema: plugins:
         let
           migratePlugin =
             plugins: oldName:
@@ -176,17 +176,12 @@ let
               in
               lib.attrsets.removeAttrs (plugins // { ${newName} = mergedValue; }) [ oldName ];
         in
-        configAttrs
-        // {
-          plugins = lib.lists.foldl' migratePlugin (pluginsOf configAttrs) (
-            builtins.attrNames allDeprecatedPluginNameMigrations
-          );
-        };
+        lib.lists.foldl' migratePlugin plugins (builtins.attrNames allDeprecatedPluginNameMigrations);
 
       migrateFreeformConfigFor =
         client: configAttrs:
         let
-          clientSchema = clientSchemaFor client;
+          plugins = pluginsOf configAttrs;
           migrateOption =
             plugins: migration:
             if
@@ -197,12 +192,22 @@ let
               plugins
             else
               migrateAttrByPath migration.from migration.to plugins;
-          migratedConfig = migrateDeprecatedPluginNamesFor clientSchema configAttrs;
-          plugins = lib.lists.foldl' migrateOption (pluginsOf migratedConfig) (
-            migrations.renames ++ (migrations.identifierRenames or [ ]) ++ (migrations.clientRenames or [ ])
-          );
         in
-        if pluginsOf configAttrs == { } then configAttrs else migratedConfig // { inherit plugins; };
+        if plugins == { } then
+          configAttrs
+        else
+          configAttrs
+          // {
+            plugins = lib.trivial.pipe plugins [
+              (migrateDeprecatedPluginNamesFor (clientSchemaFor client))
+              (
+                renamed:
+                lib.lists.foldl' migrateOption renamed (
+                  migrations.renames ++ (migrations.identifierRenames or [ ]) ++ (migrations.clientRenames or [ ])
+                )
+              )
+            ];
+          };
 
       collectDeprecatedPlugins =
         configAttrs:
@@ -246,11 +251,14 @@ let
         client: configAttrs:
         let
           schema = clientSchemaFor client;
-          plugins = lib.attrsets.mapAttrs (name: filterPluginAttrs schema.${name}) (
-            builtins.intersectAttrs schema (pluginsOf configAttrs)
-          );
         in
-        configAttrs // { inherit plugins; };
+        configAttrs
+        // {
+          plugins = lib.trivial.pipe (pluginsOf configAttrs) [
+            (builtins.intersectAttrs schema)
+            (lib.attrsets.mapAttrs (name: filterPluginAttrs schema.${name}))
+          ];
+        };
 
       # Several clients consume the same filtered base config
       baseConfigs = lib.attrsets.genAttrs [ "none" "vencord" "equicord" ] (
@@ -280,8 +288,7 @@ let
             else
               baseConfigs.${effectiveClient} or baseConfigs.none;
         in
-        lib.lists.foldl' lib.attrsets.recursiveUpdate { } [
-          filteredBaseConfig
+        lib.lists.foldl' lib.attrsets.recursiveUpdate filteredBaseConfig [
           (migrateFreeformConfigFor effectiveClient extraConfig)
           (migrateFreeformConfigFor effectiveClient clientConfig)
         ];

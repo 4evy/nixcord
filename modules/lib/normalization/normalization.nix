@@ -8,27 +8,16 @@ let
 
   defaultParseRules = lib.trivial.importJSON ../../plugins/parse-rules.json;
 
-  upperNames = defaultParseRules.upperNames ++ parseRules.upperNames;
-  upperNamesMask = lib.attrsets.genAttrs upperNames (_: null);
-  lowerPluginTitles = defaultParseRules.lowerPluginTitles ++ parseRules.lowerPluginTitles;
-  lowerPluginTitlesMask = lib.attrsets.genAttrs lowerPluginTitles (_: null);
+  nameMask = key: lib.attrsets.genAttrs (defaultParseRules.${key} ++ parseRules.${key}) (_: null);
+  upperNamesMask = nameMask "upperNames";
+  lowerPluginTitlesMask = nameMask "lowerPluginTitles";
   settingRenames = lib.attrsets.recursiveUpdate defaultParseRules.settingRenames parseRules.settingRenames;
   pluginRenames = lib.attrsets.recursiveUpdate (defaultParseRules.pluginRenames or { }) (
     parseRules.pluginRenames or { }
   );
 
-  isLowerCase = s: lib.strings.toLower s == s;
-
-  unNixify = nixName: lib.strings.toUpper (toSnakeCase nixName);
-
-  isLowerCamel = string: isLowerCase (builtins.substring 0 1 string);
-
-  toUpper =
-    string:
-    lib.strings.concatStrings [
-      (lib.strings.toUpper (builtins.substring 0 1 string))
-      (builtins.substring 1 (builtins.stringLength string) string)
-    ];
+  capitalizeFirst =
+    name: lib.strings.toUpper (builtins.substring 0 1 name) + builtins.substring 1 (-1) name;
 
   specialRenames = {
     enable = "enabled";
@@ -60,11 +49,11 @@ let
     else if pluginContext && pluginRename != null then
       pluginRename
     else if builtins.hasAttr name upperNamesMask then
-      unNixify name
+      lib.strings.toUpper (toSnakeCase name)
     else if builtins.hasAttr name lowerPluginTitlesMask then
       name
-    else if pluginContext && builtins.isAttrs value && value ? enable && isLowerCamel name then
-      toUpper name
+    else if pluginContext && builtins.isAttrs value && value ? enable then
+      capitalizeFirst name
     else
       name;
 
@@ -77,15 +66,11 @@ let
     in
     lib.attrsets.mapAttrs' (
       name: value:
-      let
-        normalizedValue = if builtins.isAttrs value then mkVencordCfgInner name value else value;
-      in
-      lib.attrsets.nameValuePair (normalizeName name value) normalizedValue
+      lib.attrsets.nameValuePair (normalizeName name value) (
+        if builtins.isAttrs value then mkVencordCfgInner name value else value
+      )
     ) cfg;
-
-  mkVencordCfg = mkVencordCfgInner "";
-
 in
 {
-  inherit mkVencordCfg;
+  mkVencordCfg = mkVencordCfgInner "";
 }

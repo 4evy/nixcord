@@ -22,16 +22,18 @@ let
     configOptions = options.programs.nixcord.config;
   };
   # Preserve browser settings that were not explicitly declared in Nix
-  declaredConfig = configFromOptions hasNonDefaultDefinition;
-  normalize =
-    extraConfig: mkVencordCfg (pluginKit.migrateFreeformConfigFor cfg.browser.client extraConfig);
-  settings = lib.lists.foldl' lib.attrsets.recursiveUpdate { } (
-    map normalize [
-      (pluginKit.filterPluginsFor cfg.browser.client (declaredConfig options.programs.nixcord.config))
-      cfg.extraConfig
-      cfg.browser.extraConfig
-    ]
-  );
+  declaredConfig = configFromOptions hasNonDefaultDefinition options.programs.nixcord.config;
+  settings =
+    lib.trivial.pipe
+      [
+        (pluginKit.filterPluginsFor cfg.browser.client declaredConfig)
+        cfg.extraConfig
+        cfg.browser.extraConfig
+      ]
+      [
+        (map (attrs: mkVencordCfg (pluginKit.migrateFreeformConfigFor cfg.browser.client attrs)))
+        (lib.lists.foldl' lib.attrsets.recursiveUpdate { })
+      ];
 in
 {
   options.programs.nixcord.browser = {

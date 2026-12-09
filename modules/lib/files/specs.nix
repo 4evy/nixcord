@@ -126,8 +126,8 @@ let
         ) discord.phoenix.sunbird.plugins
       );
 
-      legcordWebSpecs = lib.lists.concatLists (
-        lib.attrsets.mapAttrsToList (
+      legcordWebSpecs = lib.trivial.pipe legcordWeb [
+        (lib.attrsets.mapAttrsToList (
           name: build:
           map
             (
@@ -143,56 +143,29 @@ let
               "js"
               "css"
             ]
-        ) legcordWeb
-      );
+        ))
+        lib.lists.concatLists
+      ];
 
       goofcordAssetSpecs =
         let
-          enabled = goofcord.enable && goofcordSupport != null;
-          supportPath = path: if goofcordSupport != null then "${goofcordSupport}/${path}" else null;
-        in
-        map
-          (
-            asset:
+          asset =
+            name: src: dest:
             copy {
-              enable = enabled;
-              name = "goofcord-${asset.name}";
-              src = asset.src;
-              dest = "${goofcord.configDir}/assets/${asset.dest}";
-            }
-          )
-          [
-            {
-              name = "pre-vencord";
-              src = supportPath "preVencord.js";
-              dest = "PreVencord.js";
-            }
-            {
-              name = "post-vencord";
-              src = supportPath "postVencord.js";
-              dest = "PostVencord.js";
-            }
-            {
-              name = "client-mod-js";
-              src = supportPath "clientMod.js";
-              dest = "ClientMod.js";
-            }
-            {
-              name = "client-mod-css";
-              src = supportPath "clientMod.css";
-              dest = "ClientModStyles.css";
-            }
-            {
-              name = "quick-css";
-              src = supportPath "quickCss.css";
-              dest = "QuickCSS.css";
-            }
-            {
-              name = "themes";
-              src = supportPath "themes.css";
-              dest = "Themes.css";
-            }
-          ];
+              name = "goofcord-${name}";
+              enable = true;
+              src = "${goofcordSupport}/${src}";
+              dest = "${goofcord.configDir}/assets/${dest}";
+            };
+        in
+        lib.lists.optionals (goofcord.enable && goofcordSupport != null) [
+          (asset "pre-vencord" "preVencord.js" "PreVencord.js")
+          (asset "post-vencord" "postVencord.js" "PostVencord.js")
+          (asset "client-mod-js" "clientMod.js" "ClientMod.js")
+          (asset "client-mod-css" "clientMod.css" "ClientModStyles.css")
+          (asset "quick-css" "quickCss.css" "QuickCSS.css")
+          (asset "themes" "themes.css" "Themes.css")
+        ];
 
       themeSpecs = lib.lists.concatMap (
         name:
