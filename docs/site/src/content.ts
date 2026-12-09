@@ -6,6 +6,7 @@ import goofcordExample from './examples/goofcord.nix?raw';
 import homeManagerExample from './examples/home-manager.nix?raw';
 import legcordExample from './examples/legcord.nix?raw';
 import nixosExample from './examples/nixos.nix?raw';
+import phoenixExample from './examples/phoenix.nix?raw';
 import userPluginsExample from './examples/user-plugins.nix?raw';
 
 declare const __NIXCORD_REVISION__: string;
@@ -28,6 +29,7 @@ export const prefaceToc = [
 export const introductionToc = [
   { href: '#getting-started', label: 'Install Nixcord' },
   { href: '#without-flakes', label: 'Without flakes' },
+  { href: '#sec-phoenix', label: 'Discord Phoenix and Sunbird' },
   { href: '#sec-configuration', label: 'Plugins and themes' },
   { href: '#sec-browser', label: 'Browser extensions' },
   { href: '#sec-legcord', label: 'Legcord' },
@@ -45,5 +47,6 @@ export {
   homeManagerExample,
   legcordExample,
   nixosExample,
+  phoenixExample,
   userPluginsExample,
 };

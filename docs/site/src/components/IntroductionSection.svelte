@@ -12,6 +12,7 @@ import {
   goofcordExample,
   introductionToc,
   legcordExample,
+  phoenixExample,
   userPluginsExample,
 } from '../content';
 import CodeBlock from './CodeBlock.svelte';
@@ -25,22 +26,27 @@ import TitlePage from './TitlePage.svelte';
   <TableOfContents items={introductionToc} />
 
   <p class={paragraphClass}>
-    Nixcord supports Discord with Vencord or Equicord, plus Vesktop, Equibop, GoofCord, Legcord, and
-    Dorion. You can also configure Vencord or Equicord browser extensions. Choose a client below,
-    then add plugins and themes.
+    Nixcord supports Discord with Vencord or Equicord, native Discord Phoenix, Vesktop, Equibop,
+    GoofCord, Legcord, and Dorion. You can also configure Vencord or Equicord browser extensions.
   </p>
   <aside
     class="my-4 rounded-r-sm border-l-4 border-[#167cb9] bg-sky-50 px-4 py-3 text-neutral-900 dark:bg-[#142633] dark:text-neutral-100"
     aria-label="Managed settings"
   >
     <p class="m-0 max-w-[72ch]">
-      Keep plugin settings in your <code class={literalCodeClass}>.nix</code> file. Changes in the
-      client's Plugins menu may be blocked or replaced when you apply your configuration.
+      For Vencord and Equicord, keep plugin settings in your
+      <code class={literalCodeClass}>.nix</code> file. Changes in the client's Plugins menu may
+      be blocked or replaced when you apply your configuration.
     </p>
   </aside>
 
   <section class={sectionClass} aria-labelledby="getting-started">
     <TitlePage id="getting-started" title="Install Nixcord" level={3} />
+    <p class={paragraphClass}>
+      The Discord examples below target x86-64 Linux and Apple silicon macOS. On ARM64 Linux,
+      use the module import for your setup but follow the
+      <a class={linkClass} href="#sec-phoenix">Discord Phoenix and Sunbird</a> example instead.
+    </p>
     <InstallationGuide />
   </section>
 
@@ -54,6 +60,49 @@ import TitlePage from './TitlePage.svelte';
         >non-flake setup instructions</a
       >
       for commands and examples.
+    </p>
+  </section>
+
+  <section class={sectionClass} aria-labelledby="sec-phoenix">
+    <TitlePage id="sec-phoenix" title="Discord Phoenix and Sunbird" level={3} />
+    <p class={paragraphClass}>
+      Phoenix is Discord's native desktop client, separate from the Electron app. Nixcord supports
+      it on x86-64 and ARM64 Linux and Apple silicon macOS. Try it without adding a module:
+    </p>
+    <CodeBlock code="nix run github:4evy/nixcord#discord-phoenix-patched" language="shell" />
+    <p class={paragraphClass}>
+      To install Phoenix declaratively, use the same module as in
+      <a class={linkClass} href="#getting-started">Install Nixcord</a> and replace the Discord
+      settings with the following. Keep the target user for a system module and put the unfree
+      allowlist wherever your Nixpkgs package set is configured.
+    </p>
+    <CodeBlock code={phoenixExample} />
+    <p class={paragraphClass}>
+      To install both desktop clients on x86-64 Linux or Apple silicon macOS, keep
+      <code class={literalCodeClass}>discord.enable</code> enabled and allow both
+      <code class={literalCodeClass}>discord</code> and
+      <code class={literalCodeClass}>discord-phoenix</code>. On Linux, Phoenix runs directly by
+      default. If you need an FHS environment, use a
+      <a class={linkClass} href="#opt-programs.nixcord.discord.phoenix.package">Phoenix package</a>
+      overridden with <code class={literalCodeClass}>useFHSEnv = true</code>.
+    </p>
+    <p class={paragraphClass}>
+      Phoenix does not load Vencord or Equicord. Uncomment
+      <code class={literalCodeClass}>sunbird.enable</code> to use
+      <a class={linkClass} href="https://sunbird.tools/">Sunbird</a>. On macOS, also add
+      <code class={literalCodeClass}>"insert-dylib"</code> to the unfree allowlist. Rebuild and
+      reopen Phoenix. Nixcord pairs Sunbird with a compatible Phoenix build. Open the plugin
+      catalog under <strong>Sunbird Settings</strong> in Discord's User Settings, install
+      <code class={literalCodeClass}>call-timer</code>, and restart Phoenix to see a timer in voice
+      calls.
+    </p>
+    <p class={paragraphClass}>
+      To bundle your own Sunbird JavaScript, point
+      <code class={literalCodeClass}>sunbird.plugins.&lt;name&gt;</code> at a local
+      <code class={literalCodeClass}>.js</code> file as shown above. Nixcord installs the file;
+      manage plugin preferences in Sunbird. The Vencord and Equicord options
+      <code class={literalCodeClass}>config.plugins</code> and
+      <code class={literalCodeClass}>userPlugins</code> do not configure Sunbird.
     </p>
   </section>
 

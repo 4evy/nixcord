@@ -7,8 +7,8 @@
 Configure Discord clients, plugins, and themes with Nix.
 
 Nixcord provides Home Manager, NixOS, and nix-darwin modules for Discord with
-Vencord or Equicord, plus Discord Phoenix, Vesktop, Equibop, GoofCord, Legcord,
-Dorion, and browser extensions.
+Vencord or Equicord, plus Vesktop, Equibop, GoofCord, Legcord, Dorion, and
+browser extensions.
 
 [![Flake Checks](https://github.com/4evy/nixcord/actions/workflows/check.yaml/badge.svg?branch=main)](https://github.com/4evy/nixcord/actions/workflows/check.yaml)
 [![Docs](https://github.com/4evy/nixcord/actions/workflows/github-pages.yaml/badge.svg?branch=main)](https://github.com/4evy/nixcord/actions/workflows/github-pages.yaml)
@@ -16,396 +16,211 @@ Dorion, and browser extensions.
 [![GitHub stars](https://img.shields.io/github/stars/4evy/nixcord?style=flat-square&logo=github)](https://github.com/4evy/nixcord/stargazers)
 [![Built with Nix](https://img.shields.io/badge/built%20with-Nix-5277C3?style=flat-square&logo=nixos&logoColor=white)](https://nixos.org/)
 
-[Get started](#quickstart) · [Without flakes](#without-flakes) ·
-[Configuration](#configuration) ·
-[Manual and options](https://4evy.github.io/nixcord/)
+**[Website & docs](https://4evy.github.io/nixcord/)** · [Get started](#quickstart) ·
+[Examples](#configuration) · [Without flakes](#without-flakes)
 
 </div>
+
+> [!NOTE]
+> **New: [Discord Phoenix support](#discord-phoenix).** Run Discord's native
+> client on Linux or Apple silicon macOS, with optional Sunbird plugins.
 
 ## Quickstart
 
 Start with an existing Home Manager, NixOS, or nix-darwin configuration.
-Add this input to its `flake.nix`:
+For standalone Home Manager, merge this into `flake.nix`. Keep your existing
+`home-manager` and `nixpkgs` inputs, configuration name, and system:
 
 ```nix
-inputs.nixcord.url = "github:4evy/nixcord";
-```
-
-Pass `inputs` to your configuration modules: use
-`extraSpecialArgs = { inherit inputs; };` in `homeManagerConfiguration`, or
-`specialArgs = { inherit inputs; };` in `nixosSystem` or `darwinSystem`.
-For Home Manager inside a system configuration, use
-`home-manager.extraSpecialArgs = { inherit inputs; };`.
-
-Then import **one** Nixcord module. Home Manager manages the current user's
-files and permissions; the system modules require a target username.
-
-### Home Manager
-
-Add this to `home.nix`:
-
-```nix
-{ inputs, ... }:
 {
-  imports = [ inputs.nixcord.homeModules.nixcord ];
+  inputs.nixcord.url = "github:4evy/nixcord";
 
-  programs.nixcord = {
-    enable = true;
-    discord.vencord.enable = true;
-    config.plugins.hideMedia.enable = true;
-  };
+  outputs =
+    {
+      home-manager,
+      nixcord,
+      nixpkgs,
+      ...
+    }:
+    {
+      homeConfigurations.alice = home-manager.lib.homeManagerConfiguration {
+        pkgs = nixpkgs.legacyPackages.x86_64-linux;
+        modules = [
+          ./home.nix
+          nixcord.homeModules.nixcord
+        ];
+      };
+    };
 }
 ```
 
-### NixOS
-
-Add this to your system configuration, replacing `your-username` with an
-existing user:
-
-```nix
-{ inputs, ... }:
-{
-  imports = [ inputs.nixcord.nixosModules.nixcord ];
-
-  programs.nixcord = {
-    enable = true;
-    user = "your-username";
-    discord.vencord.enable = true;
-    config.plugins.hideMedia.enable = true;
-  };
-}
-```
-
-### nix-darwin
-
-Use the same configuration as the NixOS example, with this import:
+For either system module, bind `nixcord` in the `outputs` arguments as above.
+On NixOS, add `nixcord.nixosModules.nixcord` to the `nixosSystem` module list.
+On nix-darwin, use this entry in the attribute set returned by `outputs`:
 
 ```nix
-imports = [ inputs.nixcord.darwinModules.nixcord ];
-```
-
-Apply the configuration with your usual `home-manager switch`,
-`nixos-rebuild switch`, or `darwin-rebuild switch` command, then reopen Discord.
-The example installs Discord with Vencord and enables HideMedia.
-
-Keep plugin settings in Nix. Changes made in the client's Plugins menu may be
-blocked or replaced when you apply your configuration.
-
-## Without flakes
-
-From your Nix configuration directory, pin Nixcord and Nixpkgs with
-[npins](https://github.com/andir/npins):
-
-```sh
-nix-shell --packages npins --run 'npins init --bare'
-nix-shell --packages npins --run 'npins add github NixOS nixpkgs --branch nixos-26.11 --name nixpkgs'
-nix-shell --packages npins --run 'npins add github 4evy nixcord --branch main'
-```
-
-Skip initialization if you already use npins, and skip any pin you already
-have. Import the pinned source in your Home Manager configuration:
-
-```nix
-let
-  sources = import ./npins;
-  nixcord = import sources.nixcord { nixpkgs = sources.nixpkgs; };
-in
-{
-  imports = [ nixcord.homeModules.nixcord ];
-
-  programs.nixcord = {
-    enable = true;
-    discord.vencord.enable = true;
-  };
-}
-```
-
-For a system module, import `nixcord.nixosModules.nixcord` or
-`nixcord.darwinModules.nixcord` and set `programs.nixcord.user`.
-Apply your configuration as usual. Commit the generated `npins` files to keep
-these versions reproducible. To update them:
-
-```sh
-nix-shell --packages npins --run 'npins update nixpkgs nixcord'
-```
-
-Review the pin changes before committing them.
-
-<details>
-<summary>Other sources and standalone packages</summary>
-
-`default.nix` accepts a Nixcord source from channels, `fetchTarball`, or another
-pinning tool. It does not require flakes or read `flake.lock`.
-
-Pass `nixpkgs` to select the source used for standalone packages, or `pkgs` to
-reuse a package set with its overlays and configuration:
-
-```nix
-nixcord = import path-to-nixcord { inherit pkgs; };
-```
-
-When calculating a module's `imports`, use a source or package set defined
-outside the module. The module's own `pkgs` argument is resolved too late for
-this. For example, with [Nixtamal](https://nixtamal.toast.al/):
-
-```nix
-{ nixtamal, ... }:
-let
-  nixcord = import nixtamal.nixcord { nixpkgs = nixtamal.nixpkgs; };
-in
-{
-  imports = [ nixcord.homeModules.nixcord ];
-}
-```
-
-Passing `nixpkgs` creates a separate package set for `nixcord.packages`; it does
-not inherit the host's overlays. Passing `{}` uses Nixcord's bundled Nixpkgs
-pin. By default, Nixcord modules build with the host's package set.
-
-The import exposes `homeModules`, `nixosModules`, `darwinModules`, `packages`,
-`overlay`, and `overlays.default`. The overlay adds packages under
-`pkgs.nixcord`:
-
-```nix
-(pkgs.extend nixcord.overlay).nixcord.vencord
-```
-
-From a Nixcord checkout, you can also run `nix-build --attr vencord`,
-`nix-build --attr goofcord`, `nix-build --attr docs`, or `nix-shell`.
-
-</details>
-
-## Configuration
-
-All examples below go under `programs.nixcord` in an imported Nixcord module.
-Keep `programs.nixcord.enable = true` and, for a system module, set `user`.
-
-### Choose a client
-
-Discord is enabled by default. Choose either `discord.vencord.enable = true`
-or `discord.equicord.enable = true`; you cannot enable both.
-
-To use Vesktop instead of Discord:
-
-```nix
-programs.nixcord = {
-  enable = true;
-  discord.enable = false;
-  vesktop.enable = true;
+darwinConfigurations.my-mac = nix-darwin.lib.darwinSystem {
+  modules = [
+    ./configuration.nix
+    nixcord.darwinModules.nixcord
+  ];
 };
 ```
 
-Equibop uses Equicord; enable it with `equibop.enable = true`. You can enable
-multiple clients. Leave `discord.enable` on if you also want Discord installed.
+Keep your existing Mac configuration name and `nixpkgs.hostPlatform`.
 
-For Discord's native Phoenix client, set `discord.phoenix.enable = true`. Set
-`discord.enable = false` to install Phoenix alone. Without a module, run the
-`discord-phoenix-patched` package:
+If you already run Home Manager inside NixOS or nix-darwin, keep its system
+module and use Nixcord's Home Manager module instead. In your `modules` list
+in `flake.nix`, replace `home-manager.users.alice = ./home.nix;` with:
+
+```nix
+{
+  home-manager.users.alice.imports = [
+    ./home.nix
+    nixcord.homeModules.nixcord
+  ];
+}
+```
+
+Add these settings to `home.nix` or your system configuration on x86-64 Linux or
+Apple silicon macOS. On ARM64 Linux, use the [Phoenix example](#discord-phoenix) instead.
+
+```nix
+{
+  nixpkgs.config.allowUnfreePackages = [ "discord" ];
+
+  programs.nixcord = {
+    enable = true;
+    discord.vencord.enable = true;
+    config.plugins.hideMedia.enable = true;
+  };
+}
+```
+
+Home Manager gets the target user from `home.username`. If you imported
+`nixosModules.nixcord` or `darwinModules.nixcord` directly, set
+`programs.nixcord.user = "alice";` to the name of an existing local account.
+On nix-darwin, this is separate from `system.primaryUser`.
+
+With `home-manager.useGlobalPkgs = true`, put the unfree allowlist in the system
+configuration, not `home.nix`. If the system sets `nixpkgs.pkgs` to an existing
+package set, pass `config.allowUnfreePackages` to the Nixpkgs import instead.
+
+Rebuild and reopen Discord. For Equicord, replace `discord.vencord.enable` with
+`discord.equicord.enable`.
+
+**Try a Vencord plugin:** The example enables [HideMedia](https://4evy.github.io/nixcord/#opt-programs.nixcord.config.plugins.hideMedia.enable). Hover over a message
+with an attachment or embed and click **Hide Media** in the message toolbar.
+Enable other Vencord plugins under `config.plugins`.
+
+## Discord Phoenix
+
+Try Discord's native client without adding a module:
 
 ```sh
 nix run github:4evy/nixcord#discord-phoenix-patched
 ```
 
-On Linux, Phoenix runs directly by default. To use the bubblewrap FHS
-environment, set `discord.phoenix.package` to the Phoenix package with
-`.override { useFHSEnv = true; }`.
-
-Nixcord packages Phoenix for x86-64 Linux, ARM64 Linux, and Apple silicon
-macOS. Intel macOS is excluded because
-[Nixpkgs 26.11 dropped `x86_64-darwin` support](https://nixos.org/manual/nixpkgs/stable/release-notes#x86_64-darwin-26.11).
-
-To load [Sunbird](https://sunbird.tools/) in Phoenix, opt in explicitly:
+Or use these settings in place of the quickstart to install just Phoenix:
 
 ```nix
-programs.nixcord.discord.phoenix = {
-  enable = true;
-  sunbird.enable = true;
-  # Optional: install a bundled JavaScript plugin from your configuration
-  # sunbird.plugins.word-count = ./word-count.js;
-};
-```
+{
+  nixpkgs.config.allowUnfreePackages = [ "discord-phoenix" ];
 
-This variant uses the Phoenix build tested by the Sunbird release. Nix manages
-the runtime; **Settings -> Sunbird** manages plugins and their preferences.
-`config.plugins` and `userPlugins` do not configure Sunbird.
-
-### Set plugins and themes
-
-Use `config.plugins` for options in the
-[reference](https://4evy.github.io/nixcord/#sec-options). Plugin option names
-can differ from their names in the client, so copy the Nix name from the
-reference.
-
-```nix
-programs.nixcord = {
-  config.plugins = {
-    hideMedia.enable = true;
-    ignoreActivities = {
-      enable = true;
-      ignorePlaying = true;
-    };
-  };
-
-  quickCss = "body { --font-primary: monospace; }";
-  config.useQuickCss = true;
-};
-```
-
-Add online theme URLs with `config.themeLinks`. For local themes, define
-`config.themes.myTheme = ./my-theme.css` and enable `"myTheme.css"` in
-`config.enabledThemes`.
-
-`config` supplies shared mod settings. Use `extraConfig` for settings missing
-from the reference, including custom plugins. Client-specific settings such
-as `vesktopConfig` override shared values for that client. Native client
-preferences belong in options such as `vesktop.settings` or `goofcord.settings`.
-
-### Multiple Discord branches
-
-Install Stable, PTB, Canary, or Development together:
-
-```nix
-programs.nixcord.discord = {
-  branches = [ "stable" "ptb" "canary" ];
-  equicord.enable = true;
-  krisp.enable = true;
-};
-```
-
-Replace the quickstart's Vencord selection with Equicord for this example.
-Every selected branch uses the same mod configuration and package options,
-including Krisp and OpenASAR. `finalPackage.discord` is the first branch;
-`finalPackage.discordBranches` contains all packages by branch name.
-
-### Browser extensions
-
-Enable configuration for an existing Vencord or Equicord browser extension:
-
-```nix
-programs.nixcord.browser = {
-  enable = true;
-  client = "vencord"; # Or "equicord"
-};
-```
-
-Import `config.programs.nixcord.browser.settingsFile` through
-**Backup & Restore** (Equicord: **Import All Settings**), then reload Discord.
-Re-import after changing your Nix configuration. Back up first: Vencord replaces
-imported settings and Quick CSS, while Equicord merges settings and ignores
-empty CSS.
-
-For Chromium, use developer mode's **Load unpacked** on
-`config.programs.nixcord.browser.finalPackage`. It bundles settings, Quick CSS,
-local themes, and `userPlugins`. Declared settings override stored values on
-page load, preserving undeclared settings. Disable other mod copies. After
-rebuilding, load the new store path and reload Discord.
-
-Set `discord.enable = false` for browser-only use. See the
-[browser options](modules/options/browser.nix) for backup contents and
-overrides.
-
-## Settings converter
-
-Paste an exported Vencord or Equicord settings backup into the
-[settings converter](https://4evy.github.io/nixcord/#sec-converter). It also
-accepts raw settings JSON or a plugins object. Conversion runs in your browser.
-Review the result, merge it into `programs.nixcord`, and apply your
-configuration.
-
-## Legcord
-
-Bundle Vencord with Legcord and configure its tray behavior:
-
-```nix
-programs.nixcord = {
-  enable = true;
-  discord.enable = false;
-  legcord = {
+  programs.nixcord = {
     enable = true;
-    vencord.enable = true;
-    settings = {
-      channel = "stable";
-      tray = "dynamic";
-      minimizeToTray = true;
-      doneSetup = true;
-    };
+    discord.enable = false;
+    discord.phoenix.enable = true;
+    # discord.phoenix.sunbird.enable = true; # Optional plugin runtime
   };
-};
+}
 ```
 
-Use `legcord.equicord.enable` instead for Equicord. Both bundles include
-`userPlugins` and use the shared mod settings.
+Keep `programs.nixcord.user` for a system module. If you install both Discord
+and Phoenix, allow both package names. Phoenix supports x86-64 and ARM64 Linux
+and Apple silicon macOS. Linux also has an optional FHS build.
 
-## GoofCord
+**Try a Sunbird plugin:** Uncomment `discord.phoenix.sunbird.enable` above. On
+macOS, also add `"insert-dylib"` to the unfree allowlist. Rebuild and reopen
+Phoenix, then install `call-timer` from the plugin catalog under
+**Sunbird Settings**. Restart Phoenix to see the timer in voice calls. Vencord's
+`config.plugins` does not apply to Phoenix. See the [Phoenix and Sunbird guide](https://4evy.github.io/nixcord/#sec-phoenix)
+to bundle your own plugins.
 
-GoofCord uses Vencord by default. To use Equicord:
+## Configuration
+
+**Use Vesktop instead.** Replace the quickstart's `programs.nixcord` block
+to switch clients and set a custom font with Quick CSS:
 
 ```nix
-programs.nixcord = {
-  enable = true;
-  discord.enable = false;
-  goofcord = {
+{
+  programs.nixcord = {
     enable = true;
-    clientMod = "equicord";
-    settings = {
-      minimizeToTray = true;
-      hardwareAcceleration = true;
-    };
+    discord.enable = false;
+    vesktop.enable = true;
+
+    config.useQuickCss = true;
+    quickCss = "body { --font-primary: monospace; }";
   };
-};
+}
 ```
 
-Nixcord bundles the selected mod and applies your plugin settings. It also
-adds Apple silicon macOS support to the Nixpkgs GoofCord package.
+For a system module, keep `programs.nixcord.user`. To install both clients, keep
+the quickstart settings and add `vesktop.enable = true`.
 
-## Third-party user plugins
+### What else can I configure?
 
-`userPlugins` adds plugin source code to the mod build. Enable each plugin
-separately in `extraConfig.plugins`, using the name declared by the plugin.
-Nixcord's bundled mods use development mode for custom plugins.
-For a local plugin:
+- **Discord:** Run Stable, PTB, Canary, and Development side by side with
+  `discord.branches`. Configure OpenASAR, Krisp, native preferences, and launch
+  flags.
+- **Other desktop clients:** Vesktop uses Vencord; Equibop uses Equicord.
+  [GoofCord](https://4evy.github.io/nixcord/#sec-goofcord) and [Legcord](https://4evy.github.io/nixcord/#sec-legcord) support either mod. [Dorion](https://4evy.github.io/nixcord/#sec-dorion) needs a first login
+  before Nixcord can apply Vencord settings.
+- **Plugins and themes:** Set built-in plugin options, Quick CSS, and local or
+  online themes. Add [third-party plugins](https://4evy.github.io/nixcord/#sec-user-plugins) with `userPlugins` and use
+  `extraConfig` or client-specific overrides.
+- **Browser extensions:** [Import settings](https://4evy.github.io/nixcord/#sec-browser) into Vencord or Equicord, or load a
+  preconfigured unpacked Chromium extension.
+- **Migrating settings:** Turn an existing Vencord or Equicord backup into Nix
+  with the [settings converter](https://4evy.github.io/nixcord/#sec-converter).
+
+See the [option reference](https://4evy.github.io/nixcord/#sec-options) for all
+client, mod, and plugin options.
+
+## Without flakes
+
+From your configuration directory, pin Nixcord with `npins`. Skip `init` if you
+already have an `npins` directory:
+
+```sh
+nix-shell -p npins --run 'npins init --bare'
+nix-shell -p npins --run 'npins add github 4evy nixcord --branch main'
+```
+
+Import the pinned module in `home.nix` (adjust `./npins` if needed), then add
+the quickstart's Discord settings, including the unfree allowlist:
 
 ```nix
-programs.nixcord = {
-  userPlugins.myPlugin = ./plugins/myPlugin;
-  extraConfig.plugins.MyPlugin.enable = true;
-};
+let
+  sources = import ./npins;
+  nixcord = import sources.nixcord { };
+in
+{
+  imports = [ nixcord.homeModules.nixcord ];
+}
 ```
 
-Replace `MyPlugin` with your plugin's declared name. Remote sources accept
-`github:owner/repo/COMMIT`, `gitlab:`, `codeberg:`, `sourcehut:`, and
-`bitbucket:` shorthands, or
-`git+https://forge.example/owner/repo.git?rev=COMMIT`. Replace `COMMIT` with a
-full 40-character commit hash; branches and tags are not accepted. An absolute
-path string such as `"/home/user/projects/myPlugin"` requires `--impure` when
-used with flakes. Nix path literals and derivations are also accepted.
+For a system module, use `nixcord.nixosModules.nixcord` or
+`nixcord.darwinModules.nixcord` and set `programs.nixcord.user`. Keep `npins` in
+version control and update the pin with `npins update nixcord`.
 
-## Dorion
+Other pinning tools can import the same [`default.nix`](default.nix). It also
+exports standalone packages and an overlay under `pkgs.nixcord`.
 
-Dorion must load Discord once before Nixcord can apply its Vencord settings.
-That first launch creates the WebKit storage used by the mod.
+---
 
-1. Before enabling the Dorion module, run `nix run nixpkgs#dorion`.
-2. Log in, wait for Discord to load, then close Dorion.
-3. Set `programs.nixcord.enable = true` and
-   `programs.nixcord.dorion.enable = true`, then apply your configuration.
-   Set `programs.nixcord.discord.enable = false` if you only want Dorion.
+[Contributing](https://4evy.github.io/nixcord/#contributing) · Build the manual with `nix build .#docs` or its option data
+with `nix build .#docs-json`.
 
-Linux voice and video depend on Dorion's WebKitGTK support and may fail even
-when Nixcord is configured. Check
-[Dorion's compatibility notes](https://github.com/SpikeHD/Dorion) before
-choosing it for calls.
-
-## Build the docs
-
-For local Bun commands, use `nix develop` or Bun 1.4.3 or newer, then run
-`bun install --frozen-lockfile --ignore-scripts`. Plugin source updates use
-[scoped dependency overrides](pkgs/build-client-mod/prepare-package.ts),
-which older Bun versions do not support.
-
-- `nix build .#docs` builds the site.
-- `nix build .#docs-json` builds the option reference as JSON.
-- `bun run docs:dev:options` generates options and starts the local docs server.
-
-Vencord and Equicord modify Discord in ways that violate its terms of service.
-See the [Vencord FAQ](https://vencord.dev/support/) before using them.
+Vencord and Equicord violate Discord's terms of service. See the
+[Vencord FAQ](https://vencord.dev/support/) before using them.
