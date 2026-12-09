@@ -7,6 +7,7 @@
   clang,
   pkg-config,
   sqlite,
+  curl,
   darwinMinVersionHook,
   fixDarwinDylibNames,
 }:
@@ -55,6 +56,11 @@ rustPlatform.buildRustPackage (finalAttrs: {
     install -Dm755 target/${stdenv.hostPlatform.rust.rustcTarget}/release/libphoenix${stdenv.hostPlatform.extensions.sharedLibrary} \
       -t "$out/lib"
     runHook postInstall
+  '';
+
+  postFixup = lib.optionalString stdenv.hostPlatform.isLinux ''
+    # Sunbird calls dlopen from libphoenix, so the host's RUNPATH is not enough
+    patchelf --add-rpath "${lib.makeLibraryPath [ curl ]}" "$out/lib/libphoenix.so"
   '';
 
   passthru = {
