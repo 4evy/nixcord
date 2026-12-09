@@ -3,6 +3,7 @@
   stdenvNoCC,
   brotli,
   bun,
+  fetchurl,
   makeDesktopItem,
   runCommand,
   callPackage,
@@ -18,6 +19,20 @@ let
   hostAbi = if isx86_64 then "x86_64" else "arm64-v8a";
   runtimeFor = import ./linux-runtime.nix;
   payloadInputs = [ brotli ] ++ lib.optional (sunbird == null) bun;
+
+  # Pin the official distro that includes icons independently of client updates
+  iconArchive = fetchurl {
+    name = "discord-phoenix-2.0.2-aarch64-linux.distro";
+    url = "https://development.dl2.discordapp.net/distro/phoenix/development/linux/arm64/2.0.2/full.distro";
+    hash = "sha256:86d0af33f9defaaae2e30450b5edc7518e26c1c74f3fedf28d051ff59846c403";
+  };
+  icons = runCommand "discord-phoenix-icons" { nativeBuildInputs = [ brotli ]; } ''
+    mkdir -p "$out"
+    brotli -dc ${iconArchive} | tar -xf - --strip-components=3 -C "$out" files/share/icons
+  '';
+  installIcons = ''
+    ln -s ${icons} "$out/share/icons"
+  '';
 in
 finalAttrs:
 let
@@ -46,7 +61,7 @@ lib.recursiveUpdate
       desktopName = "Discord Phoenix";
       exec = "${finalAttrs.pname} %u";
       genericName = "Instant Messenger";
-      icon = if isx86_64 then "internet-chat" else appId;
+      icon = appId;
       mimeTypes = [ "x-scheme-handler/discord" ];
       startupWMClass = appId;
       categories = [
@@ -88,9 +103,7 @@ lib.recursiveUpdate
           mkdir -p "$out/share"
           ln -s ${finalAttrs.passthru.desktopItem}/share/applications "$out/share/applications"
           ln -s ${finalAttrs.passthru.payload}/share/doc "$out/share/doc"
-          ${lib.optionalString (!isx86_64) ''
-            ln -s ${finalAttrs.passthru.payload}/share/icons "$out/share/icons"
-          ''}
+          ${installIcons}
         '';
       }
     else
@@ -98,6 +111,7 @@ lib.recursiveUpdate
         inherit
           host
           sunbird
+          installIcons
           installPayload
           payloadInputs
           ;

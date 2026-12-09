@@ -10,6 +10,7 @@
   host,
   runtime,
   payloadInputs,
+  installIcons,
   installPayload,
   sunbird,
 }:
@@ -37,9 +38,7 @@ finalAttrs: {
     ${installPayload}
     mkdir -p "$out/bin" "$out/share"
     ln -s "$app/share/doc" "$out/share/doc"
-    ${lib.optionalString stdenv.hostPlatform.isAarch64 ''
-      ln -s "$app/share/icons" "$out/share/icons"
-    ''}
+    ${installIcons}
     runHook postInstall
   '';
   preFixup = ''
