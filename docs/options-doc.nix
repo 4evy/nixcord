@@ -42,16 +42,14 @@ let
     opt:
     let
       pluginName = lib.lists.elemAt opt.loc 4;
-      settingPath = lib.lists.drop 5 opt.loc;
-      sourceSettingPath =
-        if settingPath != [ ] && lib.lists.last settingPath == "enable" then
-          lib.lists.init settingPath
-        else
-          settingPath;
-      schemaPath = lib.lists.concatMap (name: [
-        "settings"
-        name
-      ]) sourceSettingPath;
+      schemaPath = lib.trivial.pipe opt.loc [
+        (lib.lists.drop 5)
+        (path: if path != [ ] && lib.lists.last path == "enable" then lib.lists.init path else path)
+        (lib.lists.concatMap (name: [
+          "settings"
+          name
+        ]))
+      ];
       category =
         lib.findFirst
           (

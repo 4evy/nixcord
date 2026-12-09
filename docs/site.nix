@@ -7,9 +7,9 @@
 }:
 let
   buildBunPackage = callPackage ../pkgs/bun/build-package.nix { };
-  siteSources = lib.fileset.difference ./site (
-    lib.fileset.unions (
-      map lib.fileset.maybeMissing [
+  siteSources =
+    lib.trivial.pipe
+      [
         ./site/dist
         ./site/node_modules
         ./site/.options-json-result
@@ -18,8 +18,15 @@ let
         ./site/public/nixcord-social-preview.png
         ./site/public/nixcord-social-preview.svg
       ]
-    )
-  );
+      [
+        (map lib.fileset.maybeMissing)
+        lib.fileset.unions
+        (lib.fileset.difference ./site)
+      ];
+in
+buildBunPackage (finalAttrs: {
+  pname = "nixcord-docs";
+  version = revision;
 
   src = lib.fileset.toSource {
     root = ./..;
@@ -31,19 +38,13 @@ let
     ];
   };
 
-in
-buildBunPackage {
-  pname = "nixcord-docs";
-  version = revision;
-
-  inherit src;
   bunDeps = callPackage ../pkgs/generate-options/node-modules.nix { };
   buildPhase = ''
     runHook preBuild
     bun run --bun docs:build
     runHook postBuild
   '';
-  env.NIXCORD_REVISION = revision;
+  env.NIXCORD_REVISION = finalAttrs.version;
 
   installPhase = ''
     runHook preInstall
@@ -53,4 +54,4 @@ buildBunPackage {
     cp ${nixcord-options}/share/doc/nixos/options.json "$dest/options.json"
     runHook postInstall
   '';
-}
+})
