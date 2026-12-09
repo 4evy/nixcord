@@ -2,6 +2,8 @@
 """Carry usable upstream signing settings into the patched host's ad-hoc signature"""
 
 import argparse
+import json
+import mmap
 import plistlib
 import re
 import subprocess
@@ -10,6 +12,8 @@ from tempfile import TemporaryDirectory
 from typing import Any, NamedTuple
 
 import yaml
+from macholib.mach_o import LC_SEGMENT_64
+from macholib.MachO import MachO
 
 USABLE_PREFIXES = (
     "com.apple.security.cs.",
@@ -36,6 +40,17 @@ FLAG_ARGUMENTS = {
     "LINKER_SIGNED": "linker-signed",
 }
 FLAGS_PATTERN = re.compile(r"CodeSignatureFlags\(([^)]*)\)")
+KRISP_JOURNAL = b"discord-krisp-host-check-"
+# Rust stores these adjacent literals without NUL terminators. The diagnostic
+# and length-prefixed journal name bound the requirement, not its certificate
+# values or the order and number of its certificate clauses
+KRISP_REQUIREMENT = re.compile(
+    rb"can't make a URL of the app bundle"
+    rb"(anchor +apple(?: +generic)?"
+    rb"(?: +and +certificate +(?:leaf|root|[0-9]+)\[[\w.]+\]"
+    rb'(?: +exists| *= *"[^"\\\x00-\x1f]*"))+)'
+    + re.escape(bytes([len(KRISP_JOURNAL)]) + KRISP_JOURNAL)
+)
 
 
 class SignatureSettings(NamedTuple):
@@ -105,25 +120,104 @@ def carry_entitlements(
     return usable
 
 
+def krisp_requirement_spans(binary: Path) -> tuple[tuple[int, int], ...]:
+    """Find one Krisp requirement per slice, outside executable code"""
+    with (
+        binary.open("rb") as file,
+        mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_READ) as image,
+    ):
+        # Skip parsing and loading Mach-O sections for unrelated binaries
+        if image.find(KRISP_JOURNAL) < 0:
+            return ()
+
+        marker_found = False
+        slices = []
+        for header in MachO(binary, allow_unknown_load_commands=True).headers:
+            spans = []
+            for command, _, sections in header.commands:
+                if command.cmd != LC_SEGMENT_64:
+                    continue
+                for section in sections:
+                    section_name = (
+                        section.segname.rstrip(b"\0"),
+                        section.sectname.rstrip(b"\0"),
+                    )
+                    if section_name != (b"__TEXT", b"__const"):
+                        continue
+                    start = header.offset + section.offset
+                    end = start + section.size
+                    if image.find(KRISP_JOURNAL, start, end) < 0:
+                        continue
+                    marker_found = True
+                    spans.extend(
+                        match.span(1)
+                        for match in KRISP_REQUIREMENT.finditer(image, start, end)
+                    )
+            slices.append(spans)
+
+    if not marker_found:
+        return ()
+    if any(len(spans) != 1 for spans in slices):
+        raise SystemExit(f"expected one Krisp requirement per slice in {binary}")
+    return tuple(span for (span,) in slices)
+
+
+def patch_krisp_requirement(app: Path, executable: Path) -> Path:
+    """Make Krisp validate the locally signed Phoenix bundle"""
+    # Only scan the main executable and direct dylibs. Changing code in a
+    # nested framework or helper would also require re-signing that bundle
+    binaries = (
+        executable,
+        *(
+            dylib
+            for dylib in app.glob("Contents/*/*.dylib")
+            if dylib.is_file() and not dylib.is_symlink()
+        ),
+    )
+    targets = [
+        (binary, spans)
+        for binary in binaries
+        if (spans := krisp_requirement_spans(binary))
+    ]
+    if len(targets) != 1:
+        raise SystemExit(f"expected one Krisp binary in {app}, found {len(targets)}")
+    binary, spans = targets[0]
+
+    with (app / "Contents/Info.plist").open("rb") as plist:
+        identifier = json.dumps(plistlib.load(plist)["CFBundleIdentifier"])
+    requirement = f"identifier {identifier}".encode()
+    if any(len(requirement) > end - start for start, end in spans):
+        raise SystemExit(f"Krisp signing requirement is too long: {identifier}")
+    # Rust stores the string with its original length, not a NUL terminator
+    with binary.open("r+b") as file, mmap.mmap(file.fileno(), 0) as image:
+        for start, end in spans:
+            image[start:end] = requirement.ljust(end - start)
+    return binary
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("rcodesign", help="path to the rcodesign binary")
     parser.add_argument("app", type=Path, help="bundle holding the patched host")
-    parser.add_argument("executable", type=Path, help="host executable inside the bundle")
+    parser.add_argument(
+        "executable", type=Path, help="host executable inside the bundle"
+    )
     arguments = parser.parse_args()
 
     executable = arguments.executable
     entitlements, flags = signature_settings(arguments.rcodesign, executable)
 
+    krisp_binary = patch_krisp_requirement(arguments.app, executable)
+    sign = [arguments.rcodesign, "sign", "--config-file", "/dev/null"]
+    if krisp_binary != executable:
+        subprocess.run([*sign, krisp_binary], check=True)
+
     with TemporaryDirectory() as directory:
         plist = Path(directory) / "main.plist"
         plist.write_bytes(plistlib.dumps(carry_entitlements(entitlements, executable)))
-        # Only the patched host needs a new signature
+        # Seal the app after re-signing media core; leave other nested code alone
         command = [
-            arguments.rcodesign,
-            "sign",
-            "--config-file",
-            "/dev/null",
+            *sign,
             "--exclude",
             "Contents/Frameworks/**",
             "--exclude",

@@ -14,11 +14,14 @@ finalAttrs: {
     brotli
     (if sunbird == null then bun else insert-dylib)
     makeBinaryWrapper
-    (python3.withPackages (ps: [ ps.pyyaml ]))
+    (python3.withPackages (ps: [
+      ps.macholib
+      ps.pyyaml
+    ]))
     rcodesign
   ];
   dontUnpack = true;
-  # Leave the bundled helpers, frameworks and libraries on Discord's signature
+  # Keep upstream signatures on code that signing.py does not patch
   dontFixup = true;
   installPhase = ''
     runHook preInstall
