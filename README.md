@@ -11,13 +11,15 @@ Vencord or Equicord, plus Vesktop, Equibop, GoofCord, Legcord, Dorion, and
 browser extensions.
 
 [![Flake Checks](https://github.com/4evy/nixcord/actions/workflows/check.yaml/badge.svg?branch=main)](https://github.com/4evy/nixcord/actions/workflows/check.yaml)
-[![Docs](https://github.com/4evy/nixcord/actions/workflows/github-pages.yaml/badge.svg?branch=main)](https://github.com/4evy/nixcord/actions/workflows/github-pages.yaml)
+[![Docs](https://github.com/4evy/nixcord/actions/workflows/github-pages.yaml/badge.svg?branch=main)](https://4evy.github.io/nixcord/)
 [![MIT License](https://img.shields.io/github/license/4evy/nixcord?style=flat-square)](https://github.com/4evy/nixcord/blob/main/LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/4evy/nixcord?style=flat-square&logo=github)](https://github.com/4evy/nixcord/stargazers)
 [![Built with Nix](https://img.shields.io/badge/built%20with-Nix-5277C3?style=flat-square&logo=nixos&logoColor=white)](https://nixos.org/)
 
-**[Website & docs](https://4evy.github.io/nixcord/)** · [Get started](#quickstart) ·
-[Examples](#configuration) · [Without flakes](#without-flakes)
+**[Website & docs](https://4evy.github.io/nixcord/)** ·
+[Get started](#quickstart) · [Vencord plugins](#enable-vencord-plugins) ·
+[Phoenix plugins](#discord-phoenix) ·
+[Without flakes](#without-flakes)
 
 </div>
 
@@ -82,8 +84,11 @@ in `flake.nix`, replace `home-manager.users.alice = ./home.nix;` with:
 }
 ```
 
+### Enable Vencord plugins
+
 Add these settings to `home.nix` or your system configuration on x86-64 Linux or
-Apple silicon macOS. On ARM64 Linux, use the [Phoenix example](#discord-phoenix) instead.
+Apple silicon macOS. On ARM64 Linux, use the [Phoenix example](#discord-phoenix)
+instead.
 
 ```nix
 {
@@ -92,7 +97,14 @@ Apple silicon macOS. On ARM64 Linux, use the [Phoenix example](#discord-phoenix)
   programs.nixcord = {
     enable = true;
     discord.vencord.enable = true;
-    config.plugins.hideMedia.enable = true;
+    config.plugins = {
+      hideMedia.enable = true;
+      messageLinkEmbeds.enable = true;
+      messageLatency = {
+        enable = true;
+        latency = 3; # Flag messages that took at least three seconds to send
+      };
+    };
   };
 }
 ```
@@ -109,9 +121,9 @@ package set, pass `config.allowUnfreePackages` to the Nixpkgs import instead.
 Rebuild and reopen Discord. For Equicord, replace `discord.vencord.enable` with
 `discord.equicord.enable`.
 
-**Try a Vencord plugin:** The example enables [HideMedia](https://4evy.github.io/nixcord/#opt-programs.nixcord.config.plugins.hideMedia.enable). Hover over a message
-with an attachment or embed and click **Hide Media** in the message toolbar.
-Enable other Vencord plugins under `config.plugins`.
+Hover over an attachment to use **Hide Media**, or paste a Discord message link
+to see its preview. Find more plugin names and settings in the
+[option reference].
 
 ## Discord Phoenix
 
@@ -121,31 +133,57 @@ Try Discord's native client without adding a module:
 nix run github:4evy/nixcord#discord-phoenix-patched
 ```
 
-Or use these settings in place of the quickstart to install just Phoenix:
+To install Phoenix with plugins instead of the Electron client, use Sunbird:
 
 ```nix
 {
-  nixpkgs.config.allowUnfreePackages = [ "discord-phoenix" ];
+  nixpkgs.config.allowUnfreePackages = [
+    "discord-phoenix"
+    # "insert-dylib" # Uncomment on macOS for Sunbird
+  ];
 
   programs.nixcord = {
     enable = true;
     discord.enable = false;
     discord.phoenix.enable = true;
-    # discord.phoenix.sunbird.enable = true; # Optional plugin runtime
+    discord.phoenix.sunbird.enable = true;
   };
 }
 ```
 
-Keep `programs.nixcord.user` for a system module. If you install both Discord
-and Phoenix, allow both package names. Phoenix supports x86-64 and ARM64 Linux
-and Apple silicon macOS. Linux also has an optional FHS build.
+Keep `programs.nixcord.user` for a system module. Phoenix supports x86-64 and
+ARM64 Linux and Apple silicon macOS. Linux also has an optional FHS build.
 
-**Try a Sunbird plugin:** Uncomment `discord.phoenix.sunbird.enable` above. On
-macOS, also add `"insert-dylib"` to the unfree allowlist. Rebuild and reopen
-Phoenix, then install `call-timer` from the plugin catalog under
-**Sunbird Settings**. Restart Phoenix to see the timer in voice calls. Vencord's
-`config.plugins` does not apply to Phoenix. See the [Phoenix and Sunbird guide](https://4evy.github.io/nixcord/#sec-phoenix)
-to bundle your own plugins.
+**Want both clients?** On x86-64 Linux or Apple silicon macOS, keep the
+Vencord or Equicord quickstart (including `"discord"` in the allowlist). Add
+`"discord-phoenix"` to that list and `"insert-dylib"` on macOS. Add these two
+lines inside the existing `programs.nixcord` block:
+
+```nix
+discord.phoenix.enable = true;
+discord.phoenix.sunbird.enable = true;
+```
+
+Leave `discord.enable` on. This installs two apps: Electron Discord with your
+chosen mod, and Phoenix with Sunbird. Within Phoenix itself, Sunbird replaces
+the standalone patch; it does not install a second copy of Phoenix.
+
+Rebuild, reopen Phoenix, and go to **User Settings -> Sunbird Settings ->
+Plugin Catalog**. Install `call-timer` for elapsed time in voice calls and
+`ctrl-enter-send` to make Enter insert a newline and Ctrl+Enter send. Restart
+Phoenix for the call timer to appear.
+
+To keep a JavaScript plugin in your Nix configuration, save Sunbird's
+[show-me-your-name.js] next to your module and add this line inside the
+`programs.nixcord` block above. If you use a Git-backed flake, track the file
+in Git too:
+
+```nix
+discord.phoenix.sunbird.plugins.show-me-your-name = ./show-me-your-name.js;
+```
+
+Rebuild and reopen Phoenix to show usernames alongside display names. Phoenix
+does not use Vencord's `config.plugins`. See the [Phoenix and Sunbird guide].
 
 ## Configuration
 
@@ -174,18 +212,21 @@ the quickstart settings and add `vesktop.enable = true`.
   `discord.branches`. Configure OpenASAR, Krisp, native preferences, and launch
   flags.
 - **Other desktop clients:** Vesktop uses Vencord; Equibop uses Equicord.
-  [GoofCord](https://4evy.github.io/nixcord/#sec-goofcord) and [Legcord](https://4evy.github.io/nixcord/#sec-legcord) support either mod. [Dorion](https://4evy.github.io/nixcord/#sec-dorion) needs a first login
+  [GoofCord](https://4evy.github.io/nixcord/#sec-goofcord) and
+  [Legcord](https://4evy.github.io/nixcord/#sec-legcord) support either mod.
+  [Dorion](https://4evy.github.io/nixcord/#sec-dorion) needs a first login
   before Nixcord can apply Vencord settings.
 - **Plugins and themes:** Set built-in plugin options, Quick CSS, and local or
-  online themes. Add [third-party plugins](https://4evy.github.io/nixcord/#sec-user-plugins) with `userPlugins` and use
-  `extraConfig` or client-specific overrides.
-- **Browser extensions:** [Import settings](https://4evy.github.io/nixcord/#sec-browser) into Vencord or Equicord, or load a
-  preconfigured unpacked Chromium extension.
+  online themes. Add
+  [third-party plugins](https://4evy.github.io/nixcord/#sec-user-plugins) with
+  `userPlugins` and use `extraConfig` or client-specific overrides.
+- **Browser extensions:**
+  [Import settings](https://4evy.github.io/nixcord/#sec-browser) into Vencord or
+  Equicord, or load a preconfigured unpacked Chromium extension.
 - **Migrating settings:** Turn an existing Vencord or Equicord backup into Nix
   with the [settings converter](https://4evy.github.io/nixcord/#sec-converter).
 
-See the [option reference](https://4evy.github.io/nixcord/#sec-options) for all
-client, mod, and plugin options.
+See the [option reference] for all client, mod, and plugin options.
 
 ## Without flakes
 
@@ -219,8 +260,12 @@ exports standalone packages and an overlay under `pkgs.nixcord`.
 
 ---
 
-[Contributing](https://4evy.github.io/nixcord/#contributing) · Build the manual with `nix build .#docs` or its option data
-with `nix build .#docs-json`.
+[Contributing](https://4evy.github.io/nixcord/#contributing) · Build the manual
+with `nix build .#docs` or its option data with `nix build .#docs-json`.
 
 Vencord and Equicord violate Discord's terms of service. See the
 [Vencord FAQ](https://vencord.dev/support/) before using them.
+
+[option reference]: https://4evy.github.io/nixcord/#sec-options
+[Phoenix and Sunbird guide]: https://4evy.github.io/nixcord/#sec-phoenix
+[show-me-your-name.js]: https://assets.sunbird.tools/plugins/show-me-your-name.js
