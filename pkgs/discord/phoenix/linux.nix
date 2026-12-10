@@ -3,6 +3,7 @@
   stdenvNoCC,
   brotli,
   bun,
+  expiryPatcher,
   fetchurl,
   makeDesktopItem,
   runCommand,
@@ -18,7 +19,13 @@ let
   host = "discord-phoenix";
   hostAbi = if isx86_64 then "x86_64" else "arm64-v8a";
   runtimeFor = import ./linux-runtime.nix;
-  payloadInputs = [ brotli ] ++ lib.optional (sunbird == null) bun;
+  payloadInputs = [
+    brotli
+  ]
+  ++ lib.optionals (sunbird == null) [
+    bun
+    expiryPatcher
+  ];
 
   # Pin the official distro that includes icons independently of client updates
   iconArchive = fetchurl {
@@ -51,6 +58,7 @@ let
     fi
     ${lib.optionalString (sunbird == null) ''
       bun ${./patch/patch.ts} ${patcher} "$hostPath" ${hostAbi}
+      phoenix-patch-expiry "$hostPath"
     ''}
   '';
 in

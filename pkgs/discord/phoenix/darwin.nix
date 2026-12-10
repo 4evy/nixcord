@@ -1,7 +1,9 @@
 {
   brotli,
   bun,
+  expiryPatcher,
   insert-dylib,
+  lib,
   makeBinaryWrapper,
   python3,
   rcodesign,
@@ -19,7 +21,8 @@ finalAttrs: {
       ps.pyyaml
     ]))
     rcodesign
-  ];
+  ]
+  ++ lib.optional (sunbird == null) expiryPatcher;
   dontUnpack = true;
   # Keep upstream signatures on code that signing.py does not patch
   dontFixup = true;
@@ -47,7 +50,10 @@ finalAttrs: {
     test -x "$executable"
     ${
       if sunbird == null then
-        ''bun ${./patch/patch.ts} ${patcher} "$executable" arm64-v8a''
+        ''
+          bun ${./patch/patch.ts} ${patcher} "$executable" arm64-v8a
+          phoenix-patch-expiry "$executable"
+        ''
       else
         # A fixed dependency needs no DYLD environment entitlement. Keep the
         # signature metadata for signing.py to read before it re-signs the host

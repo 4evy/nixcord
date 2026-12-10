@@ -25,14 +25,15 @@ let
       buildFHSEnv
     else
       stdenv.mkDerivation;
+  expiryPatcher = if sunbird == null then (callPackage ../../sunbird { }).expiryPatcher else null;
   platform = callPackage (if isDarwin then ./darwin.nix else ./linux.nix) (
-    { inherit patcher sunbird; } // lib.optionalAttrs isLinux { inherit useFHSEnv; }
+    { inherit expiryPatcher patcher sunbird; } // lib.optionalAttrs isLinux { inherit useFHSEnv; }
   );
   patcher = fetchFromGitHub {
     owner = "Vendicated";
     repo = "DiscordPhoenixPatcher";
-    rev = "59f0e8428f8c8bd7fa6077abc4e9abd19b0e3f53";
-    hash = "sha256-9v4pgxkCI/lNxeCyZDPoxkPYJ+EL9lU4ULfQOOFWI4Q=";
+    rev = "839a0ad57e7e70b14f6f64bd3693b9b46e478e03";
+    hash = "sha256-usV5dQ+7CKx8XOsy/3BLofog3NO3ZAX6UsiBYj0540M=";
   };
 in
 assert lib.assertMsg (!useFHSEnv || isLinux) "discord-phoenix: useFHSEnv is Linux-only";

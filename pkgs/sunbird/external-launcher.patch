@@ -12,7 +12,7 @@ autostart, or updates over to a separately installed Sunbird launcher.
           log::info!(
 --- a/crates/ui-desktop/src/lib.rs
 +++ b/crates/ui-desktop/src/lib.rs
-@@ -437,22 +437,22 @@
+@@ -437,22 +437,22 @@ fn in_app(title: &str, body: Option<&str>) -> bool {
  /// The installed Sunbird launcher, when there is one.
  #[must_use]
  pub fn launcher() -> Option<PathBuf> {

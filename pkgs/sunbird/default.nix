@@ -16,17 +16,20 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "sunbird";
-  version = "0.8.0";
+  version = "0.8.1";
 
   src = fetchFromGitHub {
     owner = "sunbird-tools";
     repo = "sunbird";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-uwEqevZqjC6C8YffqMdcX00kKOMiQdtg6ab7EOgHNlI=";
+    hash = "sha256-0an2nR/hBvzaSYkm4QK/2F96l2vbrn5qaivTPzKH30g=";
   };
-  cargoHash = "sha256-0sSiM5Rum6Yu1GOCCnbbPHajGF8jM193/UwEvoInusk=";
+  cargoHash = "sha256-fNJeHx58nVlqvFcFnfJpR2a4fgNCnFUjJX7fpOIhK8s=";
 
-  patches = [ ./external-launcher.patch ];
+  patches = [
+    ./external-launcher.patch
+    ./expiry-locator.patch
+  ];
   patchFlags = [
     "-p1"
     "--fuzz=0"
@@ -64,6 +67,29 @@ rustPlatform.buildRustPackage (finalAttrs: {
   '';
 
   passthru = {
+    # Share the source and vendored crates without shipping the plugin runtime
+    expiryPatcher = rustPlatform.buildRustPackage {
+      pname = "phoenix-patch-expiry";
+      inherit (finalAttrs)
+        version
+        src
+        cargoDeps
+        patchFlags
+        ;
+      patches = [ ./expiry-locator.patch ];
+      nativeBuildInputs = lib.optional stdenv.hostPlatform.isLinux clang;
+      postPatch = finalAttrs.postPatch + ''
+        install -Dm644 ${./patch-expiry.rs} crates/sigs/src/bin/phoenix-patch-expiry.rs
+      '';
+      cargoBuildFlags = [
+        "-p"
+        "phoenix-sigs"
+        "--bin"
+        "phoenix-patch-expiry"
+      ];
+      buildFeatures = [ "file" ];
+      doCheck = false;
+    };
     phoenixSource = phoenixSources.${stdenv.hostPlatform.system};
     updateScript = lib.getExe (callPackage ./update.nix { });
     tests = {

@@ -1,0 +1,103 @@
+Prefer the state that controls expiry over the similarly shaped helper that
+schedules the next wake. Newer builds can put the state outside the expiry
+panic's call graph and share a return tail with the no-expiry branch.
+
+--- a/crates/sigs/src/locate/build_expiry.rs
++++ b/crates/sigs/src/locate/build_expiry.rs
+@@ -70,12 +70,28 @@
+    near.extend(near.iter().flat_map(callees).collect::<Vec<_>>());
+    near.sort_unstable_by_key(|func| func.start);
+    near.dedup_by_key(|func| func.start);
+-   let found = near
++   let scan_near = |allow_register| {
++      near
++         .iter()
++         .filter(|func| opens(&func.head(OPENING)))
++         .filter_map(|func| expiry(ix, func, allow_register))
++         .collect::<Vec<_>>()
++   };
++   let found = scan_near(false);
++   if !found.is_empty() {
++      return crate::one("build expiry state", &found);
++   }
++   // The next-wake helper also uses both durations and returns in registers.
++   // Look for a slot return beyond the panic call graph before accepting it.
++   let found = ix
++      .heads(OPENING, opens)
+       .iter()
+-      .filter(|func| opens(&func.head(OPENING)))
+-      .filter_map(|func| expiry(ix, func))
++      .filter_map(|func| expiry(ix, &func, false))
+       .collect::<Vec<_>>();
+-   crate::one("build expiry state", &found)
++   if !found.is_empty() {
++      return crate::one("build expiry state", &found);
++   }
++   crate::one("build expiry state", &scan_near(true))
+ }
+ 
+ /// A one-byte load of the channel, then a compare on it, or a compare of
+@@ -96,7 +112,7 @@
+       .any(|step| matches!(step.op, Op::Cmp { .. }))
+ }
+ 
+-fn expiry(ix: &Index<'_>, func: &Func<'_>) -> Option<BuildExpiry> {
++fn expiry(ix: &Index<'_>, func: &Func<'_>, allow_register: bool) -> Option<BuildExpiry> {
+    let steps = func.steps();
+    // x86 adds the 14 days to a register and compares with the 7; arm64 builds
+    // both with `mov` and `movk`.
+@@ -113,6 +129,9 @@
+       return None;
+    }
+    let slot = ix.isa.slot()?;
++   if let Some(found) = branched_slot_tail(ix.isa, &steps) {
++      return Some(found);
++   }
+    let mut tails = Vec::new();
+    flow::walk(ix.isa, &steps, |at, step, regs| {
+       let zero = match step.op {
+@@ -161,7 +180,10 @@
+             .then(|| (None, pair[0].at, usize::from(pair[0].len) + usize::from(pair[1].len)))
+       })
+    };
+-   let found = tails.into_iter().find_map(|at| tail(&steps, at, slot, zero)).or_else(in_register);
++   let found = tails
++      .into_iter()
++      .find_map(|at| tail(&steps, at, slot, zero))
++      .or_else(|| if allow_register { in_register() } else { None });
+    found.map(|(site, tail, len)| {
+       BuildExpiry {
+          state: site.unwrap_or(func.start),
+@@ -171,6 +193,32 @@
+    })
+ }
+ 
++/// SysV builds can zero eax, test the expiry flag, then branch to a shared
++/// no-expiry tail. Copy that tail over the branch, preserving the zeroing.
++fn branched_slot_tail(isa: Isa, steps: &[Step]) -> Option<BuildExpiry> {
++   if isa != (Isa::X86_64 { win64: false }) {
++      return None;
++   }
++   let [clear, flag, branch, ..] = steps else { return None };
++   let slot = isa.slot()?;
++   let config = isa.slot_arg(0)?;
++   if clear.op != (Op::Imm { reg: 0, value: 0 })
++      || flag.op != (Op::CmpMem { base: config, offset: 0x11, size: 1, value: 0 })
++   {
++      return None;
++   }
++   let Op::Branch(target) = branch.op else { return None };
++   let tail = steps.iter().position(|step| step.at == target)?;
++   let [store, mov, ret, ..] = &steps[tail..] else { return None };
++   if store.op != (Op::Store { value: Value::Reg(0), base: slot, offset: 0, size: 4 })
++      || mov.op != (Op::Move { dst: 0, src: slot })
++      || ret.op != Op::Ret
++   {
++      return None;
++   }
++   Some(BuildExpiry { state: branch.at, tail: target, len: ret.at + usize::from(ret.len) - target })
++}
++
+ /// The tail around the zero store at `steps[at]`: the zeroing of its register
+ /// right before it unless it stores the zero register, then nothing but
+ /// moving the slot into the return register until the return. With a branch
