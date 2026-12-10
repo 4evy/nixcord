@@ -3364,6 +3364,9 @@
     "fixFileExtensions" = {
       "settings" = { };
     };
+    "flattenCopyServerInfo" = {
+      "settings" = { };
+    };
     "followVoiceUser" = {
       "settings" = {
         "onlyWhenInVoice" = {

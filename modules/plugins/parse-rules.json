@@ -124,6 +124,7 @@
     "fixFileExtensions": "FixFileExtensions",
     "fixImagesQuality": "FixImagesQuality",
     "fixSpotifyEmbeds": "FixSpotifyEmbeds",
+    "flattenCopyServerInfo": "FlattenCopyServerInfo",
     "followVoiceUser": "FollowVoiceUser",
     "fontLoader": "FontLoader",
     "forceOwnerCrown": "ForceOwnerCrown",

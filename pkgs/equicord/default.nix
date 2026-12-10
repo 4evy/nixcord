@@ -9,15 +9,15 @@ let
 in
 buildClientMod (finalAttrs: {
   pname = "equicord";
-  version = "2026-12-05-unstable-2026-12-08";
+  version = "2026-12-05-unstable-2026-12-10";
   src = fetchFromGitHub {
     owner = "Equicord";
     repo = "Equicord";
-    rev = "d4e64e006cc0c6172ff1069b598ddb76d9a94441";
-    hash = "sha256-DAy8wFNYT4EAHsZRzT97ceX8XCQ9r+agXxxWC0EJXjo=";
+    rev = "96c4bc842e6a35942754d246ed9f691896ceb21e";
+    hash = "sha256-XZa5xfHLXx7DnwKC+rlGJB4Eg9+D7tOnjUwa2r8Y7vc=";
   };
   patches = [ ./equicord-content-warning-settings.patch ];
-  bunDepsHash = "sha256-mwaA1pyXAGrlxLNGV5lCtvBRIYJbPXsMHPqmd3uQs9s=";
+  bunDepsHash = "sha256-hJ6DkXB47rtWxuGFz57ZzL+jjaET6wktZhfRQ8+g95I=";
   inherit buildWebExtension;
   bunLock = ./bun.lock;
   # Upstream nests browser artifacts alongside the desktop build

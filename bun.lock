@@ -8,7 +8,7 @@
         "@types/bun": "1.4.5",
         "@types/fs-extra": "11.0.4",
         "@types/node": "26.6.11",
-        "equicord": "https://github.com/Equicord/Equicord/archive/d4e64e006cc0c6172ff1069b598ddb76d9a94441.tar.gz",
+        "equicord": "https://github.com/Equicord/Equicord/archive/96c4bc842e6a35942754d246ed9f691896ceb21e.tar.gz",
         "fallow": "3.53.0",
         "svelte": "^5.60.2",
         "typescript": "7.1.0-beta",
@@ -137,15 +137,15 @@
   },
   "overrides": {
     "equicord": {
-      "@ffmpeg/ffmpeg": "^0.12.10",
-      "@ffmpeg/util": "^0.12.1",
+      "@ffmpeg/ffmpeg": "^0.12.15",
+      "@ffmpeg/util": "^0.12.2",
       "@intrnl/xxhash64": "^0.1.2",
       "@song-spotlight/api": "^2.2.0",
       "@streamparser/json": "^0.0.22",
       "@vap/core": "0.0.12",
       "@vap/shiki": "0.10.5",
       "@vencord/monaco-editor": "0.57.0-beta.4",
-      "fflate": "^0.8.3",
+      "fflate": "^0.8.4",
       "gifenc": "github:mattdesl/gifenc#64842fca317b112a8590f8fef2bf3825da8f6fe3",
       "gifuct-js": "^2.1.2",
       "idb": "8.0.3",
@@ -466,7 +466,7 @@
 
     "enhanced-resolve": ["enhanced-resolve@5.26.1", "", { "dependencies": { "graceful-fs": "^4.2.4", "tapable": "^2.3.3" } }, "sha512-PPnnSJq3azKOIewXR/uppBV/6h98dprBJ/WaQ9Qgj10xX1lJLNfg+XShpbsrSqcDSy2yYYyhfXM1wWhftqgyzw=="],
 
-    "equicord": ["equicord@https://github.com/Equicord/Equicord/archive/d4e64e006cc0c6172ff1069b598ddb76d9a94441.tar.gz", { "dependencies": { "@ffmpeg/ffmpeg": "^0.12.10", "@ffmpeg/util": "^0.12.1", "@intrnl/xxhash64": "^0.1.2", "@song-spotlight/api": "^2.2.0", "@streamparser/json": "^0.0.22", "@vap/core": "0.0.12", "@vap/shiki": "0.10.5", "@vencord/monaco-editor": "0.57.0-beta.4", "fflate": "^0.8.3", "gifenc": "github:mattdesl/gifenc#64842fca317b112a8590f8fef2bf3825da8f6fe3", "gifuct-js": "^2.1.2", "idb": "8.0.3", "jsqr": "1.4.0", "nanoid": "^5.1.16", "native-file-system-adapter": "^3.0.1", "yaml-js": "^0.3.1" } }, "sha512-7F4Tr8wYQGTFSKmDb00ww350v3jvxG/8uiaSSmFj5PdD7XzSZj+4rR44jcdIPzFIrs1uoTi8tMxDqmVkxBKyzQ=="],
+    "equicord": ["equicord@https://github.com/Equicord/Equicord/archive/96c4bc842e6a35942754d246ed9f691896ceb21e.tar.gz", { "dependencies": { "@ffmpeg/ffmpeg": "^0.12.15", "@ffmpeg/util": "^0.12.2", "@intrnl/xxhash64": "^0.1.2", "@song-spotlight/api": "^2.2.0", "@streamparser/json": "^0.0.22", "@vap/core": "0.0.12", "@vap/shiki": "0.10.5", "@vencord/monaco-editor": "0.57.0-beta.4", "fflate": "^0.8.4", "gifenc": "github:mattdesl/gifenc#64842fca317b112a8590f8fef2bf3825da8f6fe3", "gifuct-js": "^2.1.2", "idb": "8.0.3", "jsqr": "1.4.0", "nanoid": "^5.1.16", "native-file-system-adapter": "^3.0.1", "yaml-js": "^0.3.1" } }, "sha512-eBIAlhjwapgT5msaH3gbRIrI1AwPaGKtOTGOvEsoOTplo50oVE+spk/eKrnPcqmKnn8GoHZLOvl0CIWxzcLrgg=="],
 
     "es-module-lexer": ["es-module-lexer@2.3.2", "", {}, "sha512-poHGpORABojJJucnV9KbOavETW8lBVnphkW77ER5/BQ5Fz7oXSoCNek7IH3vR5nRjdsEz926ibFYX8KtLQmdyw=="],
 
@@ -490,7 +490,7 @@
 
     "fetch-blob": ["fetch-blob@3.2.0", "", { "dependencies": { "node-domexception": "^1.0.0", "web-streams-polyfill": "^3.0.3" } }, "sha512-7yAQpD2UMJzLi1Dqv7qFYnPbaPx7ZfFK6PiIxQ4PfkGPyNyl2Ugx+a/umUonmKqjhM4DnfbMvdX6otXq83soQQ=="],
 
-    "fflate": ["fflate@0.8.3", "", {}, "sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA=="],
+    "fflate": ["fflate@0.8.4", "", {}, "sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ=="],
 
     "fill-range": ["fill-range@7.1.1", "", { "dependencies": { "to-regex-range": "^5.0.1" } }, "sha512-YsGpe3WHLK8ZYi4tWDg2Jy3ebRz2rXowDxnld4bkQB00cc/1Zw9AWnC0i9ztDJitivtQvaI9KaLyKrc+hBW0yg=="],
 

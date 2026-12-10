@@ -3093,6 +3093,10 @@ in
       default = 10.0;
     };
   };
+  "flattenCopyServerInfo" = {
+    enable = lib.options.mkEnableOption "Moves the Copy Server Info submenu items back into the server context menu. (Equicord-only)";
+
+  };
   "followVoiceUser" = {
     enable = lib.options.mkEnableOption "Follow a friend in voice chat. (Equicord-only)";
     "onlyWhenInVoice" = lib.options.mkOption {
@@ -8658,7 +8662,7 @@ in
 
   };
   "unitConverter" = {
-    enable = lib.options.mkEnableOption "Converts metric units to Imperal units and vice versa (Equicord-only)";
+    enable = lib.options.mkEnableOption "Converts metric units to Imperial units and vice versa (Equicord-only)";
     "myUnits" = lib.options.mkOption {
       type = lib.types.enum [
         "imperial"
