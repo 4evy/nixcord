@@ -62,14 +62,14 @@
         "version": 1
       },
       "discord_utils": {
-        "hash": "sha256:dccb25c3f55bcae6a3b101fe26d48fd794e3d29543a90ceaf3a33ab216cb3214",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2572/discord_utils/3/full.distro",
-        "version": 3
+        "hash": "sha256:4c587c1a959a8436ecce1b774f8552901dcaf6c13a573936ff19be407fbb5b15",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2572/discord_utils/5/full.distro",
+        "version": 5
       },
       "discord_voice": {
-        "hash": "sha256:df6cac0ed56a6920160b63e6d129bf79e86f4ae3647e15e6313adf4d54b7b25d",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2572/discord_voice/1/full.distro",
-        "version": 1
+        "hash": "sha256:6a2a8e751fdcddb5e288f6d8c7b31a1065c633aa04179c21b2651ce0e3a82655",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2572/discord_voice/2/full.distro",
+        "version": 2
       },
       "discord_zstd": {
         "hash": "sha256:d6ff51409ba4117da915991977791c14e172438ae038333872f3bd21a4eb630c",
@@ -392,14 +392,14 @@
         "version": 1
       },
       "discord_utils": {
-        "hash": "sha256:503fe0d28404de5d4869c3b815e5e189ee53115cb6fc690f6122f0835e78f187",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1653/discord_utils/3/full.distro",
-        "version": 3
+        "hash": "sha256:77f7966a59a4b382b78fc5ca476c3be6b3a721f820a53d096b05d6d9abcb1a35",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1653/discord_utils/5/full.distro",
+        "version": 5
       },
       "discord_voice": {
-        "hash": "sha256:8a38d946a700d160f2af5bec58a6169473f3456757f0b899919404b761ba1ac8",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1653/discord_voice/1/full.distro",
-        "version": 1
+        "hash": "sha256:13e834af12761f08945e08bc889d6e34e7ddd7f02ef7e88deba3c3c28d13733d",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1653/discord_voice/2/full.distro",
+        "version": 2
       },
       "discord_webauthn": {
         "hash": "sha256:66971a4d53d1dada96662d260881997ccf3a24f00c5ba7b9fa9ce5a80d9796a2",
