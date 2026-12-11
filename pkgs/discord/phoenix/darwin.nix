@@ -7,6 +7,8 @@
   makeBinaryWrapper,
   python3,
   rcodesign,
+  runCommandCC,
+  rustc,
   patchStandalone,
   patcher,
   sunbird,
@@ -14,6 +16,22 @@
 finalAttrs:
 let
   signPatchedApp = patchStandalone || sunbird != null;
+  daveKeychain =
+    runCommandCC "phoenix-dave-keychain"
+      {
+        nativeBuildInputs = [
+          rcodesign
+          rustc
+        ];
+      }
+      ''
+        mkdir -p "$out/lib"
+        dylib="$out/lib/libnixcord-dave-keychain.dylib"
+        rustc --edition 2024 --crate-type cdylib -D warnings \
+          -C opt-level=s -C panic=abort -C linker="$CC" \
+          ${./patch/dave-keychain.rs} -o "$dylib"
+        rcodesign sign --config-file /dev/null "$dylib"
+      '';
 in
 {
   strictDeps = true;
@@ -35,7 +53,7 @@ in
     bun
     expiryPatcher
   ]
-  ++ lib.optional (sunbird != null) insert-dylib;
+  ++ lib.optional signPatchedApp insert-dylib;
   dontUnpack = true;
   # Keep upstream signatures wherever the bundle is not modified
   dontFixup = true;
@@ -71,6 +89,8 @@ in
       ''insert_dylib --inplace --no-strip-codesig ${sunbird}/lib/libphoenix.dylib "$executable"''
     )}
     ${lib.optionalString signPatchedApp ''
+      insert_dylib --inplace --no-strip-codesig \
+        "${daveKeychain}/lib/libnixcord-dave-keychain.dylib" "$executable"
       python3 ${./patch/signing.py} rcodesign "$app" "$executable"
     ''}
     mapfile -d "" -t args < wrapper-args
