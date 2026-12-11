@@ -11,7 +11,7 @@ let
     url = "https://github.com/sunbird-tools/sunbird/releases/download/v${catalog.version}/site.tar.gz";
     inherit (catalog) hash;
   };
-  files = lib.mapAttrsToList (name: format: "plugins/${name}.${format}") catalog.plugins;
+  files = lib.mapAttrsToList (name: plugin: "plugins/${name}.${plugin.format}") catalog.plugins;
 in
 runCommandLocal "sunbird-plugin-catalog-${catalog.version}"
   {

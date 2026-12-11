@@ -278,7 +278,7 @@ let
           (
             name: _:
             if catalog ? ${name} then
-              "${bundles}/plugins/${name}.${catalog.${name}}"
+              "${bundles}/plugins/${name}.${catalog.${name}.format}"
             else
               throw "Unknown Sunbird plugin '${name}': use a catalog ID or provide a bundle in discord.phoenix.sunbird.userPlugins"
           )

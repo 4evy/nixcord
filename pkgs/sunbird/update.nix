@@ -55,11 +55,15 @@ writeShellApplication {
             map(
               select(.name | test("^[A-Za-z0-9_-]+$"))
               | select(.format == null or .format == "js" or .format == "wasm")
-              | select(.platform == null or (
-                  [.platform] | flatten
-                  | any(test("^(desktop|linux(-(x86(_64)?|arm(64)?|aarch64))?|macos(-(arm(64)?|aarch64))?)$"))
-                ))
-              | {key: .name, value: (.format // "js")}
+              | ([(.platform // [])] | flatten | map(select(
+                  test("^(desktop|linux(-(x86(_64)?|arm(64)?|aarch64))?|macos(-(arm(64)?|aarch64))?)$")
+                ))) as $platforms
+              | select(.platform == null or ($platforms | length > 0))
+              | {key: .name, value: {
+                  format: (.format // "js"),
+                  description: (.description // ""),
+                  platforms: $platforms
+                }}
             ) | from_entries
           )}
           | select(.plugins != {})
