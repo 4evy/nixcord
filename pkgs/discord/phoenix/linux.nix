@@ -95,6 +95,10 @@ lib.recursiveUpdate
               ${installPayload}
             '';
 
+        profile = ''
+          export GIO_EXTRA_MODULES=/usr/lib/gio/modules''${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}
+        '';
+
         runScript =
           lib.optionalString (
             sunbird != null
@@ -105,7 +109,12 @@ lib.recursiveUpdate
           let
             runtime = runtimeFor p;
           in
-          runtime.linked ++ runtime.dlopen ++ runtime.gstPlugins ++ runtime.tools ++ [ p.mesa ];
+          runtime.linked
+          ++ runtime.dlopen
+          ++ runtime.gioModules
+          ++ runtime.gstPlugins
+          ++ runtime.tools
+          ++ [ p.mesa ];
 
         extraInstallCommands = ''
           mkdir -p "$out/share"

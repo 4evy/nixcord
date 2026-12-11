@@ -8,7 +8,6 @@ pkgs: with pkgs; {
     expat
     glib
     libgbm
-    libpulseaudio
     libx11
     libxcb
     libxcomposite
@@ -33,6 +32,8 @@ pkgs: with pkgs; {
     gtk3
     krb5.lib
     libglvnd
+    # Also linked by the media engine, but CEF loads it by name
+    libpulseaudio
     libva
     libxcursor
     pciutils
@@ -41,6 +42,7 @@ pkgs: with pkgs; {
     vulkan-loader
     wayland
   ];
+  gioModules = [ glib-networking ];
   gstPlugins = with gst_all_1; [
     gst-plugins-good
     gst-plugins-bad

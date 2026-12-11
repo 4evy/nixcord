@@ -9,6 +9,11 @@
   pkg-config,
   sqlite,
   curl,
+  glib,
+  fontconfig,
+  gst_all_1,
+  libxcb,
+  wayland,
   darwinMinVersionHook,
   fixDarwinDylibNames,
 }:
@@ -65,7 +70,16 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   postFixup = lib.optionalString stdenv.hostPlatform.isLinux ''
     # Sunbird calls dlopen from libphoenix, so the host's RUNPATH is not enough
-    patchelf --add-rpath "${lib.makeLibraryPath [ curl ]}" "$out/lib/libphoenix.so"
+    patchelf --add-rpath "${
+      lib.makeLibraryPath [
+        curl
+        fontconfig
+        glib
+        gst_all_1.gstreamer
+        libxcb
+        wayland
+      ]
+    }" "$out/lib/libphoenix.so"
   '';
 
   passthru = {
