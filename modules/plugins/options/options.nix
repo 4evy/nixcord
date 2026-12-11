@@ -2005,35 +2005,35 @@ in
     "formats" = {
       enable = lib.options.mkEnableOption " (Equicord-only)";
       "cozyFormat" = lib.options.mkOption {
-        type = lib.types.nullOr lib.types.str;
+        type = lib.types.str;
         description = "";
       };
       "compactFormat" = lib.options.mkOption {
-        type = lib.types.nullOr lib.types.str;
+        type = lib.types.str;
         description = "";
       };
       "tooltipFormat" = lib.options.mkOption {
-        type = lib.types.nullOr lib.types.str;
+        type = lib.types.str;
         description = "";
       };
       "ariaLabelFormat" = lib.options.mkOption {
-        type = lib.types.nullOr lib.types.str;
+        type = lib.types.str;
         description = "";
       };
       "sameDayFormat" = lib.options.mkOption {
-        type = lib.types.nullOr lib.types.str;
+        type = lib.types.str;
         description = "";
       };
       "lastDayFormat" = lib.options.mkOption {
-        type = lib.types.nullOr lib.types.str;
+        type = lib.types.str;
         description = "";
       };
       "lastWeekFormat" = lib.options.mkOption {
-        type = lib.types.nullOr lib.types.str;
+        type = lib.types.str;
         description = "";
       };
       "sameElseFormat" = lib.options.mkOption {
-        type = lib.types.nullOr lib.types.str;
+        type = lib.types.str;
         description = "";
       };
     };

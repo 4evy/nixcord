@@ -2757,28 +2757,28 @@
         "formats" = {
           "settings" = {
             "cozyFormat" = {
-              "type" = "types.nullOr types.str";
+              "type" = "types.str";
             };
             "compactFormat" = {
-              "type" = "types.nullOr types.str";
+              "type" = "types.str";
             };
             "tooltipFormat" = {
-              "type" = "types.nullOr types.str";
+              "type" = "types.str";
             };
             "ariaLabelFormat" = {
-              "type" = "types.nullOr types.str";
+              "type" = "types.str";
             };
             "sameDayFormat" = {
-              "type" = "types.nullOr types.str";
+              "type" = "types.str";
             };
             "lastDayFormat" = {
-              "type" = "types.nullOr types.str";
+              "type" = "types.str";
             };
             "lastWeekFormat" = {
-              "type" = "types.nullOr types.str";
+              "type" = "types.str";
             };
             "sameElseFormat" = {
-              "type" = "types.nullOr types.str";
+              "type" = "types.str";
             };
           };
         };
