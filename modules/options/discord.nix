@@ -48,6 +48,10 @@ in
         description = ''
           The native Phoenix client does not load Discord's Electron mods or
           settings. Set `discord.enable = false` to install Phoenix alone.
+          Standalone Phoenix defaults to Canary where available, and Development
+          on Linux ARM64. Select a channel with `discord-phoenix-canary`,
+          `discord-phoenix-development`, `discord-phoenix-ptb`, or
+          `discord-phoenix-stable`. Sunbird uses its own compatibility pin.
         '';
       };
       sunbird = {

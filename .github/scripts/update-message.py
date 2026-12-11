@@ -353,12 +353,17 @@ def plugin_message(paths):
 
 def channel_names(channel, phoenix):
     if phoenix:
-        platform = {
-            "aarch64-darwin": "macOS",
+        system, _, release = channel.rpartition("-")
+        platforms = {
+            "aarch64-darwin": "macOS ARM64",
             "aarch64-linux": "Linux ARM64",
             "x86_64-linux": "Linux x86-64",
-        }.get(channel, channel)
-        return f"{platform} Phoenix", "Phoenix"
+        }
+        if channel in platforms:
+            return f"{platforms[channel]} Phoenix", "Phoenix"
+        platform = platforms[system]
+        release = release.upper() if release == "ptb" else release.capitalize()
+        return f"{platform} Phoenix {release}", f"Phoenix {release}"
     platform, _, release = channel.partition("-")
     platform = {"linux": "Linux", "osx": "macOS"}.get(platform, platform)
     release = release.upper() if release == "ptb" else release.capitalize()

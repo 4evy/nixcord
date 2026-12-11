@@ -7,6 +7,7 @@
   fetchFromGitHub,
   callPackage,
   sunbird ? null,
+  channel ? null,
   withPatches ? false,
   # Linux compatibility mode for software expecting conventional library paths
   useFHSEnv ? false,
@@ -19,6 +20,25 @@ let
     system
     ;
   sources = lib.importJSON ./sources.json;
+  selectedChannel =
+    if channel != null then
+      channel
+    else if sources ? "${system}-canary" then
+      "canary"
+    else
+      "development";
+  sourceSystems =
+    release:
+    map (lib.strings.removeSuffix "-${release}") (
+      builtins.filter (lib.strings.hasSuffix "-${release}") (builtins.attrNames sources)
+    );
+  platforms =
+    if sunbird != null && sunbird ? phoenixSource then
+      sunbird.meta.platforms
+    else if channel == null then
+      lib.lists.unique (sourceSystems "canary" ++ sourceSystems "development")
+    else
+      sourceSystems channel;
   mkPackage =
     if isDarwin then
       stdenvNoCC.mkDerivation
@@ -82,11 +102,7 @@ mkPackage (
       license = lib.licenses.unfree;
       sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
       mainProgram = finalAttrs.pname;
-      platforms =
-        if useFHSEnv then
-          lib.intersectLists lib.platforms.linux (builtins.attrNames sources)
-        else
-          builtins.attrNames sources;
+      platforms = if useFHSEnv then lib.lists.intersectLists lib.platforms.linux platforms else platforms;
       maintainers = [ lib.maintainers._4evy ];
     };
     passthru = (platformAttrs.passthru or { }) // {
@@ -94,7 +110,8 @@ mkPackage (
         if sunbird != null && sunbird ? phoenixSource then
           sunbird.phoenixSource
         else
-          sources.${system} or (throw "Discord Phoenix is unavailable on ${system}");
+          sources."${system}-${selectedChannel}"
+            or (throw "Discord Phoenix ${selectedChannel} is unavailable on ${system}");
       updateScript = lib.getExe (callPackage ./update.nix { });
       tests = {
         desktop = callPackage ./test-desktop.nix { package = finalAttrs.finalPackage; };

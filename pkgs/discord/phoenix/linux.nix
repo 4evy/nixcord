@@ -94,13 +94,11 @@ lib.recursiveUpdate
               ${installPayload}
             '';
 
-        # Both distros provide this launcher, but use different names under bin/
         runScript =
-          if sunbird == null then
-            "${finalAttrs.passthru.payload}/DiscordDevelopment"
-          else
-            # Preload only in the final client exec, not in bwrap or the vendor shell
-            ''env LD_PRELOAD="${sunbird}/lib/libphoenix.so''${LD_PRELOAD:+:$LD_PRELOAD}" ${finalAttrs.passthru.payload}/bin/${host}'';
+          lib.optionalString (
+            sunbird != null
+          ) ''env LD_PRELOAD="${sunbird}/lib/libphoenix.so''${LD_PRELOAD:+:$LD_PRELOAD}" ''
+          + "${finalAttrs.passthru.payload}/bin/${host}";
         targetPkgs =
           p:
           let

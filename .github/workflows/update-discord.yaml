@@ -62,8 +62,10 @@ jobs:
               key = f"linux-{branch}"
               if previous.get(key) != current.get(key) or tools_changed:
                   packages.append(".#discord" if branch == "stable" else f".#discord-{branch}")
-          if old_phoenix["x86_64-linux"] != phoenix["x86_64-linux"] or phoenix_changed:
-              packages.extend([".#discord-phoenix", ".#discord-phoenix-patched"])
+              key = f"x86_64-linux-{branch}"
+              if old_phoenix.get(key) != phoenix[key] or phoenix_changed:
+                  package = f".#discord-phoenix-{branch}"
+                  packages.extend([package, f"{package}-patched"])
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               print(f"changed={str(changed).lower()}", file=output)
               print(f"packages={' '.join(packages)}", file=output)
@@ -90,11 +92,15 @@ jobs:
                 (.version | type == "number")
                 and validDownload
               );
+            def phoenixKeys:
+              ([("aarch64-darwin", "x86_64-linux") as $system
+                | ("canary", "development", "ptb", "stable")
+                | "\($system)-\(.)"] + ["aarch64-linux-development"] | sort);
             length == 2
             and (.[0] | length == 8
               and all(keys[]; test("^(linux|osx)-(stable|ptb|canary|development)$"))
               and all(.[]; validSource))
-            and (.[1] | keys == ["aarch64-darwin", "aarch64-linux", "x86_64-linux"]
+            and (.[1] | keys == phoenixKeys
               and all(.[]; (.version | type == "string" and length > 0) and validDownload))
           ' pkgs/discord/sources/sources.json pkgs/discord/phoenix/sources.json
 

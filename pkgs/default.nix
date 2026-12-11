@@ -6,6 +6,13 @@ let
   inherit (pkgs) callPackage lib;
 
   availableOnHost = lib.meta.availableOn pkgs.stdenv.hostPlatform;
+  phoenix = callPackage ./discord/phoenix { sunbird = null; };
+  phoenixChannels = [
+    "canary"
+    "development"
+    "ptb"
+    "stable"
+  ];
   docsArtifacts = import ../docs {
     inherit pkgs revision;
   };
@@ -28,14 +35,22 @@ in
     discord-development.branch = "development";
   }
 )
-// lib.filterAttrs (_: availableOnHost) {
-  discord-phoenix = callPackage ./discord/phoenix { sunbird = null; };
-  discord-phoenix-patched = callPackage ./discord/phoenix {
-    sunbird = null;
-    withPatches = true;
-  };
-  sunbird = callPackage ./sunbird { };
-}
+// lib.attrsets.filterAttrs (_: availableOnHost) (
+  {
+    discord-phoenix = phoenix;
+    discord-phoenix-patched = phoenix.override { withPatches = true; };
+    sunbird = callPackage ./sunbird { };
+  }
+  // lib.attrsets.mergeAttrsList (
+    map (channel: {
+      "discord-phoenix-${channel}" = phoenix.override { inherit channel; };
+      "discord-phoenix-${channel}-patched" = phoenix.override {
+        inherit channel;
+        withPatches = true;
+      };
+    }) phoenixChannels
+  )
+)
 //
   lib.optionalAttrs
     (lib.elem pkgs.stdenv.hostPlatform.system [
