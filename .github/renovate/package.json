@@ -1,7 +1,7 @@
 {
   "private": true,
   "devDependencies": {
-    "renovate": "45.16.1"
+    "renovate": "45.28.5"
   },
   "engines": {
     "bun": "1.4.5"
