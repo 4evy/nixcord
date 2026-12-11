@@ -29,7 +29,7 @@ import {
   resolveNode,
   settingsBindingsForCall,
 } from './resolve.js';
-import { isRecord, rawSettingsFromArgument, settingNodeMap } from './settings/extract.js';
+import { isRecord, rawSettingsFromArgument } from './settings/extract.js';
 import { privateSettings } from './settings/infer.js';
 import { normalizeSetting } from './settings/normalize.js';
 
@@ -69,12 +69,17 @@ const extractUiElements = (
 };
 
 async function extractSettings(
-  settingsCall: CallExpression,
+  pluginObject: ObjectLiteralExpression | undefined,
+  settingsCall: CallExpression | undefined,
   context: PluginContext,
   pluginName: string
 ): Promise<Record<string, PluginSetting | PluginConfig>> {
-  const privateDefinitions = await privateSettings(settingsCall, context, pluginName);
-  const argument = settingsCall.getArguments()[0];
+  const privateDefinitions = settingsCall
+    ? await privateSettings(settingsCall, context, pluginName)
+    : {};
+  const argument = settingsCall
+    ? settingsCall.getArguments()[0]
+    : objectPropertyInitializer(pluginObject, 'options');
   if (!argument) return privateDefinitions;
   const unresolved: UnresolvedAstValue[] = [];
   const directSettings = rawSettingsFromArgument(
@@ -94,7 +99,7 @@ async function extractSettings(
   }
   const result = directSettings ? undefined : context.evaluator.evaluate(argument);
   const rawSettings =
-    directSettings ?? (result?.known && isRecord(result.value) ? result.value : undefined);
+    directSettings?.values ?? (result?.known && isRecord(result.value) ? result.value : undefined);
   if (!rawSettings) {
     context.diagnostics.push(
       diagnostic(
@@ -115,20 +120,20 @@ async function extractSettings(
     );
     return privateDefinitions;
   }
-  const nodeMap = settingNodeMap(argument, context.session.checker, context.evaluator);
-  const settingsBindings = settingsBindingsForCall(settingsCall);
+  const settingsBindings = settingsCall ? settingsBindingsForCall(settingsCall) : undefined;
   // Private schemas take precedence, so avoid executing components whose results would be discarded
   const entries = await Promise.all(
     Object.keys(rawSettings)
       .filter((key) => !Object.hasOwn(privateDefinitions, key))
       .map(async (key) => {
+        const value = rawSettings[key];
+        if (!isRecord(value)) return [key, undefined] as const;
+        const node = directSettings?.definitions.get(value);
         try {
-          const value = rawSettings[key];
-          if (!isRecord(value)) return [key, undefined] as const;
           const normalized = await normalizeSetting(
             key,
             value,
-            nodeMap.get(key),
+            node,
             context,
             pluginName,
             key,
@@ -145,7 +150,7 @@ async function extractSettings(
               {
                 pluginName,
                 settingPath: key,
-                ...(nodeMap.get(key) ? { node: nodeMap.get(key) } : {}),
+                ...(node ? { node } : {}),
               }
             )
           );
@@ -268,31 +273,7 @@ export async function parseSinglePlugin(
       context.profile,
       context.session.checker
     );
-    let settings = settingsCall ? await extractSettings(settingsCall, context, pluginName) : {};
-    if (!settingsCall) {
-      const inlineOptions = objectPropertyInitializer(pluginObject, 'options');
-      if (inlineOptions) {
-        const fakeResult = context.evaluator.evaluate(inlineOptions);
-        if (fakeResult.known && isRecord(fakeResult.value)) {
-          const nodeMap = settingNodeMap(inlineOptions, context.session.checker, context.evaluator);
-          const pairs = await Promise.all(
-            Object.entries(fakeResult.value).map(
-              async ([key, value]) =>
-                [
-                  key,
-                  isRecord(value)
-                    ? await normalizeSetting(key, value, nodeMap.get(key), context, pluginName, key)
-                    : undefined,
-                ] as const
-            )
-          );
-          settings = Object.fromEntries(pairs.filter((pair) => pair[1] !== undefined)) as Record<
-            string,
-            PluginSetting | PluginConfig
-          >;
-        }
-      }
-    }
+    const settings = await extractSettings(pluginObject, settingsCall, context, pluginName);
     const renames = extractRenames(sourceFiles, context, settings);
     return {
       entry: [

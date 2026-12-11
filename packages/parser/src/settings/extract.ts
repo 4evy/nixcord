@@ -1,8 +1,8 @@
 import type { SettingValue } from '@nixcord/domain';
-import type { StaticEvaluator } from '@nixcord/typescript-analysis';
 import {
   type Node,
   type ObjectLiteralExpression,
+  type StaticEvaluator,
   SyntaxKind,
   type TypeChecker,
 } from '@nixcord/typescript-analysis';
@@ -54,65 +54,6 @@ export const JsonValueSchema: v.GenericSchema<unknown, SettingValue> = v.lazy(()
   ])
 );
 
-export const settingNodeMap = (
-  node: Node | undefined,
-  checker: TypeChecker,
-  evaluator: StaticEvaluator,
-  visited = new Set<string>()
-): Map<string, ObjectLiteralExpression> => {
-  const output = new Map<string, ObjectLiteralExpression>();
-  const collect = (source: Node | undefined): void => {
-    if (!source) return;
-    const resolved = resolveNode(source, checker);
-    const object = resolved?.asKind(SyntaxKind.ObjectLiteralExpression);
-    if (!object) {
-      const spread = evaluator.evaluate(source);
-      if (spread.known) {
-        if (
-          isRecord(spread.value) ||
-          Array.isArray(spread.value) ||
-          typeof spread.value === 'string'
-        )
-          for (const name of Object.keys(spread.value)) output.delete(name);
-      } else output.clear();
-      return;
-    }
-    const key = `${object.getSourceFile().getFilePath()}:${object.getStart()}`;
-    if (visited.has(key)) {
-      output.clear();
-      return;
-    }
-    visited.add(key);
-    for (const property of object.getProperties()) {
-      if (property.isKind(SyntaxKind.SpreadAssignment)) {
-        collect(property.getExpression());
-        continue;
-      }
-      if (
-        !property.isKind(SyntaxKind.PropertyAssignment) &&
-        !property.isKind(SyntaxKind.ShorthandPropertyAssignment) &&
-        !property.isKind(SyntaxKind.GetAccessor) &&
-        !property.isKind(SyntaxKind.MethodDeclaration)
-      )
-        continue;
-      const name = propertyKey(property.getNameNode(), evaluator);
-      if (name === undefined) {
-        output.clear();
-        continue;
-      }
-      const value = resolveNode(propertyInitializer(property), checker)?.asKind(
-        SyntaxKind.ObjectLiteralExpression
-      );
-      if (value) output.set(name, value);
-      else output.delete(name);
-    }
-    // Repeated spreads are separate evaluations, not cycles
-    visited.delete(key);
-  };
-  collect(node);
-  return output;
-};
-
 export const propertyKey = (node: Node, evaluator: StaticEvaluator): string | undefined => {
   if (node.isKind(SyntaxKind.StringLiteral) || node.isKind(SyntaxKind.NumericLiteral))
     return String(node.getLiteralValue());
@@ -124,17 +65,22 @@ export const propertyKey = (node: Node, evaluator: StaticEvaluator): string | un
   return undefined;
 };
 
+interface ExtractionContext {
+  readonly checker: TypeChecker;
+  readonly evaluator: StaticEvaluator;
+  readonly unresolved: UnresolvedAstValue[];
+  readonly visited: Set<ObjectLiteralExpression>;
+  readonly definitions: WeakMap<RawRecord, ObjectLiteralExpression>;
+}
+
 const rawObjectFromAst = (
   object: ObjectLiteralExpression,
-  checker: TypeChecker,
-  evaluator: StaticEvaluator,
-  visited = new Set<string>(),
-  unresolved: UnresolvedAstValue[] = [],
+  context: ExtractionContext,
   parentPath = '',
   output: RawRecord = {}
 ): RawRecord => {
-  const visitKey = `${object.getSourceFile().getFilePath()}:${object.getStart()}`;
-  if (visited.has(visitKey)) {
+  const { checker, evaluator, unresolved, visited } = context;
+  if (visited.has(object)) {
     recordUnresolvedAstValue(unresolved, {
       node: object,
       ...(parentPath ? { path: parentPath } : {}),
@@ -143,14 +89,14 @@ const rawObjectFromAst = (
     for (const key of Object.keys(output)) output[key] = undefined;
     return output;
   }
-  visited.add(visitKey);
+  visited.add(object);
   for (const property of object.getProperties()) {
     if (property.isKind(SyntaxKind.SpreadAssignment)) {
       const spreadObject = resolveNode(property.getExpression(), checker)?.asKind(
         SyntaxKind.ObjectLiteralExpression
       );
       if (spreadObject) {
-        rawObjectFromAst(spreadObject, checker, evaluator, visited, unresolved, parentPath, output);
+        rawObjectFromAst(spreadObject, context, parentPath, output);
         continue;
       }
       const spread = evaluator.evaluate(property.getExpression());
@@ -193,7 +139,10 @@ const rawObjectFromAst = (
     const initializer = resolveNode(propertyInitializer(property), checker);
     const nested = initializer?.asKind(SyntaxKind.ObjectLiteralExpression);
     if (nested) {
-      output[key] = rawObjectFromAst(nested, checker, evaluator, visited, unresolved, path);
+      const raw = rawObjectFromAst(nested, context, path);
+      output[key] = raw;
+      // Tie the source to the value, not its key: later spreads may replace it
+      if (!parentPath) context.definitions.set(raw, nested);
       continue;
     }
     if (!initializer) {
@@ -216,7 +165,7 @@ const rawObjectFromAst = (
   }
   // Remove each definition from `visited` when this branch returns. Settings can
   // share a definition; leaving it marked would discard later defaults and metadata
-  visited.delete(visitKey);
+  visited.delete(object);
   return output;
 };
 
@@ -225,8 +174,16 @@ export const rawSettingsFromArgument = (
   checker: TypeChecker,
   evaluator: StaticEvaluator,
   unresolved: UnresolvedAstValue[]
-): RawRecord | undefined => {
-  const resolved = resolveNode(argument, checker);
-  const object = resolved?.asKind(SyntaxKind.ObjectLiteralExpression);
-  return object ? rawObjectFromAst(object, checker, evaluator, new Set(), unresolved) : undefined;
+): { values: RawRecord; definitions: WeakMap<RawRecord, ObjectLiteralExpression> } | undefined => {
+  const object = resolveNode(argument, checker)?.asKind(SyntaxKind.ObjectLiteralExpression);
+  if (!object) return undefined;
+  const definitions = new WeakMap<RawRecord, ObjectLiteralExpression>();
+  const values = rawObjectFromAst(object, {
+    checker,
+    evaluator,
+    unresolved,
+    visited: new Set(),
+    definitions,
+  });
+  return { values, definitions };
 };
