@@ -114,17 +114,34 @@ let
             "equicord"
           ];
 
-      sunbirdPlugins = lib.lists.optionals (discord.phoenix.enable && discord.phoenix.sunbird.enable) (
-        lib.attrsets.mapAttrsToList (
-          name: src:
-          copy {
-            inherit src;
-            name = "sunbird-${name}";
-            enable = true;
-            dest = "${discord.phoenix.sunbird.pluginsDir}/${name}.js";
-          }
-        ) discord.phoenix.sunbird.plugins
-      );
+      sunbirdSpecs =
+        let
+          inherit (discord.phoenix) sunbird;
+        in
+        lib.lists.optionals (discord.phoenix.enable && sunbird.enable) (
+          [
+            (copy {
+              name = "sunbird-settings";
+              enable = files.sunbirdSettings != null;
+              src = files.sunbirdSettings;
+              dest = "${sunbird.configDir}/plugins.json";
+              writable = true;
+            })
+          ]
+          ++ lib.mapAttrsToList (
+            name: src:
+            copy {
+              src = "${src}";
+              name = "sunbird-theme-${name}";
+              enable = true;
+              dest = "${sunbird.configDir}/themes/${name}.theme.${
+                if lib.hasSuffix ".json" (toString src) then "json" else "css"
+              }";
+              # Sunbird rejects theme symlinks pointing outside its theme directory
+              writable = true;
+            }
+          ) sunbird.config.themes
+        );
 
       legcordWebSpecs = lib.trivial.pipe legcordWeb [
         (lib.attrsets.mapAttrsToList (
@@ -231,7 +248,7 @@ let
         oneOffSpecs
         ++ discordSettingsSpecs
         ++ discordModSettingsSpecs
-        ++ sunbirdPlugins
+        ++ sunbirdSpecs
         ++ desktopSettingsSpecs
         ++ legcordWebSpecs
         ++ goofcordAssetSpecs

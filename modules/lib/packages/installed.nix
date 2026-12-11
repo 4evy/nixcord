@@ -7,7 +7,9 @@ let
     lib.lists.optionals (cfg.discord.enable && cfg.discord.installPackage) (
       map (branch: finalPackages.discordBranches.${branch}) (getDiscordBranches cfg)
     )
-    ++ lib.lists.optional cfg.discord.phoenix.enable finalPackages.phoenix
+    ++ lib.lists.optional (
+      cfg.discord.phoenix.enable && cfg.discord.phoenix.installPackage
+    ) finalPackages.phoenix
     ++
       lib.lists.concatMap
         (

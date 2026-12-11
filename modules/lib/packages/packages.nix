@@ -20,6 +20,7 @@ let
       goofcordSettingsBootstrap,
       goofcordQuickCss,
       goofcordThemes,
+      sunbirdRuntime,
     }:
     let
       discordCommandLineArgs = lib.lists.unique cfg.discord.commandLineArgs;
@@ -69,21 +70,24 @@ let
       phoenix =
         let
           inherit (cfg.discord) phoenix;
+          overrides =
+            lib.optionalAttrs phoenix.sunbird.enable { sunbird = sunbirdRuntime; }
+            // lib.optionalAttrs (phoenix.patch.enable && !phoenix.sunbird.enable) { withPatches = true; }
+            // lib.optionalAttrs (phoenix.commandLineArgs != [ ]) {
+              inherit (phoenix) commandLineArgs;
+            };
+          unsupported = builtins.filter (arg: !packageSupportsOverride phoenix.package arg) (
+            builtins.attrNames overrides
+          );
         in
         if !phoenix.enable then
           null
-        else if phoenix.sunbird.enable then
-          if packageSupportsOverride phoenix.package "sunbird" then
-            phoenix.package.override { sunbird = phoenix.sunbird.package; }
-          else
-            throw "discord.phoenix.sunbird.enable requires a discord.phoenix.package with a sunbird override"
-        else if phoenix.patch.enable then
-          if packageSupportsOverride phoenix.package "withPatches" then
-            phoenix.package.override { withPatches = true; }
-          else
-            throw "discord.phoenix.patch.enable requires a discord.phoenix.package with a withPatches override"
+        else if overrides == { } then
+          phoenix.package
+        else if unsupported == [ ] then
+          phoenix.package.override overrides
         else
-          phoenix.package;
+          throw "discord.phoenix.package does not support overrides for: ${lib.concatStringsSep ", " unsupported}";
 
       vesktop = cfg.vesktop.package.override {
         withSystemVencord = cfg.vesktop.useSystemVencord;

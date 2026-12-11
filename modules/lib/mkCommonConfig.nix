@@ -167,6 +167,7 @@ let
     if isQuickCssUsed cfg.goofcordConfig then quickCss else pkgs.writeText "goofcord-quickcss.css" "";
 
   finalPackages = mkFinalPackages {
+    inherit sunbirdRuntime;
     inherit
       cfg
       vencord
@@ -247,6 +248,50 @@ let
       ;
   };
 
+  inherit (cfg.discord.phoenix) sunbird;
+  sunbirdRuntime =
+    let
+      catalog = (lib.importJSON ../../pkgs/sunbird/plugin-catalog.json).plugins;
+      bundles = pkgs.callPackage ../../pkgs/sunbird/plugin-catalog.nix { };
+      plugins =
+        lib.mapAttrs
+          (
+            name: _:
+            if catalog ? ${name} then
+              "${bundles}/plugins/${name}.${catalog.${name}}"
+            else
+              throw "Unknown Sunbird plugin '${name}': use a catalog ID or provide a bundle in discord.phoenix.sunbird.userPlugins"
+          )
+          (
+            lib.filterAttrs (
+              name: plugin: plugin.enable == true && !(sunbird.userPlugins ? ${name})
+            ) sunbird.config.plugins
+          )
+        // sunbird.userPlugins;
+    in
+    if plugins == { } then
+      sunbird.package
+    else
+      pkgs.callPackage ../../pkgs/sunbird/with-plugins.nix {
+        inherit plugins;
+        sunbird = sunbird.package;
+      };
+
+  sunbirdSettings =
+    let
+      plugins = sunbird.config.plugins;
+      namesWith = value: builtins.attrNames (lib.filterAttrs (_: plugin: plugin.enable == value) plugins);
+      settings = lib.filterAttrs (_: prefs: prefs != { }) (
+        lib.mapAttrs (_: plugin: removeAttrs plugin [ "enable" ]) plugins
+      );
+      enabled = namesWith true;
+      disabled = namesWith false;
+    in
+    if enabled == [ ] && disabled == [ ] && settings == { } then
+      null
+    else
+      jsonFormat.generate "sunbird-plugins.json" { inherit enabled disabled settings; };
+
   files = {
     inherit
       settings
@@ -257,6 +302,7 @@ let
       legcordWeb
       goofcordSettings
       goofcordSupport
+      sunbirdSettings
       goofcordQuickCss
       goofcordThemes
       ;

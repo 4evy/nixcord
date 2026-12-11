@@ -1,6 +1,8 @@
 {
   lib,
   curl,
+  gnutar,
+  gzip,
   jq,
   nix,
   writeShellApplication,
@@ -10,6 +12,8 @@ writeShellApplication {
   name = "update-sunbird";
   runtimeInputs = [
     curl
+    gnutar
+    gzip
     jq
     nix
   ];
@@ -35,5 +39,32 @@ writeShellApplication {
     stamp=$(curl -fsSL "https://api.github.com/repos/sunbird-tools/sunbird/commits/$rev" |
       jq -er '(.commit.committer.date | fromdateiso8601 | strftime("%Y.%m.%d.%H%M")) + "-" + .sha[:9]')
     printf '%s\n' "$stamp" > pkgs/sunbird/runtime-version
+
+    # Pin a tagged archive, not the rolling assets.sunbird.tools catalog
+    release=$(curl -fsSL https://api.github.com/repos/sunbird-tools/sunbird/releases/latest)
+    version=$(jq -er '.tag_name | capture("^v(?<version>[0-9]+\\.[0-9]+\\.[0-9]+)$").version' <<<"$release")
+    catalog=pkgs/sunbird/plugin-catalog.json
+    if [[ "$version" != "$(jq -er .version "$catalog")" ]]; then
+      digest=$(jq -er '.assets[] | select(.name == "site.tar.gz") | .digest' <<<"$release")
+      archive=$(nix store prefetch-file --json --expected-hash "$digest" \
+        "https://github.com/sunbird-tools/sunbird/releases/download/v$version/site.tar.gz")
+      hash=$(jq -er .hash <<<"$archive")
+      tar -xOf "$(jq -er .storePath <<<"$archive")" plugins/index.json |
+        jq -eS --arg version "$version" --arg hash "$hash" '
+          {version: $version, hash: $hash, plugins: (
+            map(
+              select(.name | test("^[A-Za-z0-9_-]+$"))
+              | select(.format == null or .format == "js" or .format == "wasm")
+              | select(.platform == null or (
+                  [.platform] | flatten
+                  | any(test("^(desktop|linux(-(x86(_64)?|arm(64)?|aarch64))?|macos(-(arm(64)?|aarch64))?)$"))
+                ))
+              | {key: .name, value: (.format // "js")}
+            ) | from_entries
+          )}
+          | select(.plugins != {})
+        ' > "$catalog.new"
+      mv "$catalog.new" "$catalog"
+    fi
   '';
 }

@@ -97,18 +97,18 @@ import TitlePage from './TitlePage.svelte';
       <code class={literalCodeClass}>sunbird.enable</code> to use
       <a class={linkClass} href="https://sunbird.tools/">Sunbird</a>. On macOS, also add
       <code class={literalCodeClass}>"insert-dylib"</code> to the unfree allowlist. Rebuild and
-      reopen Phoenix. Nixcord pairs Sunbird with a compatible Phoenix build. Open the plugin
-      catalog under <strong>Sunbird Settings</strong> in Discord's User Settings, install
-      <code class={literalCodeClass}>call-timer</code>, and restart Phoenix to see a timer in voice
-      calls.
+      reopen Phoenix. Nixcord pairs Sunbird with a compatible Phoenix build.
+      Enable catalog plugins in <code class={literalCodeClass}>sunbird.config.plugins</code>
+      and put preferences alongside <code class={literalCodeClass}>enable</code>, using
+      Sunbird's own plugin IDs and setting names. Activation reapplies these choices.
     </p>
     <p class={paragraphClass}>
-      To bundle your own Sunbird JavaScript, point
-      <code class={literalCodeClass}>sunbird.plugins.&lt;name&gt;</code> at a local
-      <code class={literalCodeClass}>.js</code> file as shown above. Nixcord installs the file;
-      manage plugin preferences in Sunbird. The Vencord and Equicord options
-      <code class={literalCodeClass}>config.plugins</code> and
-      <code class={literalCodeClass}>userPlugins</code> do not configure Sunbird.
+      For your own plugin bundles, point
+      <a class={linkClass} href="#opt-programs.nixcord.discord.phoenix.sunbird.userPlugins">sunbird.userPlugins</a>
+      at a compiled <code class={literalCodeClass}>.js</code> or
+      <code class={literalCodeClass}>.wasm</code> file, keyed by plugin ID. Electron settings,
+      Quick CSS, and Vencord or Equicord plugins do not transfer. Use
+      <code class={literalCodeClass}>sunbird.config.themes</code> for native Phoenix themes.
     </p>
   </section>
 

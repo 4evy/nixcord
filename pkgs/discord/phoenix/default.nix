@@ -9,6 +9,7 @@
   sunbird ? null,
   channel ? null,
   withPatches ? false,
+  commandLineArgs ? [ ],
   # Linux compatibility mode for software expecting conventional library paths
   useFHSEnv ? false,
 }:
@@ -51,6 +52,7 @@ let
   platform = callPackage (if isDarwin then ./darwin.nix else ./linux.nix) (
     {
       inherit
+        commandLineArgs
         expiryPatcher
         patchStandalone
         patcher

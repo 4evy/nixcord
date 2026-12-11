@@ -172,22 +172,22 @@ Leave `discord.enable` on. This installs two apps: Electron Discord with your
 chosen mod, and Phoenix with Sunbird. Within Phoenix itself, Sunbird replaces
 the standalone patch; it does not install a second copy of Phoenix.
 
-Rebuild, reopen Phoenix, and go to **User Settings -> Sunbird Settings ->
-Plugin Catalog**. Install `call-timer` for elapsed time in voice calls and
-`ctrl-enter-send` to make Enter insert a newline and Ctrl+Enter send. Restart
-Phoenix for the call timer to appear.
-
-To keep a JavaScript plugin in your Nix configuration, save Sunbird's
-[show-me-your-name.js] next to your module and add this line inside the
-`programs.nixcord` block above. If you use a Git-backed flake, track the file
-in Git too:
+Use the same `config.plugins.<name>.enable` shape under
+`discord.phoenix.sunbird`, with Sunbird's plugin IDs and setting names:
 
 ```nix
-discord.phoenix.sunbird.plugins.show-me-your-name = ./show-me-your-name.js;
+discord.phoenix.sunbird.config.plugins = {
+  call-timer.enable = true;
+  ctrl-enter-send.enable = true;
+};
 ```
 
-Rebuild and reopen Phoenix to show usernames alongside display names. Phoenix
-does not use Vencord's `config.plugins`. See the [Phoenix and Sunbird guide].
+Rebuild and reopen Phoenix. Use **User Settings → Sunbird Settings** to browse
+the catalog. Activation reapplies the declared choices, replacing changes made
+in Sunbird. Put custom `.js` or `.wasm` bundles in `sunbird.userPlugins`
+(formerly `sunbird.plugins`) and enable them alongside catalog plugins in
+`sunbird.config.plugins`. Vencord and Equicord plugins, Electron preferences,
+and Quick CSS do not carry over. See the [Phoenix and Sunbird guide].
 
 ## Configuration
 
@@ -272,4 +272,3 @@ Vencord and Equicord violate Discord's terms of service. See the
 
 [option reference]: https://4evy.github.io/nixcord/#sec-options
 [Phoenix and Sunbird guide]: https://4evy.github.io/nixcord/#sec-phoenix
-[show-me-your-name.js]: https://assets.sunbird.tools/plugins/show-me-your-name.js

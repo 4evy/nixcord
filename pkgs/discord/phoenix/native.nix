@@ -13,6 +13,7 @@
   installIcons,
   installPayload,
   sunbird,
+  commandLineArgs,
 }:
 finalAttrs: {
   strictDeps = true;
@@ -49,6 +50,14 @@ finalAttrs: {
       fi' \
       "''${gappsWrapperArgs[@]}" \
       ${lib.optionalString (sunbird != null) "--prefix LD_PRELOAD : ${sunbird}/lib/libphoenix.so"} \
+      ${
+        lib.escapeShellArgs (
+          lib.concatMap (arg: [
+            "--add-flag"
+            arg
+          ]) commandLineArgs
+        )
+      } \
       --suffix PATH : ${lib.makeBinPath runtime.tools}
   '';
 }

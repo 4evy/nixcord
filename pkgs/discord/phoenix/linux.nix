@@ -13,6 +13,7 @@
   patchStandalone,
   patcher,
   sunbird,
+  commandLineArgs,
 }:
 let
   appId = "com.discord.libdiscord";
@@ -98,7 +99,7 @@ lib.recursiveUpdate
           lib.optionalString (
             sunbird != null
           ) ''env LD_PRELOAD="${sunbird}/lib/libphoenix.so''${LD_PRELOAD:+:$LD_PRELOAD}" ''
-          + "${finalAttrs.passthru.payload}/bin/${host}";
+          + lib.escapeShellArgs ([ "${finalAttrs.passthru.payload}/bin/${host}" ] ++ commandLineArgs);
         targetPkgs =
           p:
           let
@@ -116,6 +117,7 @@ lib.recursiveUpdate
     else
       (callPackage ./native.nix {
         inherit
+          commandLineArgs
           host
           sunbird
           installIcons

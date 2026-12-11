@@ -19,6 +19,30 @@ let
   openasarPackage = pkgs.openasar;
   selectedClientPackages = if config.programs.nixcord.useGlobalPkgs then { } else clientPackages;
 
+  inherit (lib) types;
+  checkSunbirdNames =
+    entries:
+    let
+      invalid = builtins.filter (name: builtins.match "[A-Za-z0-9_-]+" name == null) (
+        builtins.attrNames entries
+      );
+    in
+    if invalid == [ ] then
+      entries
+    else
+      throw "Invalid Sunbird names (use letters, digits, hyphens, and underscores): ${builtins.toJSON invalid}";
+  sunbirdFile =
+    suffixes:
+    types.addCheck types.path (
+      src: builtins.any (suffix: lib.hasSuffix suffix (toString src)) suffixes
+    );
+  sunbirdSetting = types.oneOf [
+    types.bool
+    types.number
+    types.str
+    (types.listOf types.str)
+  ];
+
 in
 {
   options.programs.nixcord.discord = {
@@ -35,6 +59,34 @@ in
     };
     phoenix = {
       enable = lib.options.mkEnableOption "Discord Phoenix, the standalone native client for eligible accounts";
+      installPackage = lib.options.mkOption {
+        type = types.bool;
+        default = true;
+        description = "Whether to install the final Phoenix package. When false, it remains available as `finalPackage.phoenix`.";
+      };
+      configDir = lib.options.mkOption {
+        type = types.path;
+        default =
+          if pkgs.stdenv.hostPlatform.isDarwin then
+            "${config.programs.nixcord.homeDirectory}/Library/Application Support/libdiscord"
+          else
+            "${config.programs.nixcord.homeDirectory}/.local/share/discord-phoenix";
+        defaultText = lib.options.literalMD "Phoenix's platform data directory (under `xdg.dataHome` on Linux with Home Manager).";
+        description = ''
+          Phoenix data directory used to locate Sunbird's configuration. If
+          your launcher sets `LIBDISCORD_DATA_DIR`, set this option to match.
+          This does not move your profile or set the launcher's environment.
+        '';
+      };
+      commandLineArgs = lib.options.mkOption {
+        type = types.listOf types.str;
+        default = [ ];
+        description = ''
+          Extra arguments for the `discord-phoenix` launcher, one per list item.
+          On macOS these only apply when launching from the command line.
+          Electron-specific flags do not apply to Phoenix.
+        '';
+      };
       patch.enable = lib.options.mkEnableOption ''
         the standalone Discord Phoenix account access and build expiry patches.
         This option has no effect when Sunbird is enabled
@@ -61,28 +113,80 @@ in
           defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/sunbird { }";
           description = "Sunbird runtime library to load into Phoenix.";
         };
-        plugins = lib.options.mkOption {
-          type = lib.types.addCheck (lib.types.attrsOf lib.types.path) (
-            plugins:
-            builtins.all (name: builtins.match "[A-Za-z0-9_-]+" name != null) (builtins.attrNames plugins)
-          );
-          default = { };
-          example = lib.options.literalExpression "{ word-count = ./word-count.js; }";
+        configDir = lib.options.mkOption {
+          type = types.path;
+          default = "${config.programs.nixcord.discord.phoenix.configDir}/sunbird";
+          defaultText = lib.options.literalExpression ''"''${discord.phoenix.configDir}/sunbird"'';
           description = ''
-            Bundled JavaScript plugin files keyed by Sunbird plugin name (letters,
-            digits, hyphens, and underscores). These are native Phoenix plugins,
-            not Vencord plugins. Manage their settings in Sunbird.
+            Sunbird's settings directory. Set this to match `PHOENIX_HOME` if
+            your launcher sets it.
           '';
         };
-        pluginsDir = lib.options.mkOption {
-          type = lib.types.path;
-          default =
-            if pkgs.stdenv.hostPlatform.isDarwin then
-              "${config.programs.nixcord.homeDirectory}/Library/Application Support/libdiscord/sunbird/plugins"
-            else
-              "${config.programs.nixcord.homeDirectory}/.local/share/discord-phoenix/sunbird/plugins";
-          defaultText = lib.options.literalMD "Sunbird's desktop plugin directory (under `xdg.dataHome` on Linux with Home Manager).";
-          description = "Where Nixcord installs plugin bundles. Override this if you set `PHOENIX_HOME` or `LIBDISCORD_DATA_DIR` when launching Phoenix.";
+        config = {
+          plugins = lib.options.mkOption {
+            type = types.attrsOf (
+              types.submodule {
+                freeformType = types.attrsOf sunbirdSetting;
+                options.enable = lib.options.mkOption {
+                  type = types.nullOr types.bool;
+                  default = null;
+                  description = ''
+                    Set to true to bundle and enable the named catalog or custom
+                    plugin, false to disable it, or null to leave its default
+                    alone. Custom bundles are included regardless of this switch.
+                  '';
+                };
+              }
+            );
+            apply = checkSunbirdNames;
+            default = { };
+            example = {
+              call-timer.enable = true;
+              desktop-themes = {
+                enable = true;
+                theme = "Midnight";
+              };
+            };
+            description = ''
+              Sunbird plugin choices keyed by Sunbird's plugin IDs (for example
+              `call-timer`). Set `enable` and put plugin preferences alongside it
+              using their Sunbird keys. When choices are set here, activation
+              replaces Sunbird's `plugins.json`; edits made in Sunbird last
+              until the next activation. Some plugins are platform-specific.
+            '';
+          };
+          themes = lib.options.mkOption {
+            type = types.attrsOf (sunbirdFile [
+              ".theme.css"
+              ".theme.json"
+            ]);
+            apply = checkSunbirdNames;
+            default = { };
+            example = lib.options.literalExpression "{ my-theme = ./my-theme.theme.css; }";
+            description = ''
+              Native Phoenix themes to copy into Sunbird's themes directory.
+              Select a theme in Sunbird or set
+              `config.plugins.desktop-themes.theme = "file:my-theme.theme.css"`
+              with that plugin enabled. Electron themes and Quick CSS are not
+              compatible. Removing a theme here does not delete its copy.
+            '';
+          };
+        };
+        userPlugins = lib.options.mkOption {
+          type = types.attrsOf (sunbirdFile [
+            ".js"
+            ".wasm"
+          ]);
+          apply = checkSunbirdNames;
+          default = { };
+          example = lib.options.literalExpression "{ my-plugin = ./my-plugin.wasm; }";
+          description = ''
+            Compiled JavaScript (`.js`) or WebAssembly (`.wasm`) Sunbird bundles
+            keyed by plugin ID. A custom bundle takes precedence over a catalog
+            entry with the same ID. These are not Vencord or Equicord sources.
+            Remove any copy already installed in Sunbird to use the bundled
+            version.
+          '';
         };
       };
     };

@@ -12,6 +12,7 @@
   patchStandalone,
   patcher,
   sunbird,
+  commandLineArgs,
 }:
 finalAttrs:
 let
@@ -94,7 +95,13 @@ in
       python3 ${./patch/signing.py} rcodesign "$app" "$executable"
     ''}
     mapfile -d "" -t args < wrapper-args
-    makeBinaryWrapper "$executable" "$out/bin/${finalAttrs.pname}" "''${args[@]}"
+    makeBinaryWrapper "$executable" "$out/bin/${finalAttrs.pname}" "''${args[@]}" \
+      ${lib.escapeShellArgs (
+        lib.concatMap (arg: [
+          "--add-flag"
+          arg
+        ]) commandLineArgs
+      )}
     runHook postInstall
   '';
 }

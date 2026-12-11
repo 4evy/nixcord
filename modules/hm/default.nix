@@ -82,10 +82,9 @@
       }
       {
         programs.nixcord.finalPackage = packages.final;
-        programs.nixcord.discord.phoenix.sunbird.pluginsDir =
-          lib.modules.mkIf pkgs.stdenv.hostPlatform.isLinux (
-            lib.modules.mkDefault "${config.xdg.dataHome}/discord-phoenix/sunbird/plugins"
-          );
+        programs.nixcord.discord.phoenix.configDir = lib.modules.mkIf pkgs.stdenv.hostPlatform.isLinux (
+          lib.modules.mkDefault "${config.xdg.dataHome}/discord-phoenix"
+        );
 
         home = {
           packages = packages.installed;
