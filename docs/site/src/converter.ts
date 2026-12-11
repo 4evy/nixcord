@@ -1,6 +1,7 @@
-import generatedMetadata from 'virtual:nixcord-plugin-metadata';
 import { toNixIdentifier } from '@nixcord/nix-generator/identifier';
 import parseRules from '../../../modules/plugins/parse-rules.json';
+import generatedMetadata from '../../../modules/plugins/schema/converter.json';
+import sunbirdCatalog from '../../../pkgs/sunbird/plugin-catalog.json';
 
 type JsonObject = Record<string, unknown>;
 
@@ -35,9 +36,10 @@ type ConverterStats = {
   preservedSettingCount: number;
 };
 
-type ConverterResult = {
+export type ConverterResult = {
   output: string;
   stats: ConverterStats;
+  requiredSunbirdBundles?: string[];
 };
 
 type NormalizedPlugin = {
@@ -47,11 +49,7 @@ type NormalizedPlugin = {
   value: JsonObject;
 };
 
-const pluginMetadata = mergePluginMetadata(
-  generatedMetadata.shared as PluginMetadata,
-  generatedMetadata.vencord as PluginMetadata,
-  generatedMetadata.equicord as PluginMetadata
-);
+const pluginMetadata: PluginMetadata = generatedMetadata;
 
 const internalPluginNames = new Set(
   [
@@ -86,25 +84,10 @@ const internalPluginNames = new Set(
 
 const pluginNameLookup = buildPluginNameLookup();
 
-function mergePluginMetadata(...sources: PluginMetadata[]): PluginMetadata {
-  const merged: PluginMetadata = Object.create(null);
-
-  for (const source of sources) {
-    for (const [pluginName, schema] of Object.entries(source)) {
-      merged[pluginName] = {
-        settings: {
-          ...merged[pluginName]?.settings,
-          ...schema.settings,
-        },
-      };
-    }
-  }
-
-  return merged;
-}
-
 export function convertSettingsJsonToNix(input: string): ConverterResult {
   const parsed = parseSettingsJson(input);
+  if (isObject(parsed) && isSunbirdSettings(parsed)) return convertSunbirdSettings(parsed);
+
   const plugins = extractPlugins(parsed);
   const configPlugins: JsonObject = Object.create(null);
   const extraPlugins: JsonObject = Object.create(null);
@@ -194,6 +177,95 @@ export function convertSettingsJsonToNix(input: string): ConverterResult {
   };
 }
 
+function isSunbirdSettings(input: JsonObject): boolean {
+  if (Array.isArray(input.enabled) || Array.isArray(input.disabled)) return true;
+  if (isObject(input.plugins)) return false;
+
+  // Sunbird defaults missing lists to empty, while backups wrap settings.plugins
+  const { settings } = input;
+  if (isObject(settings) && 'plugins' in settings) return false;
+  return (
+    ('enabled' in input && !isObject(input.enabled)) ||
+    ('disabled' in input && !isObject(input.disabled)) ||
+    (isObject(settings) && Object.values(settings).some(isObject))
+  );
+}
+
+function sunbirdIds(value: unknown, key: 'enabled' | 'disabled'): Set<string> {
+  if (value === undefined) return new Set();
+  if (!Array.isArray(value) || !value.every((id) => typeof id === 'string')) {
+    throw new Error(`Expected Sunbird "${key}" to be a list of plugin IDs.`);
+  }
+  return new Set(value);
+}
+
+function isSunbirdSetting(value: unknown): boolean {
+  return (
+    typeof value === 'boolean' ||
+    typeof value === 'string' ||
+    (typeof value === 'number' && Number.isFinite(value)) ||
+    (Array.isArray(value) && value.every((item) => typeof item === 'string'))
+  );
+}
+
+function convertSunbirdSettings(input: JsonObject): ConverterResult {
+  const enabled = sunbirdIds(input.enabled, 'enabled');
+  const disabled = sunbirdIds(input.disabled, 'disabled');
+  const settings = input.settings === undefined ? {} : input.settings;
+  if (!isObject(settings)) throw new Error('Expected Sunbird "settings" to be a plugin map.');
+
+  const plugins: JsonObject = Object.create(null);
+  const ids = new Set([...enabled, ...disabled, ...Object.keys(settings)]);
+  let knownSettingCount = 0;
+  for (const id of [...ids].sort()) {
+    if (!/^[A-Za-z0-9_-]+$/.test(id)) {
+      throw new Error(
+        `Invalid Sunbird plugin ID ${JSON.stringify(id)}. Use letters, digits, hyphens or underscores.`
+      );
+    }
+    if (enabled.has(id) && disabled.has(id)) {
+      throw new Error(`Sunbird plugin "${id}" is both enabled and disabled. Keep it in one list.`);
+    }
+
+    const plugin: JsonObject = Object.create(null);
+    if (enabled.has(id) || disabled.has(id)) plugin.enable = enabled.has(id);
+
+    const prefs = Object.hasOwn(settings, id) ? settings[id] : {};
+    if (!isObject(prefs))
+      throw new Error(`Expected an object of settings for Sunbird plugin "${id}".`);
+    for (const [key, value] of Object.entries(prefs)) {
+      if (key === 'enable') {
+        throw new Error(
+          `Cannot convert "${id}.enable". Nixcord reserves "enable" for the plugin switch.`
+        );
+      }
+      if (!isSunbirdSetting(value)) {
+        throw new Error(
+          `Expected a boolean, number, string or list of strings for "${id}.${key}".`
+        );
+      }
+      plugin[key] =
+        typeof value === 'number' && !Number.isSafeInteger(value) ? new NixFloat(value) : value;
+      knownSettingCount += 1;
+    }
+    if (Object.keys(plugin).length) plugins[id] = plugin;
+  }
+
+  const pluginCount = Object.keys(plugins).length;
+  if (!pluginCount) throw new Error('No Sunbird plugin choices were found in this JSON.');
+  return {
+    output: printNixcordAttrs({ config: { plugins } }, ['discord', 'phoenix', 'sunbird']),
+    requiredSunbirdBundles: [...enabled].filter((id) => !Object.hasOwn(sunbirdCatalog.plugins, id)),
+    stats: {
+      configPluginCount: pluginCount,
+      extraPluginCount: 0,
+      knownSettingCount,
+      pluginCount: ids.size,
+      preservedSettingCount: 0,
+    },
+  };
+}
+
 function parseSettingsJson(input: string): unknown {
   try {
     return JSON.parse(input);
@@ -215,7 +287,9 @@ function extractPlugins(parsed: unknown): JsonObject {
   );
   if (looksLikePluginMap) return parsed;
 
-  throw new Error('Expected Vencord/Equicord settings with a plugins object.');
+  throw new Error(
+    'Expected Vencord/Equicord settings with a plugins object. For Sunbird, paste plugins.json.'
+  );
 }
 
 function normalizePlugins(plugins: JsonObject): NormalizedPlugin[] {
@@ -389,8 +463,8 @@ function isObject(value: unknown): value is JsonObject {
   return value != null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function printNixcordAttrs(value: JsonObject): string {
-  const assignments = flattenNixcordAssignments(value);
+function printNixcordAttrs(value: JsonObject, scope: string[] = []): string {
+  const assignments = flattenNixcordAssignments(value, ['programs', 'nixcord', ...scope]);
   const lines = assignments.map(([path, assignmentValue]) => {
     return `  ${path.map(quoteAttrName).join('.')} = ${printNixValue(assignmentValue, 1)};`;
   });
@@ -398,9 +472,8 @@ function printNixcordAttrs(value: JsonObject): string {
   return `{\n${lines.join('\n')}\n}\n`;
 }
 
-function flattenNixcordAssignments(value: JsonObject): [string[], unknown][] {
+function flattenNixcordAssignments(value: JsonObject, prefix: string[]): [string[], unknown][] {
   const assignments: [string[], unknown][] = [];
-  const prefix = ['programs', 'nixcord'];
 
   for (const [key, entryValue] of Object.entries(value)) {
     if ((key === 'config' || key === 'extraConfig') && isObject(entryValue)) {
@@ -456,6 +529,7 @@ function printNixList(value: unknown[], level: number): string {
 }
 
 function quoteAttrName(name: string): string {
+  if (/^(assert|else|if|in|inherit|let|or|rec|then|with)$/.test(name)) return quoteNixString(name);
   return /^[A-Za-z_][A-Za-z0-9_'-]*$/.test(name) ? name : quoteNixString(name);
 }
 

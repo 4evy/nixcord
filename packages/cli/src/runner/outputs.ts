@@ -10,7 +10,7 @@ import fse from 'fs-extra';
 import { dirname, join, normalize, resolve } from 'pathe';
 import { CLI_CONFIG } from '../config.js';
 import type { GeneratePluginOptionsSummary } from './params.js';
-import { compilePluginOptions, compilePluginPaths } from './schema.js';
+import { compileConverterMetadata, compilePluginOptions, compilePluginPaths } from './schema.js';
 
 export type CategorySchemas = Record<PluginCategory, Record<string, PluginJson>>;
 
@@ -43,12 +43,17 @@ export const writeOutputs = async ({
   const pluginsDir = getPluginsDir(outputPath);
   await fse.ensureDir(pluginsDir);
 
+  const categories = Object.values(
+    Records.map(PLUGIN_CATEGORIES, (_, category) => schemas[category])
+  );
   await fse.outputFile(resolve(pluginsDir, 'schema/schema.nix'), compilePluginPaths(schemas));
   await fse.outputFile(
     resolve(pluginsDir, 'options/options.nix'),
-    compilePluginOptions(
-      Object.values(Records.map(PLUGIN_CATEGORIES, (_, category) => schemas[category]))
-    )
+    compilePluginOptions(categories)
+  );
+  await fse.outputFile(
+    resolve(pluginsDir, 'schema/converter.json'),
+    compileConverterMetadata(categories)
   );
   if (metadataPath) await fse.outputJson(metadataPath, schemas, { spaces: 2 });
 

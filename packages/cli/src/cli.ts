@@ -46,7 +46,7 @@ const buildCli = () =>
       ),
       metadata: optional(
         option('--metadata', filePath, {
-          description: message`Write build metadata for the settings converter`,
+          description: message`Write full plugin metadata grouped by category`,
         })
       ),
       vencordPlugins: withDefault(

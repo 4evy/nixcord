@@ -32,6 +32,8 @@ buildBunPackage (finalAttrs: {
     root = ./..;
     fileset = lib.fileset.unions [
       ../modules/plugins/parse-rules.json
+      ../modules/plugins/schema/converter.json
+      ../pkgs/sunbird/plugin-catalog.json
       # The generator project already includes workspace manifests and TS config
       (import ../pkgs/generate-options/filesets.nix { inherit lib; }).project
       siteSources

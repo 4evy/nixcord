@@ -13,7 +13,6 @@
     "src/**/*.ts",
     "src/**/*.svelte",
     "scripts/**/*.ts",
-    "plugin-metadata/**/*.ts",
     "vite.config.ts"
   ]
 }

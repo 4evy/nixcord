@@ -1,28 +1,29 @@
 <script lang="ts">
 import ArrowRight from '@lucide/svelte/icons/arrow-right';
 import Copy from '@lucide/svelte/icons/copy';
-import { focusClass, paragraphClass, topSectionClass } from '../classes';
-import { convertSettingsJsonToNix } from '../converter';
+import { focusClass, linkClass, paragraphClass, topSectionClass } from '../classes';
+import { type ConverterResult, convertSettingsJsonToNix } from '../converter';
 import TitlePage from './TitlePage.svelte';
 
-const placeholder = `{
-  "plugins": {
-    "AlwaysExpandRoles": { "enabled": true, "hideArrow": false },
-    "BetterFolders": { "enabled": false },
-    "BetterGifPicker": { "enabled": true }
-  },
-  "useQuickCss": true,
-  "themeLinks": []
-}`;
+let selectedMod = $state('Vencord');
+const pathsClass =
+  'divide-y divide-line border-y border-line [&>div]:grid [&>div]:gap-1 [&>div]:py-2 @min-[34rem]:[&>div]:grid-cols-[8rem_1fr] [&_dt]:font-medium [&_dd]:text-muted';
+
+const placeholder = $derived(
+  selectedMod === 'Sunbird'
+    ? '{ "enabled": ["call-timer"] }'
+    : '{ "HideMedia": { "enabled": true } }'
+);
 
 let input = $state('');
-let output = $state('');
+let result = $state.raw<ConverterResult>();
+const output = $derived(result?.output ?? '');
 let error = $state('');
 let copyState = $state<'idle' | 'copied' | 'failed'>('idle');
 
 $effect(() => {
   input;
-  output = '';
+  result = undefined;
   error = '';
   copyState = 'idle';
 });
@@ -32,10 +33,9 @@ function convert() {
   copyState = 'idle';
 
   try {
-    const result = convertSettingsJsonToNix(input);
-    output = result.output;
+    result = convertSettingsJsonToNix(input);
   } catch (conversionError) {
-    output = '';
+    result = undefined;
     error = conversionError instanceof Error ? conversionError.message : 'Could not convert JSON.';
   }
 }
@@ -54,96 +54,78 @@ async function copyOutput() {
 
 <section class={topSectionClass} aria-labelledby="sec-converter">
   <TitlePage id="sec-converter" title="Convert settings" level={2} />
-  <p class={paragraphClass}>
-    Convert a Vencord or Equicord backup, settings JSON, or plugins object locally in your browser.
-    Review and merge the result into <code>programs.nixcord</code>; configure clients and custom
-    plugins separately.
+  <p class="max-w-[66ch] text-pretty text-muted">
+    Paste a Vencord or Equicord backup, settings file, or plugins object.
+    For Sunbird, use <code>plugins.json</code>.
   </p>
-  <details class="mt-2 text-sm">
-    <summary class="cursor-pointer">Find your settings JSON</summary>
-    <p class={paragraphClass}>
-      In Discord settings, open the Vencord or Equicord page and select
-      <strong>Open Settings Folder</strong>. Open <code>settings.json</code>
-      and paste its contents below.
-    </p>
-    <p class={paragraphClass}>Default locations for mods installed in native Discord:</p>
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard scrolling) -->
-    <div
-      class={`overflow-x-auto ${focusClass}`}
-      tabindex="0"
-      role="region"
-      aria-label="Settings file locations"
-    >
-      <table class="w-full text-left text-sm">
-        <thead>
-          <tr>
-            <th class="p-2" scope="col">Mod</th>
-            <th class="p-2" scope="col">Linux</th>
-            <th class="p-2" scope="col">macOS</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th class="p-2" scope="row">Vencord</th>
-            <td class="p-2"><code>~/.config/Vencord/settings/settings.json</code></td>
-            <td class="p-2">
-              <code>~/Library/Application Support/Vencord/settings/settings.json</code>
-            </td>
-          </tr>
-          <tr>
-            <th class="p-2" scope="row">Equicord</th>
-            <td class="p-2"><code>~/.config/Equicord/settings/settings.json</code></td>
-            <td class="p-2">
-              <code>~/Library/Application Support/Equicord/settings/settings.json</code>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+  <details class="mt-1 text-sm/6">
+    <summary class="cursor-pointer py-2 font-medium text-accent">Find your settings file</summary>
+    <div class="my-2 rounded-xl border border-line p-4 @min-[40rem]:p-6">
+      <fieldset>
+        <legend class="sr-only">Mod</legend>
+        <div class="flex flex-wrap gap-2">
+          {#each ['Vencord', 'Equicord', 'Sunbird'] as mod}
+            <label
+              class="cursor-pointer rounded-lg border border-line px-3 py-2 font-medium hover:border-accent has-checked:bg-selected has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-accent"
+            >
+              <input class="sr-only" type="radio" name="settings-mod" value={mod} bind:group={selectedMod}>
+              {mod}
+            </label>
+          {/each}
+        </div>
+      </fieldset>
+      {#if selectedMod === 'Sunbird'}
+        <p class={paragraphClass}>
+          Open <code>plugins.json</code> in the Sunbird data directory.
+        </p>
+        <dl class={pathsClass}>
+          <div>
+            <dt>Linux</dt>
+            <dd><code>~/.local/share/discord-phoenix/sunbird/plugins.json</code></dd>
+          </div>
+          <div>
+            <dt>macOS</dt>
+            <dd><code>~/Library/Application Support/libdiscord/sunbird/plugins.json</code></dd>
+          </div>
+        </dl>
+        <p class={paragraphClass}>
+          If set, use <code>$PHOENIX_HOME/plugins.json</code> first, then
+          <code>$LIBDISCORD_DATA_DIR/sunbird/plugins.json</code>. On Linux,
+          <code>$XDG_DATA_HOME</code> replaces <code>~/.local/share</code>.
+        </p>
+      {:else}
+        <p class={paragraphClass}>
+          In Discord, open <strong>{selectedMod} → Open Settings Folder</strong>
+          and find <code>settings.json</code>. Desktop Discord uses these
+          paths by default.
+        </p>
+        <dl class={pathsClass}>
+          <div>
+            <dt>Linux</dt>
+            <dd><code>~/.config/{selectedMod}/settings/settings.json</code></dd>
+          </div>
+          <div>
+            <dt>macOS</dt>
+            <dd><code>~/Library/Application Support/{selectedMod}/settings/settings.json</code></dd>
+          </div>
+          <div>
+            <dt>Flatpak Stable</dt>
+            <dd><code>~/.var/app/com.discordapp.Discord/config/{selectedMod}/settings/settings.json</code></dd>
+          </div>
+        </dl>
+        <p class={paragraphClass}>
+          On Linux, <code>$XDG_CONFIG_HOME</code> replaces <code>~/.config</code>
+          when set. Flatpak uses its own value. Other clients and
+          <code>{selectedMod.toUpperCase()}_USER_DATA_DIR</code> or
+          <code>DISCORD_USER_DATA_DIR</code> overrides can change the path.
+        </p>
+        <p class={paragraphClass}>
+          To export a backup, open <strong>Backup &amp; Restore</strong> and
+          select <strong>{selectedMod === 'Vencord' ? 'Export Settings' : 'Export All Settings'}</strong>.
+          On the web, check your downloads.
+        </p>
+      {/if}
     </div>
-    <p class={paragraphClass}>
-      On Linux, replace <code>~/.config</code> with <code>$XDG_CONFIG_HOME</code>
-      if set.
-    </p>
-    <p class={paragraphClass}>
-      For Discord Stable installed through Flatpak, the default paths are:
-    </p>
-    <ul class="my-2 list-disc space-y-1 pl-5 wrap-anywhere">
-      <li>
-        Vencord:
-        <code>~/.var/app/com.discordapp.Discord/config/Vencord/settings/settings.json</code>
-      </li>
-      <li>
-        Equicord:
-        <code>~/.var/app/com.discordapp.Discord/config/Equicord/settings/settings.json</code>
-      </li>
-    </ul>
-    <p class={paragraphClass}>
-      Flatpak sets its own <code>XDG_CONFIG_HOME</code> inside the sandbox; your terminal's value
-      may differ. These paths follow Flatpak's config directory and each mod's default path logic.
-    </p>
-    <p class={paragraphClass}>
-      Other clients such as Vesktop use their own data directories.
-      <code>VENCORD_USER_DATA_DIR</code>, <code>EQUICORD_USER_DATA_DIR</code>, or
-      <code>DISCORD_USER_DATA_DIR</code>
-      overrides can also change the paths. Try
-      <strong>Open Settings Folder</strong>
-      to locate the active file. If the folder does not open, use a backup export instead.
-    </p>
-    <p class={paragraphClass}>
-      Alternatively, open <strong>Backup &amp; Restore</strong> and choose
-      <strong>Export Settings</strong>
-      (Vencord) or
-      <strong>Export All Settings</strong>
-      (Equicord). Use the JSON file saved through the dialog, or your browser's downloads for the
-      web version.
-    </p>
-  </details>
-  <details class="mt-2 text-sm">
-    <summary class="cursor-pointer">Where plugin settings go</summary>
-    <p class={paragraphClass}>
-      Known options go in <code>config.plugins</code>; unrecognized settings go in
-      <code>extraConfig.plugins</code>.
-    </p>
   </details>
 
   <form
@@ -152,13 +134,13 @@ async function copyOutput() {
       convert();
     }}
   >
-    <div class="mt-3 grid min-w-0 gap-3 @min-[48rem]:grid-cols-2">
+    <div class="mt-3 grid min-w-0 gap-4 @min-[42rem]:grid-cols-2">
       <label class="block">
         <span class="mb-2 block text-[0.95rem] font-semibold text-ink"
-          >Vencord or Equicord JSON</span
+          >Settings JSON</span
         >
         <textarea
-          class="h-48 min-h-24 w-full resize-y rounded-md border border-line bg-panel p-3 font-mono text-sm/5 text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          class="h-32 min-h-24 @min-[42rem]:h-52 w-full resize-y rounded-xl border border-line bg-panel p-4 font-mono text-[13px]/6 text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? 'converter-error' : undefined}
           required
@@ -171,7 +153,7 @@ async function copyOutput() {
       <label class="block">
         <span class="mb-2 block text-[0.95rem] font-semibold text-ink">Nix configuration</span>
         <textarea
-          class="h-48 min-h-24 w-full resize-y rounded-md border border-line bg-panel p-3 font-mono text-sm/5 text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          class="h-32 min-h-24 @min-[42rem]:h-52 w-full resize-y rounded-xl border border-line bg-panel p-4 font-mono text-[13px]/6 text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           value={output}
           readonly
           spellcheck="false"
@@ -179,9 +161,13 @@ async function copyOutput() {
       </label>
     </div>
 
+    <p class="mt-2 text-sm/6 text-muted">
+      Conversion runs in your browser. Remove secrets before saving the
+      Nix configuration.
+    </p>
     <div class="mt-4 flex flex-wrap items-center gap-3">
       <button
-        class={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${focusClass}`}
+        class={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${focusClass}`}
         type="submit"
         disabled={!input.trim()}
       >
@@ -189,13 +175,13 @@ async function copyOutput() {
         Convert
       </button>
       <button
-        class={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-line bg-page px-4 py-2 text-sm font-semibold hover:bg-panel disabled:cursor-not-allowed disabled:opacity-50 ${focusClass}`}
+        class={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line bg-page px-4 py-2 text-sm font-semibold hover:bg-panel disabled:cursor-not-allowed disabled:opacity-50 ${focusClass}`}
         type="button"
         disabled={!output}
         onclick={copyOutput}
       >
         <Copy size={16} aria-hidden="true" />
-        Copy
+        Copy Nix
       </button>
 
       {#if copyState === 'copied'}
@@ -207,6 +193,15 @@ async function copyOutput() {
       {/if}
     </div>
 
+    {#if result?.requiredSunbirdBundles?.length}
+      <p class="my-3 text-sm" role="status">
+        The Sunbird catalog doesn't include
+        <code>{result.requiredSunbirdBundles.join(', ')}</code>.
+        Add the required bundles to
+        <a class={linkClass} href="#opt-programs.nixcord.discord.phoenix.sunbird.userPlugins">sunbird.userPlugins</a>
+        before rebuilding.
+      </p>
+    {/if}
     {#if error}
       <p
         id="converter-error"
@@ -217,4 +212,18 @@ async function copyOutput() {
       </p>
     {/if}
   </form>
+  <details class="mt-3 text-sm/6">
+    <summary class="cursor-pointer py-2 font-medium text-accent">Where plugin settings go</summary>
+    <p class={paragraphClass}>
+      Vencord and Equicord options go in <code>config.plugins</code>.
+      Unrecognized settings go in <code>extraConfig.plugins</code>.
+    </p>
+    <p class={paragraphClass}>
+      <a class={linkClass} href="#sec-phoenix">Sunbird</a> preferences go in
+      <code>discord.phoenix.sunbird.config.plugins</code>. Only entries in
+      <code>enabled</code> or <code>disabled</code> set <code>enable</code>.
+      Explicitly enable any omitted default plugins in Nix to bundle them.
+      Configure clients and custom bundles separately.
+    </p>
+  </details>
 </section>

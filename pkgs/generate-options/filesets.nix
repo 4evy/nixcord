@@ -41,7 +41,6 @@ in
     ../../modules/lib/tsconfig.json
     ../../modules/lib/legcord-build.ts
     ../../vitest.config.ts
-    ../../docs/site/plugin-metadata
     ../../vite.config.shared.ts
     ../../modules/plugins/overrides.json
     ../../modules/plugins/deprecated.json
