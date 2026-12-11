@@ -27,6 +27,8 @@ pkgs: with pkgs; {
     curl.out
     fontconfig
     gdk-pixbuf
+    # Phoenix opens libgstapp-1.0.so.0 by name during video playback
+    gst_all_1.gst-plugins-base
     gst_all_1.gstreamer
     gtk3
     krb5.lib
@@ -40,7 +42,6 @@ pkgs: with pkgs; {
     wayland
   ];
   gstPlugins = with gst_all_1; [
-    gst-plugins-base
     gst-plugins-good
     gst-plugins-bad
     gst-libav
