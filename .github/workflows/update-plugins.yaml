@@ -72,6 +72,8 @@ jobs:
   update-plugins:
     name: Generate plugin update
     needs: update-discord
+    # Validate plugins against the published branch even if Discord did not update
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-26.04
     timeout-minutes: 360
     cache-mode: write

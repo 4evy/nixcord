@@ -77,6 +77,7 @@ const rowsClass =
               <a class={linkClass} href="#opt-programs.nixcord.discord.phoenix.patch.enable">
                 <code>discord.phoenix.patch.enable</code></a>
               or run the patched package.
+              The patched package may lag behind the unpatched release.
             </p>
             <CodeBlock code="nix run github:4evy/nixcord#discord-phoenix-patched" language="shell" compact wrap />
             <p class={paragraphClass}>

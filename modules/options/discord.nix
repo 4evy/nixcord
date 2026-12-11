@@ -92,7 +92,9 @@ in
       };
       patch.enable = lib.options.mkEnableOption ''
         the standalone Discord Phoenix account access and build expiry patches.
-        This option has no effect when Sunbird is enabled
+        The patched client uses a separate compatibility pin and may lag
+        behind the unpatched client. This option has no effect when Sunbird
+        is enabled
       '';
       package = lib.options.mkPackageOption pkgs "discord-phoenix" { } // {
         default =

@@ -77,6 +77,9 @@ in
     // discordIntegrationChecks
     // packageTests "discord-phoenix-patched"
     // packageTests "sunbird"
+    // pkgs.lib.optionalAttrs (packages ? discord-phoenix) {
+      discord-phoenix-desktop = packages.discord-phoenix.tests.desktop;
+    }
     // pkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.isLinux && packages ? discord-phoenix-patched) {
       discord-phoenix-fhs-launch =
         (packages.discord-phoenix-patched.override { useFHSEnv = true; }).tests.launch;

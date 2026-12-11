@@ -52,20 +52,15 @@ jobs:
           tools_changed = subprocess.run([
               "git", "diff", "--quiet", "HEAD", "--", "pkgs/discord/patching/default.nix"
           ]).returncode != 0
-          phoenix_changed = subprocess.run([
-              "git", "diff", "--quiet", "HEAD", "--", "pkgs/discord/phoenix",
-              ":(exclude)pkgs/discord/phoenix/sources.json",
-          ]).returncode != 0
-          changed = previous != current or tools_changed or phoenix_changed or old_phoenix != phoenix
+          changed = previous != current or tools_changed or old_phoenix != phoenix
           packages = []
           for branch in ("stable", "ptb", "canary", "development"):
               key = f"linux-{branch}"
               if previous.get(key) != current.get(key) or tools_changed:
                   packages.append(".#discord" if branch == "stable" else f".#discord-{branch}")
               key = f"x86_64-linux-{branch}"
-              if old_phoenix.get(key) != phoenix[key] or phoenix_changed:
-                  package = f".#discord-phoenix-{branch}"
-                  packages.extend([package, f"{package}-patched"])
+              if old_phoenix.get(key) != phoenix[key]:
+                  packages.append(f".#discord-phoenix-{branch}")
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               print(f"changed={str(changed).lower()}", file=output)
               print(f"packages={' '.join(packages)}", file=output)

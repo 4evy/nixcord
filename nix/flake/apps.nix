@@ -16,7 +16,7 @@ let
     "discord-ptb"
     "discord-canary"
     "discord-development"
-    "discord-phoenix-patched"
+    "discord-phoenix"
     "sunbird"
     "equicord"
     "vencord"
@@ -32,7 +32,7 @@ let
     ] (_: "pkgs/discord/sources/sources.json")
     // {
       discord-patch-tools = "pkgs/discord/patching/default.nix";
-      discord-phoenix-patched = "pkgs/discord/phoenix/sources.json";
+      discord-phoenix = "pkgs/discord/phoenix/sources.json";
       generate = "pkgs/generate-options/node-modules.nix";
     };
   update = pkgs.writeShellApplication {

@@ -20,7 +20,8 @@ let
     isLinux
     system
     ;
-  sources = lib.importJSON ./sources.json;
+  patchStandalone = withPatches && sunbird == null;
+  sources = lib.importJSON (if patchStandalone then ./patched-sources.json else ./sources.json);
   selectedChannel =
     if channel != null then
       channel
@@ -47,7 +48,6 @@ let
       buildFHSEnv
     else
       stdenv.mkDerivation;
-  patchStandalone = withPatches && sunbird == null;
   expiryPatcher = (callPackage ../../sunbird { }).expiryPatcher;
   platform = callPackage (if isDarwin then ./darwin.nix else ./linux.nix) (
     {
@@ -107,37 +107,41 @@ mkPackage (
       platforms = if useFHSEnv then lib.lists.intersectLists lib.platforms.linux platforms else platforms;
       maintainers = [ lib.maintainers._4evy ];
     };
-    passthru = (platformAttrs.passthru or { }) // {
-      source =
-        if sunbird != null && sunbird ? phoenixSource then
-          sunbird.phoenixSource
-        else
-          sources."${system}-${selectedChannel}"
-            or (throw "Discord Phoenix ${selectedChannel} is unavailable on ${system}");
-      updateScript = lib.getExe (callPackage ./update.nix { });
-      tests = {
-        desktop = callPackage ./test-desktop.nix { package = finalAttrs.finalPackage; };
-      }
-      // lib.optionalAttrs isLinux {
-        launch =
-          let
-            test = callPackage ./test-launch.nix { package = finalAttrs.finalPackage; };
-          in
-          if isAarch64 then
-            test.extend {
-              modules = [
-                {
-                  # Hosted ARM Linux runners use software emulation
-                  requiredFeatures.kvm = false;
-                  nodes.machine.virtualisation.cores = 2;
-                  # Keep guest boot time out of the window assertion's deadline
-                  testScript = lib.mkBefore "machine.connect()";
-                }
-              ];
-            }
+    passthru =
+      (platformAttrs.passthru or { })
+      // {
+        source =
+          if sunbird != null && sunbird ? phoenixSource then
+            sunbird.phoenixSource
           else
-            test;
+            sources."${system}-${selectedChannel}"
+              or (throw "Discord Phoenix ${selectedChannel} is unavailable on ${system}");
+        tests = {
+          desktop = callPackage ./test-desktop.nix { package = finalAttrs.finalPackage; };
+        }
+        // lib.optionalAttrs isLinux {
+          launch =
+            let
+              test = callPackage ./test-launch.nix { package = finalAttrs.finalPackage; };
+            in
+            if isAarch64 then
+              test.extend {
+                modules = [
+                  {
+                    # Hosted ARM Linux runners use software emulation
+                    requiredFeatures.kvm = false;
+                    nodes.machine.virtualisation.cores = 2;
+                    # Keep guest boot time out of the window assertion's deadline
+                    testScript = lib.mkBefore "machine.connect()";
+                  }
+                ];
+              }
+            else
+              test;
+        };
+      }
+      // lib.optionalAttrs (!patchStandalone) {
+        updateScript = lib.getExe (callPackage ./update.nix { });
       };
-    };
   }
 )
