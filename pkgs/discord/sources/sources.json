@@ -1,83 +1,83 @@
 {
   "linux-canary": {
     "distro": {
-      "hash": "sha256:25bb1c00174cd794e30ba37ef197757fdd12e2f3a83ee084b503926556812cea",
-      "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2572/full.distro"
+      "hash": "sha256:d5221588e175cd6c92282606108028936cb60c6a445b678abf53bcbc183e57e5",
+      "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2573/full.distro"
     },
     "kind": "distro",
     "modules": {
       "discord_cloudsync": {
         "hash": "sha256:8db5aa661f41b0fd1337d0d5b5956498b4b205752fb774ef2a810fbedf9e5220",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2572/discord_cloudsync/1/full.distro",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2573/discord_cloudsync/1/full.distro",
         "version": 1
       },
       "discord_desktop_core": {
         "hash": "sha256:fee1b71dfc82ee11b3eeb75c239e10c7484541f096afad5ba7bcdabc14c3015e",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2572/discord_desktop_core/1/full.distro",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2573/discord_desktop_core/1/full.distro",
         "version": 1
       },
       "discord_dispatch": {
         "hash": "sha256:004757aba6977668c8231179647a08858c6a235f679a82a93b1ab2008130e611",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2572/discord_dispatch/1/full.distro",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2573/discord_dispatch/1/full.distro",
         "version": 1
       },
       "discord_erlpack": {
         "hash": "sha256:4f350ba0cf3e3d265218a661d9a332246f902e56c76116f4551138076cedeb6a",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2572/discord_erlpack/1/full.distro",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2573/discord_erlpack/1/full.distro",
         "version": 1
       },
       "discord_game_utils": {
         "hash": "sha256:c7a531745b4e27c3475c091015eb60ce31e0d4cea0444557be15fed3dc3fac47",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2572/discord_game_utils/1/full.distro",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2573/discord_game_utils/1/full.distro",
         "version": 1
       },
       "discord_krisp": {
         "hash": "sha256:303b84db60b5cdcc14f09b8be29acce7c250db87d177701dad439a858ca1b240",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2572/discord_krisp/1/full.distro",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2573/discord_krisp/1/full.distro",
         "version": 1
       },
       "discord_modules": {
-        "hash": "sha256:192939a7ecf6a51de0e37bc6857c8c2f167eff4e5da85e575545cd2595e6c443",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2572/discord_modules/1/full.distro",
+        "hash": "sha256:fdce8d49e409c904cc58a296aed9d4fa7443234073900355311ed6fd7e1e9e10",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2573/discord_modules/1/full.distro",
         "version": 1
       },
       "discord_ndi": {
         "hash": "sha256:cc9e23f5c7b1f39e2b7ff50443adf705d1a6543e2291e52b649b389dd9f35058",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2572/discord_ndi/1/full.distro",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2573/discord_ndi/1/full.distro",
         "version": 1
       },
       "discord_rpc": {
-        "hash": "sha256:eac78ceaab563755cb2f75742ef9ebc746342b64d052fdabe3c581b903a2cb54",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2572/discord_rpc/1/full.distro",
+        "hash": "sha256:80bf078a9c86c08bedfdd968c34b11a78f1f944c01b7ef6bb645ceeb7d2ec742",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2573/discord_rpc/1/full.distro",
         "version": 1
       },
       "discord_spellcheck": {
-        "hash": "sha256:cc807be71efe1efd332e1c68860c53e89e33691f5747513de82fc76d3da42308",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2572/discord_spellcheck/1/full.distro",
+        "hash": "sha256:5ce91321ec7bbd323617dfcd78909067e950539511ebfd55834daf95f6d6ae58",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2573/discord_spellcheck/1/full.distro",
         "version": 1
       },
       "discord_sysimg": {
         "hash": "sha256:caeea3a0463dec3acdf71b5e9bbf3cfcef218789212bbc890ab8d2590776863a",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2572/discord_sysimg/1/full.distro",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2573/discord_sysimg/1/full.distro",
         "version": 1
       },
       "discord_utils": {
-        "hash": "sha256:4c587c1a959a8436ecce1b774f8552901dcaf6c13a573936ff19be407fbb5b15",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2572/discord_utils/5/full.distro",
-        "version": 5
+        "hash": "sha256:e8092b991a22f5e0b958718d23a84a1f953fb304045b4ffa17455fe806ed75bf",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2573/discord_utils/2/full.distro",
+        "version": 2
       },
       "discord_voice": {
-        "hash": "sha256:6a2a8e751fdcddb5e288f6d8c7b31a1065c633aa04179c21b2651ce0e3a82655",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2572/discord_voice/2/full.distro",
+        "hash": "sha256:fd8b18fc57a0a3ad6f01b004f5d687bc06c93cd57af86cd406a5ac1b2f509a7d",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2573/discord_voice/2/full.distro",
         "version": 2
       },
       "discord_zstd": {
         "hash": "sha256:d6ff51409ba4117da915991977791c14e172438ae038333872f3bd21a4eb630c",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2572/discord_zstd/1/full.distro",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/linux/x64/1.0.2573/discord_zstd/1/full.distro",
         "version": 1
       }
     },
-    "version": "1.0.2572"
+    "version": "1.0.2573"
   },
   "linux-development": {
     "distro": {
@@ -321,98 +321,98 @@
   },
   "osx-canary": {
     "distro": {
-      "hash": "sha256:1969a656120fb0148740c63fa18ed5f36e768fc27cc913dcea931708c0b70ef9",
-      "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1653/full.distro"
+      "hash": "sha256:957dff6b117f0b127a7084e5592fa919aadebc5c68ab5e59979d23c513cdc859",
+      "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1654/full.distro"
     },
     "kind": "distro",
     "modules": {
       "discord_cloudsync": {
-        "hash": "sha256:be896388b7e1f1ce8aaad86f1d81090f8b8ac95e5f1ea5de93c0f984c9dcde72",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1653/discord_cloudsync/1/full.distro",
+        "hash": "sha256:15efb0a55b4aeb1c1e11e920038d86f7beb1f9113ff795c8552f188df08211d6",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1654/discord_cloudsync/1/full.distro",
         "version": 1
       },
       "discord_desktop_core": {
         "hash": "sha256:fee1b71dfc82ee11b3eeb75c239e10c7484541f096afad5ba7bcdabc14c3015e",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1653/discord_desktop_core/1/full.distro",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1654/discord_desktop_core/1/full.distro",
         "version": 1
       },
       "discord_dispatch": {
-        "hash": "sha256:aeab7805d9bcb3b2c38360f18931d8f62bdb06c72cdb58abcaab3198c546a15c",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1653/discord_dispatch/1/full.distro",
+        "hash": "sha256:f3efd0cbe495eb6f2b23a0ca0d2230e6c8c108e6e10bd0264c096246962c0de9",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1654/discord_dispatch/1/full.distro",
         "version": 1
       },
       "discord_erlpack": {
-        "hash": "sha256:6d41551895ee5e66eca379e4146d98c1a289aec6d14ad8d4a7dd1f4e7e0f26ce",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1653/discord_erlpack/1/full.distro",
+        "hash": "sha256:d49c6f0d2122cd6b872e82174e2d8d59faad48d68b2f3ebd30f63ffc093b691d",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1654/discord_erlpack/1/full.distro",
         "version": 1
       },
       "discord_game_utils": {
-        "hash": "sha256:e91dde8fede4262d559cdd4ae40b7ae6ae04a73ff040251fc4d960195c808429",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1653/discord_game_utils/1/full.distro",
+        "hash": "sha256:fdbe9049a5ac26358be4e3a6ed3be0a2c92611ff270f66b6bb853cec7be8c000",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1654/discord_game_utils/1/full.distro",
         "version": 1
       },
       "discord_intents": {
-        "hash": "sha256:264c71873ad6271290115cbc1299a48c5d0bae947eaf6ffb12931f793b31c61a",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1653/discord_intents/1/full.distro",
+        "hash": "sha256:5154557440ee3720005c8025bd9ec484c52b4e4ee2c8156a44bc72dfbe7cf2d4",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1654/discord_intents/1/full.distro",
         "version": 1
       },
       "discord_krisp": {
-        "hash": "sha256:6aa9e180afb8f3c15d9a08dddf16a75eb5d31b858fe2a493fd96a9af948c1be0",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1653/discord_krisp/1/full.distro",
+        "hash": "sha256:e0c87bf5dc3167db78d0653a0b5d240f3643751a117ac11f3c82a216a72cde19",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1654/discord_krisp/1/full.distro",
         "version": 1
       },
       "discord_modules": {
-        "hash": "sha256:46471ae23ef5932eb4170de04b54c9eb281748bf7a85faaf9223b9f348782217",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1653/discord_modules/1/full.distro",
+        "hash": "sha256:39ee0975d4cdbb2323abc0e83cdc1b88fc80341c544c5607a0d61be069309461",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1654/discord_modules/1/full.distro",
         "version": 1
       },
       "discord_ndi": {
-        "hash": "sha256:90c146cd40b4f7e2d96eb7f040683aa3a671c4802f9754ee5e42a919b0624464",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1653/discord_ndi/1/full.distro",
+        "hash": "sha256:6a57705ca7f5e955baea0951f2e8a2ee61b9661aaab6649c991d5e7d4b391e86",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1654/discord_ndi/1/full.distro",
         "version": 1
       },
       "discord_notifications": {
-        "hash": "sha256:7bc59ad906155fe55b1b1a4c2206d63a3edaf7aa869ef00000340fb7e381d693",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1653/discord_notifications/1/full.distro",
+        "hash": "sha256:843212b4dbe3b0c81f843bcbfe7aab0a2033596dcc3b6a319dcca85cc438685b",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1654/discord_notifications/1/full.distro",
         "version": 1
       },
       "discord_rpc": {
         "hash": "sha256:45168e104d4614f142a3386815fc9d18fcd5eec436828d722f413cdc411a768c",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1653/discord_rpc/1/full.distro",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1654/discord_rpc/1/full.distro",
         "version": 1
       },
       "discord_spellcheck": {
-        "hash": "sha256:f99988ee88794719afed26b5a94fcbf84e6b185794a9146073f7a046ab7c2105",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1653/discord_spellcheck/1/full.distro",
+        "hash": "sha256:47b509edeb38bad867097b2e1b26defd62b9c4cca4d96db7e52358a4498ec3ed",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1654/discord_spellcheck/1/full.distro",
         "version": 1
       },
       "discord_sysimg": {
-        "hash": "sha256:e86b62ddac0570a4781720a7d07bec2ae03220ba06b42f50b26ed346480afa84",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1653/discord_sysimg/1/full.distro",
+        "hash": "sha256:5186b0d9b0c7cd92d7276cfb74df064a852d5ceb33f0915f3fe928e7b3c57416",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1654/discord_sysimg/1/full.distro",
         "version": 1
       },
       "discord_utils": {
-        "hash": "sha256:77f7966a59a4b382b78fc5ca476c3be6b3a721f820a53d096b05d6d9abcb1a35",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1653/discord_utils/5/full.distro",
-        "version": 5
+        "hash": "sha256:0faf438409cff1231b16f810f481025318c102a63131122d461659e1f60614e0",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1654/discord_utils/3/full.distro",
+        "version": 3
       },
       "discord_voice": {
-        "hash": "sha256:13e834af12761f08945e08bc889d6e34e7ddd7f02ef7e88deba3c3c28d13733d",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1653/discord_voice/2/full.distro",
+        "hash": "sha256:d10a45fdc53824856d37a67a8b111df3930b4c4ec90f8d1214dec2278a5982be",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1654/discord_voice/2/full.distro",
         "version": 2
       },
       "discord_webauthn": {
-        "hash": "sha256:66971a4d53d1dada96662d260881997ccf3a24f00c5ba7b9fa9ce5a80d9796a2",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1653/discord_webauthn/1/full.distro",
+        "hash": "sha256:58c1b667772201aa8d992ee2ea3d6f2544d1dab4ea5b349659a8b42bcd46764e",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1654/discord_webauthn/1/full.distro",
         "version": 1
       },
       "discord_zstd": {
-        "hash": "sha256:046170fa3dd354177d5c1775be718e128ab4f71f10320939f62866ded4ecff26",
-        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1653/discord_zstd/1/full.distro",
+        "hash": "sha256:56ab60e1f4018b5d8c0f185bdb85002706595e7e9c4f52d6e1aacea7dbcbbbec",
+        "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1654/discord_zstd/1/full.distro",
         "version": 1
       }
     },
-    "version": "0.0.1653"
+    "version": "0.0.1654"
   },
   "osx-development": {
     "distro": {
