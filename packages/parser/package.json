@@ -21,7 +21,7 @@
     "@nixcord/domain": "workspace:*",
     "@nixcord/setting-analysis": "workspace:*",
     "@nixcord/slice-executor": "workspace:*",
-    "effect": "4.2.0",
+    "effect": "4.2.1",
     "@nixcord/typescript-analysis": "workspace:*",
     "valibot": "^1.6.0"
   },

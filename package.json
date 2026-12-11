@@ -40,13 +40,13 @@
     "@biomejs/biome": "2.6.10",
     "@types/bun": "1.4.5",
     "@types/fs-extra": "11.0.4",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "equicord": "https://github.com/Equicord/Equicord/archive/96c4bc842e6a35942754d246ed9f691896ceb21e.tar.gz",
-    "fallow": "3.53.0",
+    "fallow": "3.57.0",
     "svelte": "^5.60.2",
     "typescript": "7.1.0-beta",
     "vencord": "https://github.com/Vendicated/Vencord/archive/d2ca11f59747f1c4fb7c10a3fee62c2ef40186f2.tar.gz",
-    "vite": "8.4.1",
+    "vite": "8.4.2",
     "vitest": "5.1.2"
   },
   "engines": {
