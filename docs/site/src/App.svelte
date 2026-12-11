@@ -1,26 +1,19 @@
 <script lang="ts">
+import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
+import ArrowRight from '@lucide/svelte/icons/arrow-right';
 import { ModeWatcher } from 'mode-watcher';
-import { revision } from './content';
+import CommunitySection from './components/CommunitySection.svelte';
 import IntroductionSection from './components/IntroductionSection.svelte';
 import ManualNav from './components/ManualNav.svelte';
+import ModuleStack from './components/ModuleStack.svelte';
 import OptionsReference from './components/OptionsReference.svelte';
-import PrefaceSection from './components/PrefaceSection.svelte';
 import SettingsConverter from './components/SettingsConverter.svelte';
-
-import ArrowRight from '@lucide/svelte/icons/arrow-right';
+import SunbirdFeature from './components/SunbirdFeature.svelte';
 </script>
 
-<svelte:head>
-  <title>Nixcord manual</title>
-  <meta
-    name="description"
-    content="Install Discord clients and configure plugins and themes with Nixcord. Setup instructions, settings converter, and option reference."
-  >
-</svelte:head>
+<ModeWatcher defaultMode="system" themeColors={{ light: '#ffffff', dark: '#101116' }} />
 
-<ModeWatcher defaultMode="system" themeColors={{ light: '#ffffff', dark: '#12171d' }} />
-
-<div class="mx-auto max-w-[1440px] lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+<div class="lg:grid lg:grid-cols-[clamp(258px,17vw,310px)_minmax(0,1fr)]">
   <a
     class="fixed -top-24 left-4 z-60 rounded-md bg-page px-5 py-3 text-accent focus:top-3 focus-visible:outline-2 focus-visible:outline-accent"
     href="#content"
@@ -29,73 +22,57 @@ import ArrowRight from '@lucide/svelte/icons/arrow-right';
   <ManualNav />
   <main
     id="content"
-    class="@container min-w-0 px-5 pt-7 pb-16 text-[15px]/[1.7] sm:px-7 sm:pt-9 sm:pb-20 lg:max-w-[1056px] lg:px-[clamp(32px,5vw,72px)] lg:pt-12 lg:pb-25 [&_[id]]:scroll-mt-36 lg:[&_[id]]:scroll-mt-8 [&_:not(pre)>code]:wrap-anywhere [&_:is(a,button,summary)]:focus-visible:outline-2 [&_:is(a,button,summary)]:focus-visible:outline-offset-3 [&_:is(a,button,summary)]:focus-visible:outline-accent"
+    class="@container mx-auto w-full max-w-[1360px] min-w-0 px-4 pt-4 pb-20 text-[15px]/[1.7] sm:px-7 sm:pt-7 lg:px-[clamp(32px,4vw,80px)] lg:pt-9 2xl:pt-12 [&_[id]]:scroll-mt-20 lg:[&_[id]]:scroll-mt-8 [&_:not(pre)>code]:wrap-anywhere [&_:is(a,button,summary)]:focus-visible:outline-2 [&_:is(a,button,summary)]:focus-visible:outline-offset-3 [&_:is(a,button,summary)]:focus-visible:outline-accent"
     tabindex="-1"
   >
-    <header id="nixcord-manual" class="border-b border-line pb-7">
-      <p class="mb-3 text-[13px] font-semibold text-accent">Nixcord documentation</p>
-      <h1
-        class="mb-4 text-[clamp(28px,4cqi,38px)] leading-[1.15] font-semibold tracking-tight text-balance"
-      >
-        Discord, configured with Nix
+    <header
+      id="nixcord-manual"
+      class="relative pt-2 pb-7 @min-[42rem]:pt-0 @min-[42rem]:pb-9"
+    >
+      <ModuleStack />
+      <h1 class="text-[clamp(28px,4.75cqi,50px)] leading-[1.08] font-bold tracking-[-0.045em]">
+        Discord, <span class="text-accent @min-[42rem]:block @max-[27rem]:block">configured with Nix</span>
       </h1>
-      <p class="max-w-[60ch] text-base/[1.65] text-muted">
-        Keep your Discord clients, plugins, and themes in one reproducible configuration. Set up
-        Nixcord with Home Manager, NixOS, or nix-darwin.
+      <p class="mt-3 max-w-[46ch] text-[15px]/6 text-balance text-muted @min-[42rem]:max-w-[61%] @min-[45rem]:text-base/6 @min-[54rem]:max-w-[44ch]">
+        Manage clients, plugins, and themes with Home Manager, Hjem, NixOS, or
+        nix-darwin.
       </p>
-      <nav class="mt-6 flex flex-wrap gap-3" aria-label="Quick links">
+      <nav
+        class="mt-5 flex flex-wrap gap-2 text-[13px] font-semibold @min-[24rem]:gap-2.5 @min-[24rem]:text-sm @max-[24rem]:[&_svg]:hidden"
+        aria-label="Quick links"
+      >
         <a
-          class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90"
+          class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#515fe5] px-3 text-white shadow-sm hover:bg-[#4450c9] @min-[24rem]:px-4"
           href="#getting-started"
-          >Get started <ArrowRight size={16} aria-hidden="true" /></a
+          >Install Nixcord <ArrowRight size={16} aria-hidden="true" /></a
         >
         <a
-          class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line px-4 py-2 text-sm font-semibold text-accent hover:border-accent hover:bg-selected"
-          href="#sec-options"
-          >Browse options <ArrowRight size={16} aria-hidden="true" /></a
+          class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line px-3 hover:bg-panel @min-[24rem]:px-4"
+          href="#sec-converter"
+          ><ArrowLeftRight size={16} aria-hidden="true" /> Convert settings</a
         >
       </nav>
-      <footer
-        class="mt-5 flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-6"
-      >
-        <p class="text-[13px] text-muted">
-          Already have settings?
-          <a
-            class="inline-flex items-center gap-1 text-accent underline-offset-3 hover:underline"
-            href="#sec-converter"
-            >Convert your JSON to Nix <ArrowRight size={14} aria-hidden="true" /></a
-          >
-        </p>
-        <p class="text-xs text-muted">
-          Revision
-          <a
-            class="underline underline-offset-3 hover:text-accent"
-            href={`https://github.com/4evy/nixcord/commit/${revision}`}
-            title={revision}
-            ><code class="ml-1">{revision.slice(0, 8)}</code></a
-          >
-        </p>
-      </footer>
     </header>
+    <SunbirdFeature />
     <OptionsReference />
     <SettingsConverter />
-    <PrefaceSection />
     <IntroductionSection />
+    <CommunitySection />
   </main>
 </div>
-
 <style>
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-page: light-dark(#fff, #12171d);
-  --color-panel: light-dark(#f7f8fa, #171d24);
-  --color-ink: light-dark(#24292f, #e1e6ed);
-  --color-muted: light-dark(#626b76, #9ca8b5);
-  --color-line: light-dark(#e1e4e8, #2b333d);
-  --color-accent: light-dark(#245eaa, #8ccff0);
-  --color-selected: light-dark(#eaf1fb, #202e3b);
-  --color-on-accent: light-dark(#fff, #12171d);
+  --color-page: light-dark(#fff, #101116);
+  --color-panel: light-dark(#f7f8fc, #191b23);
+  --color-sidebar: light-dark(#f8f9fc, #14151c);
+  --color-ink: light-dark(#191b2a, #f1f2fa);
+  --color-muted: light-dark(#596176, #acb1c3);
+  --color-line: light-dark(#e1e4ec, #2c2e3a);
+  --color-accent: light-dark(#4854d9, #a4acff);
+  --color-selected: light-dark(#e9ecff, #272c4b);
+  --color-on-accent: light-dark(#fff, #101116);
 }
 </style>

@@ -1,3 +1,4 @@
+import sunbirdCatalog from '../../../pkgs/sunbird/plugin-catalog.json';
 import type {
   OptionCategory,
   OptionEntry,
@@ -9,34 +10,42 @@ import type {
   RawOption,
 } from './types';
 
+export const sunbirdPluginCount = Object.keys(sunbirdCatalog.plugins).length;
+export const sunbirdPluginPrefix = 'programs.nixcord.discord.phoenix.sunbird.config.plugins';
+
 const emptyText = 'Not specified';
 const pluginOptionPrefix = 'programs.nixcord.config.plugins.';
 
-const optionCategoryOrder: OptionCategory[] = ['core', 'shared', 'vencord', 'equicord'];
+const optionCategoryOrder: OptionCategory[] = ['core', 'shared', 'vencord', 'equicord', 'sunbird'];
 
 const optionCategoryMetadata: Record<
   OptionCategory,
   Pick<OptionSection, 'description' | 'id' | 'title'>
 > = {
   core: {
-    description: 'Module, client, package, theme, and extra configuration options.',
+    description: 'Packages, themes, and module settings',
     id: 'options-core',
     title: 'Clients and configuration',
   },
   shared: {
-    description: 'Plugin options available for both Vencord and Equicord clients.',
+    description: 'Vencord and Equicord',
     id: 'options-shared',
     title: 'Shared plugins',
   },
   vencord: {
-    description: 'Plugin options that only exist in Vencord.',
+    description: 'Vencord only',
     id: 'options-vencord',
-    title: 'Vencord-only plugins',
+    title: 'Vencord plugins',
   },
   equicord: {
-    description: 'Plugin options that only exist in Equicord.',
+    description: 'Equicord only',
     id: 'options-equicord',
-    title: 'Equicord-only plugins',
+    title: 'Equicord plugins',
+  },
+  sunbird: {
+    description: 'For Discord Phoenix',
+    id: 'options-sunbird',
+    title: 'Sunbird plugins',
   },
 };
 
@@ -55,8 +64,34 @@ export function stringifyDocValue(value: unknown): string {
   return normalizeWhitespace(JSON.stringify(value, null, 2));
 }
 
+function sunbirdOptions(raw: Record<string, RawOption>): OptionEntry[] {
+  // The module declares one enable option for all catalog and custom IDs
+  const enable = raw[`${sunbirdPluginPrefix}.<name>.enable`];
+  return Object.entries(sunbirdCatalog.plugins).map(([id, plugin]) => {
+    const name = `${sunbirdPluginPrefix}.${id}.enable`;
+    const format = plugin.format.toUpperCase();
+    const platforms: string[] = plugin.platforms;
+    const badge =
+      platforms.includes('desktop') || !platforms.length
+        ? format
+        : `${format} · ${platforms.join(', ')}`;
+    const description = normalizeWhitespace(plugin.description);
+    return {
+      category: 'sunbird',
+      name,
+      description,
+      type: enable?.type,
+      default: enable?.default,
+      sunbird: { id, badge },
+      searchText: [name, id.replaceAll('-', ' '), description, badge, enable?.type]
+        .join(' ')
+        .toLowerCase(),
+    };
+  });
+}
+
 function prepareOptions(raw: Record<string, RawOption>): OptionEntry[] {
-  return Object.entries(raw)
+  const options = Object.entries(raw)
     .map(([name, option]) => {
       const description = stringifyDocValue(option.description);
       const type = option.type ?? '';
@@ -69,6 +104,7 @@ function prepareOptions(raw: Record<string, RawOption>): OptionEntry[] {
       };
     })
     .sort((left, right) => left.name.localeCompare(right.name));
+  return [...options, ...sunbirdOptions(raw)];
 }
 
 export function filterAndGroupOptions(
@@ -207,14 +243,26 @@ function groupSectionOptions(
         comparePluginOptions(name, left, right)
       );
 
+      const all = totalPluginGroups.get(name) ?? sortedOptions;
+      const enable = all.find((option) => option.name === `${name}.enable`);
+      const description = enable
+        ? stringifyDocValue(enable.description)
+            .replace(/^Whether to enable /, '')
+            .replace(
+              / \((?:Shared between Vencord and Equicord|Equicord-only|Vencord-only)\)\.$/,
+              ''
+            )
+        : '';
+
       return [
         {
           group: {
+            description,
             category: sortedOptions[0]?.category ?? 'core',
             name,
             optionCount: sortedOptions.length,
             options: sortedOptions,
-            totalOptionCount: totalPluginGroups.get(name)?.length ?? sortedOptions.length,
+            totalOptionCount: all.length,
           } satisfies PluginOptionGroup,
           kind: 'plugin',
         },

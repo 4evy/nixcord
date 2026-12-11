@@ -5,7 +5,15 @@ mount(App, {
   target: document.getElementById('app')!,
 });
 
-// Section headings don't exist until the client-side manual mounts
-if (location.hash) {
-  document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
+function revealSection(initial = false) {
+  const target = document.getElementById(location.hash.slice(1));
+  if (!target) return;
+
+  const guide = target.closest<HTMLDetailsElement>('details[data-guide]');
+  if (guide) guide.open = true;
+  if (guide || initial) target.scrollIntoView({ behavior: 'instant' });
 }
+
+// The initial fragment predates the client-side headings
+revealSection(true);
+window.addEventListener('hashchange', () => revealSection());

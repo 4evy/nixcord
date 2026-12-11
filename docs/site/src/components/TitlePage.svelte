@@ -21,11 +21,14 @@ let {
         {title}
       </h1>
     {:else if level === 2}
-      <h2 {id} class="mt-8 mb-4 text-2xl/tight font-semibold tracking-tight text-ink">
+      <h2
+        {id}
+        class="mt-8 mb-4 text-[22px]/tight @min-[26rem]:text-[26px]/tight font-semibold tracking-tight text-ink"
+      >
         {title}
       </h2>
     {:else}
-      <h3 {id} class="mt-7 mb-3 text-[19px]/snug font-semibold tracking-tight text-ink">
+      <h3 {id} class="mt-7 mb-3 text-[21px]/snug font-semibold tracking-tight text-ink">
         {title}
       </h3>
     {/if}

@@ -1,10 +1,15 @@
 <script lang="ts">
 let { name }: { name: string } = $props();
 
-const splitAt = $derived(name.lastIndexOf('.') + 1);
+const parts = $derived(name.split('.'));
 </script>
 
-<code class="font-mono text-[13px] wrap-anywhere"
-  ><span class="font-normal text-muted">{name.slice(0, splitAt)}</span
-  ><span class="font-semibold text-ink">{name.slice(splitAt)}</span></code
->
+<code class="font-mono text-sm/5 wrap-anywhere">
+  {#each parts as part, index}
+    {#if index === parts.length - 1}
+      <span class="font-semibold text-ink">{part}</span>
+    {:else}
+      <span class="font-normal text-muted">{part}.</span><wbr>
+    {/if}
+  {/each}
+</code>

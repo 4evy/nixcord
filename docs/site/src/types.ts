@@ -17,9 +17,10 @@ export type OptionEntry = RawOption & {
   category: OptionCategory;
   name: string;
   searchText: string;
+  sunbird?: { id: string; badge: string };
 };
 
-export type OptionCategory = 'core' | 'shared' | 'vencord' | 'equicord';
+export type OptionCategory = 'core' | 'shared' | 'vencord' | 'equicord' | 'sunbird';
 
 export type OptionCategoryFilter = OptionCategory | 'all';
 
@@ -35,6 +36,7 @@ export type OptionHashTarget = {
 };
 
 export type PluginOptionGroup = {
+  description: string;
   category: OptionCategory;
   name: string;
   optionCount: number;

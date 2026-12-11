@@ -1,7 +1,8 @@
 <script lang="ts">
 import ChevronRight from '@lucide/svelte/icons/chevron-right';
-import { disclosureIconClass, focusClass } from '../classes';
+import { focusClass } from '../classes';
 import type { OptionSection } from '../types';
+import OptionCategoryIcon from './OptionCategoryIcon.svelte';
 import OptionDefinition from './OptionDefinition.svelte';
 import PluginOptionGroup from './PluginOptionGroup.svelte';
 
@@ -25,16 +26,17 @@ let {
   section: OptionSection;
 } = $props();
 
+const unit = $derived(section.category === 'sunbird' ? 'plugins' : 'options');
 const countLabel = $derived(
   filtering && section.optionCount !== section.totalOptionCount
-    ? `${section.optionCount} of ${section.totalOptionCount} options`
-    : `${section.totalOptionCount} options`
+    ? `${section.optionCount.toLocaleString('en')} of ${section.totalOptionCount.toLocaleString('en')}`
+    : section.totalOptionCount.toLocaleString('en')
 );
 </script>
 
 <details
   id={section.id}
-  class="group/section border-t border-line first:border-t-0"
+  class="group/section first:rounded-t-xl last:rounded-b-xl"
   {open}
   ontoggle={(event) => {
     // Ignore queued events from removed categories and controlled updates
@@ -44,29 +46,25 @@ const countLabel = $derived(
   }}
 >
   <summary
-    class={`grid min-h-12 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-start gap-3 rounded-sm py-4 text-ink hover:bg-panel @max-[19rem]:grid-cols-1 [&::-webkit-details-marker]:hidden ${focusClass}`}
+    class={`flex cursor-pointer list-none items-center gap-2 rounded-[inherit] px-3 py-2.5 hover:bg-panel group-open/section:bg-panel @min-[36rem]:gap-4 @min-[36rem]:px-5 [&::-webkit-details-marker]:hidden ${focusClass}`}
   >
-    <h3 class="m-0 flex min-w-0 items-start gap-2 text-[17px]/snug font-semibold">
-      <ChevronRight
-        size={16}
-        class={`${disclosureIconClass} group-open/section:rotate-90`}
-        aria-hidden="true"
-      />
-      <span class="min-w-0">
-        <span class="block">
-          {section.title}
-        </span>
-        <span class="mt-1 block text-[13px]/[1.5] font-normal text-muted"
-          >{section.description}</span
-        >
+    <span class="flex size-10 shrink-0 items-center justify-center text-muted">
+      <OptionCategoryIcon category={section.category} />
+    </span>
+    <h3 class="min-w-0 flex-1 text-[15px]/snug font-semibold @min-[46rem]:grid @min-[46rem]:grid-cols-[14rem_1fr] @min-[46rem]:items-center">
+      {section.title}
+      <span class="block text-sm/5 font-normal text-muted @max-[46rem]:sr-only">
+        {section.description}
       </span>
     </h3>
-    <data
-      class="pt-0.5 text-right text-xs/5 text-muted tabular-nums @max-[19rem]:ml-6 @max-[19rem]:justify-self-start"
-      value={section.optionCount}
-    >
-      {countLabel}
+    <data class="text-right text-[13px]/5 text-muted tabular-nums" value={section.optionCount}>
+      {countLabel} <span class="@max-[28rem]:sr-only">{unit}</span>
     </data>
+    <ChevronRight
+      size={17}
+      class="shrink-0 text-muted transition-transform group-open/section:rotate-90 motion-reduce:transition-none"
+      aria-hidden="true"
+    />
   </summary>
 
   {#if open}
@@ -77,7 +75,9 @@ const countLabel = $derived(
         No matching options in this category.
       </p>
     {:else}
-      <ul class="m-0 list-none p-0">
+      <ul
+        class="list-none border-t border-line px-3 @min-[36rem]:px-5 [&>li:last-child>details]:border-0"
+      >
         {#each section.items as item (item.kind === 'plugin' ? item.group.name : item.option.name)}
           {#if item.kind === 'plugin'}
             <PluginOptionGroup
@@ -91,6 +91,7 @@ const countLabel = $derived(
           {:else}
             <OptionDefinition
               option={item.option}
+              name={item.option.name}
               open={openOptionNames.has(item.option.name)}
               onToggle={(isOpen) => onOptionToggle(item.option.name, isOpen)}
             />

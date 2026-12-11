@@ -2,7 +2,7 @@
 import { linkClass, literalCodeClass, paragraphClass } from '../classes';
 import CodeBlock from './CodeBlock.svelte';
 
-const sourceRoot = 'https://github.com/4evy/nixcord/blob/main/';
+const sourceRoot = 'https://redirect.github.com/4evy/nixcord/blob/main/';
 const upstream = `const enum FilterMode { Whitelist, Blacklist }
 
 // Inside listMode.options:
@@ -21,7 +21,7 @@ default = 0;`;
 
 <section class="@container/parser mt-7 min-w-0" aria-labelledby="parser-example-title">
   <h4 id="parser-example-title" class="mb-3 text-lg font-semibold">
-    Example: preserve an enum's values
+    Preserve numeric enum values
   </h4>
   <p class={paragraphClass}>
     IgnoreActivities stores its list mode as <code class={literalCodeClass}>0</code> or
@@ -32,8 +32,8 @@ default = 0;`;
   <figure class="my-6">
     <a
       class={`text-sm ${linkClass}`}
-      href="https://github.com/Vendicated/Vencord/blob/90aea0ddbbfbee16ce052b2c7ab610ffe957b4ca/src/plugins/ignoreActivities/index.tsx#L184-L204"
-      >Upstream: IgnoreActivities</a
+      href="https://redirect.github.com/Vendicated/Vencord/blob/90aea0ddbbfbee16ce052b2c7ab610ffe957b4ca/src/plugins/ignoreActivities/index.tsx#L184-L204"
+      >IgnoreActivities source</a
     >
     <CodeBlock code={upstream} language="typescript" />
     <figcaption class="mt-2 text-sm text-muted">
@@ -153,10 +153,10 @@ default = 0;`;
   </p>
 
   <p class={`border-t border-line pt-4 text-sm ${paragraphClass}`}>
-    Check the generated option's choices and default, not just whether the plugin was found. Run
+    Check the generated choices and default. Run
     <code class={literalCodeClass}>bun run test</code>
     and
-    <code class={literalCodeClass}>bun run test:upstream</code>; include the affected option and
+    <code class={literalCodeClass}>bun run test:upstream</code>. Include the affected option and
     results in your pull request.
   </p>
 </section>

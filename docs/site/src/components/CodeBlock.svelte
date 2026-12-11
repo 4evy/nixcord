@@ -1,6 +1,7 @@
 <script lang="ts">
 import Check from '@lucide/svelte/icons/check';
 import Copy from '@lucide/svelte/icons/copy';
+import FileCode from '@lucide/svelte/icons/file-code';
 import hljs from 'highlight.js/lib/core';
 import json from 'highlight.js/lib/languages/json';
 import nix from 'highlight.js/lib/languages/nix';
@@ -14,11 +15,13 @@ let {
   language = 'nix',
   label,
   wrap = false,
+  compact = false,
 }: {
   code: string;
   language?: string;
   label?: string;
   wrap?: boolean;
+  compact?: boolean;
 } = $props();
 
 let copyState = $state<'idle' | 'copied' | 'failed'>('idle');
@@ -94,14 +97,27 @@ function applyTokenClasses(html: string) {
 }
 </script>
 
-<figure class="my-4 min-w-0 overflow-hidden rounded-lg border border-line bg-panel">
+<figure
+  class={[
+    'min-w-0 overflow-hidden border border-line bg-panel',
+    compact ? 'grid grid-cols-[minmax(0,1fr)_auto] items-center rounded-lg' : 'my-5 rounded-xl',
+  ]}
+>
   <figcaption
-    class="flex items-center justify-between gap-3 border-b border-line py-1 pr-2 pl-4 text-xs text-muted"
+    class={[
+      'flex items-center justify-between gap-3 py-1 pr-2 text-xs font-medium text-muted',
+      compact ? 'col-start-2 row-start-1' : 'border-b border-line pl-4',
+    ]}
   >
-    <span>{displayLabel}</span>
+    <span class={compact ? 'sr-only' : 'inline-flex items-center gap-2'}>
+      {#if displayLabel.endsWith('.nix')}
+        <FileCode size={16} class="text-accent" aria-hidden="true" />
+      {/if}
+      {displayLabel}
+    </span>
     <button
       type="button"
-      class={`inline-flex min-h-9 min-w-19 cursor-pointer items-center justify-center gap-1.5 rounded-md hover:bg-selected hover:text-ink ${focusClass}`}
+      class={`inline-flex min-h-9 ${compact ? 'min-w-9 @min-[50rem]:min-w-19' : 'min-w-19'} cursor-pointer items-center justify-center gap-1.5 rounded-md hover:bg-selected hover:text-ink ${focusClass}`}
       aria-label={`Copy ${displayLabel} code`}
       onclick={copyCode}
     >
@@ -110,7 +126,7 @@ function applyTokenClasses(html: string) {
       {:else}
         <Copy size={14} aria-hidden="true" />
       {/if}
-      {copyLabel}
+      <span class={compact ? 'hidden @min-[50rem]:inline' : ''}>{copyLabel}</span>
     </button>
     <span class="sr-only" role="status"
       >{copyState === 'copied' ? 'Code copied to clipboard' : ''}</span
@@ -118,12 +134,12 @@ function applyTokenClasses(html: string) {
   </figcaption>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard scrolling) -->
   <pre
-    tabindex="0"
+    tabindex={wrap ? undefined : 0}
     aria-label={`${displayLabel} code`}
-    class={`m-0 max-w-full overflow-x-auto p-4 font-mono text-[13px]/6 ${wrap ? 'whitespace-pre-wrap wrap-anywhere' : 'whitespace-pre'} ${focusClass}`}
+    class={`m-0 max-w-full overflow-x-auto ${compact ? 'col-start-1 row-start-1 p-3.5' : 'p-4 sm:p-5'} font-mono text-[13px]/6 ${wrap ? 'whitespace-pre-wrap wrap-anywhere' : 'whitespace-pre'} ${focusClass}`}
   ><code class="font-mono text-ink">{@html highlighted}</code></pre>
   {#if copyState === 'failed'}
-    <p class="border-t border-line px-4 py-2 text-[13px]" role="status">
+    <p class="col-span-full border-t border-line px-4 py-2 text-[13px]" role="status">
       Could not copy. Select the code and copy it manually.
     </p>
   {/if}

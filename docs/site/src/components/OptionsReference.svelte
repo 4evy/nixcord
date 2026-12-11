@@ -1,5 +1,5 @@
 <script lang="ts">
-import { onMount, tick } from 'svelte';
+import { onMount, tick, untrack } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
 import { focusClass, paragraphClass } from '../classes';
 import {
@@ -20,7 +20,6 @@ import type {
 } from '../types';
 import OptionSection from './OptionSection.svelte';
 import OptionsToolbar from './OptionsToolbar.svelte';
-import TitlePage from './TitlePage.svelte';
 
 const initialSearchState =
   typeof window === 'undefined'
@@ -69,7 +68,9 @@ $effect(() => {
     return;
   }
 
-  const currentSection = sections.find((section) => section.category === openCategory);
+  // Only reset disclosures when the filters change
+  const current = untrack(() => openCategory);
+  const currentSection = sections.find((section) => section.category === current);
   if (currentSection && (!isFiltering || currentSection.optionCount > 0)) return;
 
   openCategory = isFiltering
@@ -263,11 +264,27 @@ function isReferenceHash(hash: string): boolean {
 }
 </script>
 
-<section bind:this={referenceElement} class="mt-6" aria-labelledby="sec-options">
-  <TitlePage id="sec-options" title="Option reference" level={2} />
-  <p class="max-w-[64ch] text-sm text-muted">
-    Find a client setting or plugin. Open an option for its type, default, and example.
-  </p>
+<section bind:this={referenceElement} class="mt-8 @min-[62rem]:mt-10" aria-labelledby="sec-options">
+  <header class="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <h2
+      id="sec-options"
+      class="text-[22px]/tight @min-[26rem]:text-[26px]/tight font-semibold tracking-tight"
+    >
+      Option reference
+    </h2>
+    {#if optionsLoaded}
+      <p
+        class="rounded-md bg-panel px-2 py-1 text-xs font-medium text-muted tabular-nums"
+        role="status"
+      >
+        {#if isFiltering}
+          {totalMatches.toLocaleString('en')} of
+        {/if}
+        {totalOptions.toLocaleString('en')}
+        <span class="@max-[26rem]:sr-only">{category === 'sunbird' ? 'plugins' : 'options'}</span>
+      </p>
+    {/if}
+  </header>
 
   <section
     id="appendix-configuration-options"
@@ -295,7 +312,7 @@ function isReferenceHash(hash: string): boolean {
     {:else if optionsLoading || !optionsLoaded}
       <p class={paragraphClass} role="status">Loading configuration options…</p>
     {:else}
-      <OptionsToolbar bind:query bind:category {totalMatches} {totalOptions} />
+      <OptionsToolbar bind:query bind:category />
 
       {#if isFiltering && totalMatches === 0}
         <div class="my-5 rounded-lg bg-panel p-6 text-sm">
@@ -316,20 +333,24 @@ function isReferenceHash(hash: string): boolean {
           </button>
         </div>
       {:else}
-        {#each sections as section (section.id)}
-          {#if !isFiltering || section.optionCount > 0}
-            <OptionSection
-              {section}
-              filtering={isFiltering}
-              open={openCategory === section.category}
-              {openPluginNames}
-              {openOptionNames}
-              onToggle={(isOpen) => handleSectionToggle(section.category, isOpen)}
-              onPluginToggle={handlePluginToggle}
-              onOptionToggle={handleOptionToggle}
-            />
-          {/if}
-        {/each}
+        <div
+          class="divide-y divide-line overflow-clip rounded-xl border border-line [&>details>summary]:focus-visible:-outline-offset-3"
+        >
+          {#each sections as section (section.id)}
+            {#if !isFiltering || section.optionCount > 0}
+              <OptionSection
+                {section}
+                filtering={isFiltering}
+                open={openCategory === section.category}
+                {openPluginNames}
+                {openOptionNames}
+                onToggle={(isOpen) => handleSectionToggle(section.category, isOpen)}
+                onPluginToggle={handlePluginToggle}
+                onOptionToggle={handleOptionToggle}
+              />
+            {/if}
+          {/each}
+        </div>
       {/if}
     {/if}
   </section>
