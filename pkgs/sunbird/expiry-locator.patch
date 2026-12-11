@@ -4,8 +4,7 @@ panic's call graph and share a return tail with the no-expiry branch.
 
 --- a/crates/sigs/src/locate/build_expiry.rs
 +++ b/crates/sigs/src/locate/build_expiry.rs
-@@ -70,12 +70,28 @@
-    near.extend(near.iter().flat_map(callees).collect::<Vec<_>>());
+@@ -79,11 +79,27 @@
     near.sort_unstable_by_key(|func| func.start);
     near.dedup_by_key(|func| func.start);
 -   let found = near
@@ -27,7 +26,7 @@ panic's call graph and share a return tail with the no-expiry branch.
        .iter()
 -      .filter(|func| opens(&func.head(OPENING)))
 -      .filter_map(|func| expiry(ix, func))
-+      .filter_map(|func| expiry(ix, &func, false))
++      .filter_map(|func| expiry(ix, func, false))
        .collect::<Vec<_>>();
 -   crate::one("build expiry state", &found)
 +   if !found.is_empty() {
@@ -37,16 +36,12 @@ panic's call graph and share a return tail with the no-expiry branch.
  }
  
  /// A one-byte load of the channel, then a compare on it, or a compare of
-@@ -96,7 +112,7 @@
-       .any(|step| matches!(step.op, Op::Cmp { .. }))
- }
- 
+@@ -119,3 +135,3 @@
 -fn expiry(ix: &Index<'_>, func: &Func<'_>) -> Option<BuildExpiry> {
 +fn expiry(ix: &Index<'_>, func: &Func<'_>, allow_register: bool) -> Option<BuildExpiry> {
     let steps = func.steps();
-    // x86 adds the 14 days to a register and compares with the 7; arm64 builds
-    // both with `mov` and `movk`.
-@@ -113,6 +129,9 @@
+    if !holds(&steps, EXPIRY) || !holds(&steps, NAG) {
+@@ -122,6 +138,9 @@
        return None;
     }
     let slot = ix.isa.slot()?;
@@ -56,7 +51,7 @@ panic's call graph and share a return tail with the no-expiry branch.
     let mut tails = Vec::new();
     flow::walk(ix.isa, &steps, |at, step, regs| {
        let zero = match step.op {
-@@ -161,7 +180,10 @@
+@@ -170,7 +189,10 @@
              .then(|| (None, pair[0].at, usize::from(pair[0].len) + usize::from(pair[1].len)))
        })
     };
@@ -68,7 +63,7 @@ panic's call graph and share a return tail with the no-expiry branch.
     found.map(|(site, tail, len)| {
        BuildExpiry {
           state: site.unwrap_or(func.start),
-@@ -171,6 +193,32 @@
+@@ -180,6 +202,32 @@
     })
  }
  

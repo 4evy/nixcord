@@ -3,8 +3,8 @@
   curl,
   jq,
   nix,
-  nix-update-script,
   writeShellApplication,
+  updateSource,
 }:
 writeShellApplication {
   name = "update-sunbird";
@@ -14,15 +14,9 @@ writeShellApplication {
     nix
   ];
   text = ''
-    ${lib.escapeShellArgs (nix-update-script {
-      attrPath = "sunbird";
-      extraArgs = [
-        "--flake"
-        "--override-filename=pkgs/sunbird/default.nix"
-      ];
-    })}
+    ${lib.escapeShellArgs updateSource}
 
-    # Keep the optional host paired with the build this Sunbird release tested
+    # Keep the optional host paired with the build this Sunbird revision tested
     src=$(nix build --no-link --print-out-paths .#sunbird.src)
     jq -eS '
       .distros as $d | {
@@ -37,8 +31,8 @@ writeShellApplication {
     mv pkgs/sunbird/phoenix-sources.json{.new,}
 
     # Sunbird compares runtime versions by commit time, not the release tag
-    version=$(nix eval --raw .#sunbird.version)
-    stamp=$(curl -fsSL "https://api.github.com/repos/sunbird-tools/sunbird/commits/v$version" |
+    rev=$(nix eval --raw .#sunbird.src.rev)
+    stamp=$(curl -fsSL "https://api.github.com/repos/sunbird-tools/sunbird/commits/$rev" |
       jq -er '(.commit.committer.date | fromdateiso8601 | strftime("%Y.%m.%d.%H%M")) + "-" + .sha[:9]')
     printf '%s\n' "$stamp" > pkgs/sunbird/runtime-version
   '';

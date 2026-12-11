@@ -4,6 +4,7 @@
   stdenv,
   fetchFromGitHub,
   rustPlatform,
+  nix-update-script,
   clang,
   pkg-config,
   sqlite,
@@ -16,15 +17,15 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "sunbird";
-  version = "0.8.1";
+  version = "0.8.1-unstable-2026-12-11";
 
   src = fetchFromGitHub {
     owner = "sunbird-tools";
     repo = "sunbird";
-    tag = "v${finalAttrs.version}";
-    hash = "sha256-0an2nR/hBvzaSYkm4QK/2F96l2vbrn5qaivTPzKH30g=";
+    rev = "e97acae83b985a7ac5d8018110741623c130ecea";
+    hash = "sha256-S0NNDmfPxScJL0848OvOt4Y98PRtmCOSIKXA5wjjR5I=";
   };
-  cargoHash = "sha256-fNJeHx58nVlqvFcFnfJpR2a4fgNCnFUjJX7fpOIhK8s=";
+  cargoHash = "sha256-aVGKBwfxcBrLAmlbXlGpn1eJHS6H+MthhsAlEohDj6E=";
 
   patches = [
     ./external-launcher.patch
@@ -91,7 +92,20 @@ rustPlatform.buildRustPackage (finalAttrs: {
       doCheck = false;
     };
     phoenixSource = phoenixSources.${stdenv.hostPlatform.system};
-    updateScript = lib.getExe (callPackage ./update.nix { });
+    updateScript = lib.getExe (
+      callPackage ./update.nix {
+        updateSource = nix-update-script {
+          attrPath = "sunbird";
+          extraArgs = [
+            "--flake"
+            "--version=branch=main"
+            "--use-github-releases"
+            "--version-regex=^v?([0-9]+[.][0-9]+[.][0-9]+-unstable-[0-9-]+)$"
+            "--override-filename=pkgs/sunbird/default.nix"
+          ];
+        };
+      }
+    );
     tests = {
       library = callPackage ./test-library.nix {
         package = finalAttrs.finalPackage;
@@ -105,7 +119,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
   meta = {
     description = "Plugin runtime for Discord Phoenix";
     homepage = "https://github.com/sunbird-tools/sunbird";
-    changelog = "https://github.com/sunbird-tools/sunbird/releases/tag/v${finalAttrs.version}";
+    changelog = "https://github.com/sunbird-tools/sunbird/commit/${finalAttrs.src.rev}";
     license = lib.licenses.eupl12;
     maintainers = [ lib.maintainers._4evy ];
     platforms = builtins.attrNames phoenixSources;
