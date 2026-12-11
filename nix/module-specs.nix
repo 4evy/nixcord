@@ -4,6 +4,11 @@
     module = ../modules/hm;
     output = "homeModules.default";
   };
+  hjemModules = {
+    class = "hjem";
+    module = ../modules/hjem;
+    output = "hjemModules.default";
+  };
   nixosModules = {
     class = "nixos";
     module = ../modules/nixos;

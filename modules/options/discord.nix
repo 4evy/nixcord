@@ -71,7 +71,10 @@ in
             "${config.programs.nixcord.homeDirectory}/Library/Application Support/libdiscord"
           else
             "${config.programs.nixcord.homeDirectory}/.local/share/discord-phoenix";
-        defaultText = lib.options.literalMD "Phoenix's platform data directory (under `xdg.dataHome` on Linux with Home Manager).";
+        defaultText = lib.options.literalMD ''
+          Phoenix's platform data directory (on Linux, under Home Manager's
+          `xdg.dataHome` or Hjem's `xdg.data.directory`).
+        '';
         description = ''
           Phoenix data directory used to locate Sunbird's configuration. If
           your launcher sets `LIBDISCORD_DATA_DIR`, set this option to match.

@@ -16,7 +16,10 @@
   options.programs.nixcord = {
     user = lib.options.mkOption {
       type = lib.types.nonEmptyStr;
-      description = "User whose client settings Nixcord manages. Home Manager supplies this automatically; set it explicitly for NixOS or nix-darwin.";
+      description = ''
+        User whose client settings Nixcord manages. Home Manager and Hjem supply
+        this automatically. Set it explicitly for NixOS or nix-darwin.
+      '';
     };
 
     homeDirectory = lib.options.mkOption {
@@ -41,8 +44,8 @@
       example = false;
       description = ''
         Build Nixcord-provided packages with the host's Nixpkgs package set.
-        This reuses the package set already evaluated by Home Manager, NixOS,
-        or nix-darwin.
+        This reuses the package set already evaluated by Home Manager, Hjem,
+        NixOS, or nix-darwin.
 
         Set to false to use Nixcord's pinned package set when supplied by the
         module entry point. Evaluating a second Nixpkgs instance uses more

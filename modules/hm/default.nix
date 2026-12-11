@@ -26,7 +26,6 @@
       inherit (common)
         cfg
         packages
-        mkConfigDirs
         fileSpecs
         ;
 
@@ -68,23 +67,12 @@
     in
     lib.modules.mkMerge [
       {
-        programs.nixcord = {
-          user = lib.modules.mkDefault config.home.username;
-          homeDirectory = lib.modules.mkDefault config.home.homeDirectory;
-          xdgConfigHome = lib.modules.mkDefault config.xdg.configHome;
-        }
-        // mkConfigDirs cfg (
-          if pkgs.stdenvNoCC.hostPlatform.isDarwin then
-            "${cfg.homeDirectory}/Library/Application Support"
-          else
-            cfg.xdgConfigHome
-        );
-      }
-      {
-        programs.nixcord.finalPackage = packages.final;
-        programs.nixcord.discord.phoenix.configDir = lib.modules.mkIf pkgs.stdenv.hostPlatform.isLinux (
-          lib.modules.mkDefault "${config.xdg.dataHome}/discord-phoenix"
-        );
+        programs.nixcord = common.mkUserConfig {
+          user = config.home.username;
+          inherit (config.home) homeDirectory;
+          xdgConfigHome = config.xdg.configHome;
+          xdgDataHome = config.xdg.dataHome;
+        };
 
         home = {
           packages = packages.installed;

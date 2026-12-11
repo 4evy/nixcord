@@ -351,6 +351,33 @@ let
   };
 
   fileCopyCommands = command: mkCopyCommands { inherit fileSpecs command; };
+
+  mkUserConfig =
+    {
+      user,
+      homeDirectory,
+      xdgConfigHome,
+      xdgDataHome,
+    }:
+    let
+      basePath =
+        if pkgs.stdenvNoCC.hostPlatform.isDarwin then
+          "${cfg.homeDirectory}/Library/Application Support"
+        else
+          cfg.xdgConfigHome;
+    in
+    lib.modules.mkMerge [
+      (mkConfigDirs cfg basePath)
+      {
+        user = lib.modules.mkDefault user;
+        homeDirectory = lib.modules.mkDefault homeDirectory;
+        xdgConfigHome = lib.modules.mkDefault xdgConfigHome;
+        finalPackage = packages.final;
+        discord.phoenix.configDir = lib.modules.mkIf pkgs.stdenv.hostPlatform.isLinux (
+          lib.modules.mkDefault "${xdgDataHome}/discord-phoenix"
+        );
+      }
+    ];
 in
 {
   inherit
@@ -361,6 +388,7 @@ in
     mkVencordCfg
     isQuickCssUsed
     mkConfigDirs
+    mkUserConfig
     dorionNeedsActivation
     mkActivationScripts
     fileSpecs

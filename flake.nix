@@ -10,7 +10,7 @@
 #       ⢀⣾⣿⣿⣿⣿⡄ ⠈⠉⢻⣿⣿⡁
 #       ⠸⠿⠟ ⠹⠿⠿⠄   ⠻⠿⠇
 {
-  description = "Declarative Discord clients and mods for NixOS, Home Manager, and nix-darwin";
+  description = "Declarative Discord clients and mods for NixOS, Home Manager, Hjem, and nix-darwin";
 
   inputs = {
     nixpkgs.url = "https://channels.nixos.org/nixos-26.11/nixexprs.tar.zst";

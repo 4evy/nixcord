@@ -10,6 +10,7 @@ let
   specs = import ../../nix/module-specs.nix;
   stubFor = {
     homeModules = stubs.hm;
+    hjemModules = stubs.hjem;
     nixosModules = stubs.nixos;
     darwinModules = stubs.darwin;
   };

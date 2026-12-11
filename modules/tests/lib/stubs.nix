@@ -44,6 +44,45 @@
       };
     };
 
+  hjem =
+    { lib, ... }:
+    {
+      options = {
+        user = lib.options.mkOption {
+          type = lib.types.str;
+          default = "testuser";
+        };
+        directory = lib.options.mkOption {
+          type = lib.types.path;
+          default = "/home/testuser";
+        };
+        xdg.config.directory = lib.options.mkOption {
+          type = lib.types.path;
+          default = "/home/testuser/.config";
+        };
+        xdg.data.directory = lib.options.mkOption {
+          type = lib.types.path;
+          default = "/home/testuser/.local/share";
+        };
+        packages = lib.options.mkOption {
+          type = lib.types.listOf lib.types.package;
+          default = [ ];
+        };
+        files = lib.options.mkOption {
+          type = lib.types.attrsOf lib.types.anything;
+          default = { };
+        };
+        warnings = lib.options.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+        };
+        assertions = lib.options.mkOption {
+          type = lib.types.listOf lib.types.anything;
+          default = [ ];
+        };
+      };
+    };
+
   nixos =
     { lib, ... }:
     {
