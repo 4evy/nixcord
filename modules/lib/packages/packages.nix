@@ -72,12 +72,18 @@ let
         in
         if !phoenix.enable then
           null
-        else if !phoenix.sunbird.enable then
-          phoenix.package
-        else if packageSupportsOverride phoenix.package "sunbird" then
-          phoenix.package.override { sunbird = phoenix.sunbird.package; }
+        else if phoenix.sunbird.enable then
+          if packageSupportsOverride phoenix.package "sunbird" then
+            phoenix.package.override { sunbird = phoenix.sunbird.package; }
+          else
+            throw "discord.phoenix.sunbird.enable requires a discord.phoenix.package with a sunbird override"
+        else if phoenix.patch.enable then
+          if packageSupportsOverride phoenix.package "withPatches" then
+            phoenix.package.override { withPatches = true; }
+          else
+            throw "discord.phoenix.patch.enable requires a discord.phoenix.package with a withPatches override"
         else
-          throw "discord.phoenix.sunbird.enable requires a discord.phoenix.package with a sunbird override";
+          phoenix.package;
 
       vesktop = cfg.vesktop.package.override {
         withSystemVencord = cfg.vesktop.useSystemVencord;

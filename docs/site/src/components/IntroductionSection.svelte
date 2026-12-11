@@ -69,7 +69,13 @@ import TitlePage from './TitlePage.svelte';
       Phoenix is Discord's native desktop client, separate from the Electron app. Nixcord supports
       it on x86-64 and ARM64 Linux and Apple silicon macOS. Try it without adding a module:
     </p>
-    <CodeBlock code="nix run github:4evy/nixcord#discord-phoenix-patched" language="shell" />
+    <CodeBlock code="nix run github:4evy/nixcord#discord-phoenix" language="shell" />
+    <p class={paragraphClass}>
+      Phoenix is unpatched by default. For the standalone account access and build expiry patches,
+      run <code class={literalCodeClass}>nix run github:4evy/nixcord#discord-phoenix-patched</code>
+      or enable
+      <a class={linkClass} href="#opt-programs.nixcord.discord.phoenix.patch.enable">discord.phoenix.patch.enable</a>.
+    </p>
     <p class={paragraphClass}>
       To install Phoenix declaratively, use the same module as in
       <a class={linkClass} href="#getting-started">Install Nixcord</a> and replace the Discord

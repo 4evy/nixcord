@@ -29,7 +29,11 @@ in
   }
 )
 // lib.filterAttrs (_: availableOnHost) {
-  discord-phoenix-patched = callPackage ./discord/phoenix { sunbird = null; };
+  discord-phoenix = callPackage ./discord/phoenix { sunbird = null; };
+  discord-phoenix-patched = callPackage ./discord/phoenix {
+    sunbird = null;
+    withPatches = true;
+  };
   sunbird = callPackage ./sunbird { };
 }
 //

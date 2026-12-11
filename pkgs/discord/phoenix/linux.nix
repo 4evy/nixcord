@@ -10,6 +10,7 @@
   callPackage,
   pkgs,
   useFHSEnv,
+  patchStandalone,
   patcher,
   sunbird,
 }:
@@ -22,7 +23,7 @@ let
   payloadInputs = [
     brotli
   ]
-  ++ lib.optionals (sunbird == null) [
+  ++ lib.optionals patchStandalone [
     bun
     expiryPatcher
   ];
@@ -56,7 +57,7 @@ let
       fi
       ln -s DiscordDevelopment "$app/bin/${host}"
     fi
-    ${lib.optionalString (sunbird == null) ''
+    ${lib.optionalString patchStandalone ''
       bun ${./patch/patch.ts} ${patcher} "$hostPath" ${hostAbi}
       phoenix-patch-expiry "$hostPath"
     ''}

@@ -130,8 +130,12 @@ to see its preview. Find more plugin names and settings in the
 Try Discord's native client without adding a module:
 
 ```sh
-nix run github:4evy/nixcord#discord-phoenix-patched
+nix run github:4evy/nixcord#discord-phoenix
 ```
+
+Phoenix is unpatched by default. To opt in to the standalone account access and
+build expiry patches, run `nix run github:4evy/nixcord#discord-phoenix-patched`
+or set `programs.nixcord.discord.phoenix.patch.enable = true;`.
 
 To install Phoenix with plugins instead of the Electron client, use Sunbird:
 

@@ -7,6 +7,7 @@
   fetchFromGitHub,
   callPackage,
   sunbird ? null,
+  withPatches ? false,
   # Linux compatibility mode for software expecting conventional library paths
   useFHSEnv ? false,
 }:
@@ -25,9 +26,18 @@ let
       buildFHSEnv
     else
       stdenv.mkDerivation;
-  expiryPatcher = if sunbird == null then (callPackage ../../sunbird { }).expiryPatcher else null;
+  patchStandalone = withPatches && sunbird == null;
+  expiryPatcher = (callPackage ../../sunbird { }).expiryPatcher;
   platform = callPackage (if isDarwin then ./darwin.nix else ./linux.nix) (
-    { inherit expiryPatcher patcher sunbird; } // lib.optionalAttrs isLinux { inherit useFHSEnv; }
+    {
+      inherit
+        expiryPatcher
+        patchStandalone
+        patcher
+        sunbird
+        ;
+    }
+    // lib.optionalAttrs isLinux { inherit useFHSEnv; }
   );
   patcher = fetchFromGitHub {
     owner = "Vendicated";
@@ -52,18 +62,22 @@ mkPackage (
     };
     meta = {
       description =
-        if sunbird == null then
+        if patchStandalone then
           "Discord's native Phoenix desktop client with its account access gate patched"
+        else if sunbird == null then
+          "Discord's native Phoenix desktop client"
         else
           "Discord's native Phoenix desktop client with the Sunbird plugin runtime";
       longDescription =
-        if sunbird == null then
+        if patchStandalone then
           ''
             The host is patched so every account access gate evaluator returns true
             instead of checking the account's Phoenix experiments.
           ''
+        else if sunbird != null then
+          "Loads Sunbird from the Nix store."
         else
-          "Loads Sunbird from the Nix store.";
+          "Uses Discord's original account eligibility and build expiry checks.";
       homepage = "https://discord.com/";
       license = lib.licenses.unfree;
       sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];

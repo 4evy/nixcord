@@ -35,9 +35,13 @@ in
     };
     phoenix = {
       enable = lib.options.mkEnableOption "Discord Phoenix, the standalone native client for eligible accounts";
-      package = lib.options.mkPackageOption pkgs "discord-phoenix-patched" { } // {
+      patch.enable = lib.options.mkEnableOption ''
+        the standalone Discord Phoenix account access and build expiry patches.
+        This option has no effect when Sunbird is enabled
+      '';
+      package = lib.options.mkPackageOption pkgs "discord-phoenix" { } // {
         default =
-          selectedClientPackages.discord-phoenix-patched or (pkgs.callPackage ../../pkgs/discord/phoenix {
+          selectedClientPackages.discord-phoenix or (pkgs.callPackage ../../pkgs/discord/phoenix {
             sunbird = null;
           });
         defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/discord/phoenix { sunbird = null; }";

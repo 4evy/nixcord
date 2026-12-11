@@ -7,24 +7,37 @@
   makeBinaryWrapper,
   python3,
   rcodesign,
+  patchStandalone,
   patcher,
   sunbird,
 }:
-finalAttrs: {
+finalAttrs:
+let
+  signPatchedApp = patchStandalone || sunbird != null;
+in
+{
   strictDeps = true;
   nativeBuildInputs = [
     brotli
-    (if sunbird == null then bun else insert-dylib)
+    (
+      if signPatchedApp then
+        python3.withPackages (ps: [
+          ps.macholib
+          ps.pyyaml
+        ])
+      else
+        python3
+    )
     makeBinaryWrapper
-    (python3.withPackages (ps: [
-      ps.macholib
-      ps.pyyaml
-    ]))
-    rcodesign
   ]
-  ++ lib.optional (sunbird == null) expiryPatcher;
+  ++ lib.optional signPatchedApp rcodesign
+  ++ lib.optionals patchStandalone [
+    bun
+    expiryPatcher
+  ]
+  ++ lib.optional (sunbird != null) insert-dylib;
   dontUnpack = true;
-  # Keep upstream signatures on code that signing.py does not patch
+  # Keep upstream signatures wherever the bundle is not modified
   dontFixup = true;
   installPhase = ''
     runHook preInstall
@@ -48,18 +61,18 @@ finalAttrs: {
     )
     executable="$app/Contents/MacOS/$binaryName"
     test -x "$executable"
-    ${
-      if sunbird == null then
-        ''
-          bun ${./patch/patch.ts} ${patcher} "$executable" arm64-v8a
-          phoenix-patch-expiry "$executable"
-        ''
-      else
-        # A fixed dependency needs no DYLD environment entitlement. Keep the
-        # signature metadata for signing.py to read before it re-signs the host
-        ''insert_dylib --inplace --no-strip-codesig ${sunbird}/lib/libphoenix.dylib "$executable"''
-    }
-    python3 ${./patch/signing.py} rcodesign "$app" "$executable"
+    ${lib.optionalString patchStandalone ''
+      bun ${./patch/patch.ts} ${patcher} "$executable" arm64-v8a
+      phoenix-patch-expiry "$executable"
+    ''}
+    ${lib.optionalString (sunbird != null) (
+      # A fixed dependency needs no DYLD environment entitlement. Keep the
+      # signature metadata for signing.py to read before it re-signs the host
+      ''insert_dylib --inplace --no-strip-codesig ${sunbird}/lib/libphoenix.dylib "$executable"''
+    )}
+    ${lib.optionalString signPatchedApp ''
+      python3 ${./patch/signing.py} rcodesign "$app" "$executable"
+    ''}
     mapfile -d "" -t args < wrapper-args
     makeBinaryWrapper "$executable" "$out/bin/${finalAttrs.pname}" "''${args[@]}"
     runHook postInstall
