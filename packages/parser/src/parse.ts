@@ -88,6 +88,8 @@ export function parsePluginsEffect(
             rootPath: resolvedSourcePath,
             filePaths,
             tsConfigPath: normalize(join(resolvedSourcePath, 'tsconfig.json')),
+            // Both clients import this workspace package under Vencord's name
+            workspacePackages: { '@vencord/discord-types': 'packages/discord-types' },
           })
         )
       );

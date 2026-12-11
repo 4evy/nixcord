@@ -13,8 +13,8 @@ import {
 } from '@nixcord/typescript-analysis';
 import { diagnostic, type PluginContext } from '../context.js';
 import type { OptionTypeName, SourceProfile } from '../profiles.js';
-import { importIdentity, objectPropertyInitializer, resolveNode } from '../resolve.js';
-import { isRecord, propertyKey } from './extract.js';
+import { objectPropertyInitializer, resolveNode } from '../resolve.js';
+import { isRecord } from './extract.js';
 import { type DefaultEvidence, inferTypeFromValue, type SelectOption } from './rules.js';
 import { checkedTypeContext, sourceTypeContext, type TypeContext } from './type-context.js';
 
@@ -67,22 +67,16 @@ export const rawOptions = (value: unknown): SelectOption[] =>
 const scalarFromNode = (
   node: Node | undefined,
   evaluator: StaticEvaluator,
-  profile: SourceProfile,
   bindings: ReadonlyMap<string, StaticValue> = new Map()
 ): SettingScalar | undefined => {
   if (!node) return undefined;
   const result = evaluator.evaluate(node, bindings);
-  if (
-    result.known &&
+  return result.known &&
     (typeof result.value === 'string' ||
       typeof result.value === 'number' ||
       typeof result.value === 'boolean')
-  )
-    return result.value;
-  const property = unwrapExpression(node).asKind(SyntaxKind.PropertyAccessExpression);
-  if (!property) return undefined;
-  const enumName = property.getExpression().getText().split('.').at(-1);
-  return enumName ? profile.enumMemberFallbacks[enumName]?.[property.getName()] : undefined;
+    ? result.value
+    : undefined;
 };
 
 interface SelectOptionsEvidence {
@@ -131,20 +125,17 @@ export const optionsFromNode = (
       const value = scalarFromNode(
         objectPropertyInitializer(object, 'value'),
         context.evaluator,
-        context.profile,
         bindings
       );
       if (value === undefined) return UNRESOLVED_OPTIONS;
       const label = scalarFromNode(
         objectPropertyInitializer(object, 'label'),
         context.evaluator,
-        context.profile,
         bindings
       );
       const selected = scalarFromNode(
         objectPropertyInitializer(object, 'default'),
         context.evaluator,
-        context.profile,
         bindings
       );
       return {
@@ -281,7 +272,6 @@ const scalarLiteralValue = (type: Type): SettingScalar | undefined => {
 export const enumValuesFromType = async (
   typeNode: Node,
   checker: TypeChecker,
-  profile: SourceProfile,
   checkedType?: Type
 ): Promise<readonly SettingScalar[] | undefined> => {
   const type = checkedType ?? (await checker.getTypeAtLocation(typeNode));
@@ -295,42 +285,27 @@ export const enumValuesFromType = async (
   for (const member of members) {
     if (member.isNull() || member.isUndefined()) continue;
     const value = scalarLiteralValue(member);
-    if (value === undefined) {
-      values.length = 0;
-      break;
-    }
+    if (value === undefined) return undefined;
     values.push(value);
   }
-  if (values.length > 0) {
-    const aliasSymbol = await type.getAliasSymbol();
-    const alias = (await aliasSymbol?.resolveDeclarations())?.find(Node.isTypeAliasDeclaration);
-    const sourceUnion =
-      explicitTypeNode.asKind(SyntaxKind.UnionType) ??
-      alias?.getTypeNode()?.asKind(SyntaxKind.UnionType);
-    if (!sourceUnion) return values;
+  if (!values.length) return undefined;
+  const aliasSymbol = await type.getAliasSymbol();
+  const alias = (await aliasSymbol?.resolveDeclarations())?.find(Node.isTypeAliasDeclaration);
+  const sourceUnion =
+    explicitTypeNode.asKind(SyntaxKind.UnionType) ??
+    alias?.getTypeNode()?.asKind(SyntaxKind.UnionType);
+  if (!sourceUnion) return values;
 
-    // Union source order controls presentation and the first implicit default
-    const remaining = new Set(values);
-    const ordered: SettingScalar[] = [];
-    for (const memberType of await checker.getTypesAtLocations(sourceUnion.getTypeNodes())) {
-      for (const member of memberType.isUnion() ? await memberType.getUnionTypes() : [memberType]) {
-        const value = scalarLiteralValue(member);
-        if (value !== undefined && remaining.delete(value)) ordered.push(value);
-      }
+  // Union source order controls presentation and the first implicit default
+  const remaining = new Set(values);
+  const ordered: SettingScalar[] = [];
+  for (const memberType of await checker.getTypesAtLocations(sourceUnion.getTypeNodes())) {
+    for (const member of memberType.isUnion() ? await memberType.getUnionTypes() : [memberType]) {
+      const value = scalarLiteralValue(member);
+      if (value !== undefined && remaining.delete(value)) ordered.push(value);
     }
-    return [...ordered, ...remaining];
   }
-
-  // Source profiles cover enum declarations absent from the upstream checkout
-  const typeNameNode = explicitTypeNode.asKind(SyntaxKind.TypeReference)?.getTypeName();
-  const importedName = typeNameNode ? importIdentity(typeNameNode)?.importedName : undefined;
-  const typeName =
-    importedName && importedName !== '*' && importedName !== 'default'
-      ? importedName
-      : typeNameNode?.isKind(SyntaxKind.QualifiedName)
-        ? typeNameNode.getRight().getText()
-        : typeNameNode?.getText();
-  return typeName ? profile.enumFallbacks[typeName] : undefined;
+  return [...ordered, ...remaining];
 };
 
 const privateSettingsFromType = async (
@@ -359,7 +334,15 @@ const privateSettingsFromType = async (
     const typeNode = property?.getTypeNode() ?? source;
     // Ask for the symbol's instantiated type so aliases, inherited properties,
     // and generic substitutions keep the schema declared at the call site
-    const checkedType = await (await symbol.getTypeAtLocation(source)).getNonNullableType();
+    const declaredType = await symbol.getTypeAtLocation(source);
+    const checkedType = await declaredType.getNonNullableType();
+    if (checkedType.isString()) {
+      output[name] = {
+        name,
+        type: { kind: 'string', nullable: symbol.isOptional() || checkedType !== declaredType },
+      };
+      continue;
+    }
     const path = parentPath ? `${parentPath}.${name}` : name;
     const structural =
       checkedType.isObject() &&
@@ -398,12 +381,7 @@ const privateSettingsFromType = async (
         )
       );
     }
-    const enumValues = await enumValuesFromType(
-      typeNode,
-      context.session.checker,
-      context.profile,
-      checkedType
-    );
+    const enumValues = await enumValuesFromType(typeNode, context.session.checker, checkedType);
     if (enumValues?.length) {
       output[name] = {
         name,

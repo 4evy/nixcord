@@ -53,13 +53,7 @@ export function parsePluginsFromDirectory(
       .sort((left, right) => left.pluginDir.localeCompare(right.pluginDir));
 
     const executionLimit = yield* Semaphore.make(EXECUTION_CONCURRENCY);
-    const evaluator = new StaticEvaluator(session.checker, {
-      constants: Object.fromEntries(
-        Object.entries(profile.enumMemberFallbacks).flatMap(([enumName, members]) =>
-          Object.entries(members).map(([memberName, value]) => [`${enumName}.${memberName}`, value])
-        )
-      ),
-    });
+    const evaluator = new StaticEvaluator(session.checker);
     const results = yield* Effect.forEach(
       entries,
       ({ file, pluginDir, sourceRoot, isDirectoryEntry }) => {

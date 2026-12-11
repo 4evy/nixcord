@@ -12,7 +12,7 @@ import {
 import type { SourceProfile } from './profiles.js';
 
 // Resolve canonical upstream API calls and their source-level bindings
-export const importIdentity = (
+const importIdentity = (
   expression: Node
 ): { readonly moduleName: string; readonly importedName: string } | undefined => {
   try {

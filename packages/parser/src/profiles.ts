@@ -1,5 +1,3 @@
-import type { SettingScalar } from '@nixcord/domain';
-
 export type SourceKind = 'vencord' | 'equicord';
 
 export interface SourceProfile {
@@ -15,8 +13,6 @@ export interface SourceProfile {
     readonly parentSuffix: string;
     readonly childTemplates: Readonly<Record<string, string>>;
   };
-  readonly enumFallbacks: Readonly<Record<string, readonly SettingScalar[]>>;
-  readonly enumMemberFallbacks: Readonly<Record<string, Readonly<Record<string, SettingScalar>>>>;
   readonly includeHiddenSettings: boolean;
 }
 
@@ -71,55 +67,6 @@ const COMMON_PROFILE = {
       text: 'Text for {parent}',
       showInChat: 'Show {parent} in messages',
       showInNotChat: 'Show {parent} in member list and profiles',
-    },
-  },
-  enumFallbacks: {
-    ActivityType: [0, 1, 2, 3, 4, 5, 6],
-    StatusType: [0, 1, 2, 3],
-    ChannelType: [0, 1, 2],
-  },
-  enumMemberFallbacks: {
-    ActivityType: {
-      PLAYING: 0,
-      STREAMING: 1,
-      LISTENING: 2,
-      WATCHING: 3,
-      CUSTOM_STATUS: 4,
-      CUSTOM: 4,
-      COMPETING: 5,
-      HANG_STATUS: 6,
-    },
-    StatusType: { ONLINE: 0, IDLE: 1, DND: 2, INVISIBLE: 3 },
-    ChannelType: { GUILD_TEXT: 0, DM: 1, GUILD_VOICE: 2 },
-    HljsSetting: {
-      Never: 'NEVER',
-      Secondary: 'SECONDARY',
-      Primary: 'PRIMARY',
-      Always: 'ALWAYS',
-    },
-    DeviconSetting: {
-      Disabled: 'DISABLED',
-      Greyscale: 'GREYSCALE',
-      Color: 'COLOR',
-    },
-    QuestTaskType: {
-      STREAM_ON_DESKTOP: 'STREAM_ON_DESKTOP',
-      PLAY_ON_DESKTOP: 'PLAY_ON_DESKTOP',
-      PLAY_ON_XBOX: 'PLAY_ON_XBOX',
-      PLAY_ON_PLAYSTATION: 'PLAY_ON_PLAYSTATION',
-      PLAY_ON_DESKTOP_V2: 'PLAY_ON_DESKTOP_V2',
-      WATCH_VIDEO: 'WATCH_VIDEO',
-      WATCH_VIDEO_ON_MOBILE: 'WATCH_VIDEO_ON_MOBILE',
-      PLAY_ACTIVITY: 'PLAY_ACTIVITY',
-      ACHIEVEMENT_IN_GAME: 'ACHIEVEMENT_IN_GAME',
-      ACHIEVEMENT_IN_ACTIVITY: 'ACHIEVEMENT_IN_ACTIVITY',
-    },
-    QuestRewardType: {
-      REWARD_CODE: 1,
-      IN_GAME: 2,
-      COLLECTIBLE: 3,
-      VIRTUAL_CURRENCY: 4,
-      FRACTIONAL_PREMIUM: 5,
     },
   },
   includeHiddenSettings: true,

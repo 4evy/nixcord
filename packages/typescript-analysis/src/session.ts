@@ -12,6 +12,8 @@ export interface AnalysisSessionOptions {
   readonly tsConfigPath?: string;
   readonly resolveBindings?: boolean;
   readonly sources?: Readonly<Record<string, string>>;
+  /** Workspace package names and source directories, relative to rootPath */
+  readonly workspacePackages?: Readonly<Record<string, string>>;
 }
 
 export interface AnalysisSession extends AsyncDisposable {
@@ -144,6 +146,14 @@ export async function createAnalysisSession(
   const sources = Object.fromEntries(
     Object.entries(options.sources ?? {}).map(([path, text]) => [resolve(path), text])
   );
+  const symlinks = Object.fromEntries(
+    Object.entries(options.workspacePackages ?? {}).flatMap(([name, directory]) => {
+      const target = resolve(rootPath, directory);
+      return existsSync(target)
+        ? [[resolve(rootPath, 'node_modules', name), { target, host: true }]]
+        : [];
+    })
+  );
   // TypeScript 7.1 layers virtual sources over the host filesystem per snapshot
   const virtual = createFileSystemLayer(
     Object.entries({
@@ -162,7 +172,8 @@ export async function createAnalysisSession(
         files: filePaths,
         include: [],
       }),
-    })
+    }),
+    { symlinks }
   );
   const api = new API({ cwd: rootPath });
   await using resources = new AsyncDisposableStack();

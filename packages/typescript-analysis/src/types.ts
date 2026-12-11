@@ -1,6 +1,11 @@
 // fallow-ignore-file unused-class-member
 // Consumers use these snapshot views through inferred types across workspaces
-import { type Type as NativeType, SignatureKind, TypeFlags } from '@typescript/native/async';
+import {
+  type Type as NativeType,
+  SignatureKind,
+  SymbolFlags,
+  TypeFlags,
+} from '@typescript/native/async';
 import { type Node, type Symbol, type TypeChecker } from './ast.js';
 
 // Type queries remain asynchronous; identity is scoped to one native snapshot
@@ -66,16 +71,13 @@ export class Type {
   isTuple(): Promise<boolean> {
     return this.checker.native.isTupleType(this.native);
   }
-  private async indexType(flags: TypeFlags): Promise<Type | undefined> {
-    const infos = await this.checker.native.getIndexInfosOfType(this.native);
-    const info = infos.find((info) => Boolean(info.keyType.flags & flags));
-    return info && this.checker.wrapType(info.valueType);
+  async getNumberIndexType(): Promise<Type | undefined> {
+    const element = await this.native.getNumberIndexType();
+    return element && this.checker.wrapType(element);
   }
-  getNumberIndexType(): Promise<Type | undefined> {
-    return this.indexType(TypeFlags.Number);
-  }
-  getStringIndexType(): Promise<Type | undefined> {
-    return this.indexType(TypeFlags.String);
+  async getStringIndexType(): Promise<Type | undefined> {
+    const element = await this.native.getStringIndexType();
+    return element && this.checker.wrapType(element);
   }
   async getArrayElementType(): Promise<Type | undefined> {
     return (await this.isArray()) || (await this.isTuple()) ? this.getNumberIndexType() : undefined;
@@ -108,6 +110,9 @@ class TypeSymbol {
   ) {}
   getName(): string {
     return this.native.name;
+  }
+  isOptional(): boolean {
+    return Boolean(this.native.flags & SymbolFlags.Optional);
   }
   async resolveDeclarations(): Promise<Node[]> {
     const nodes = await Promise.all(this.native.declarations.map((handle) => handle.resolve()));

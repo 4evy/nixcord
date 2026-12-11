@@ -175,11 +175,7 @@ export async function normalizeSetting(
     (optionType === 'CUSTOM' || optionType === 'COMPONENT')
   ) {
     try {
-      contextualEnumValues = await enumValuesFromType(
-        defaultNode,
-        context.session.checker,
-        context.profile
-      );
+      contextualEnumValues = await enumValuesFromType(defaultNode, context.session.checker);
     } catch {}
   }
   const rule = applySettingRule({
