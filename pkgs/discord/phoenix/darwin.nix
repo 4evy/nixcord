@@ -28,7 +28,8 @@ let
       ''
         mkdir -p "$out/lib"
         dylib="$out/lib/libnixcord-dave-keychain.dylib"
-        rustc --edition 2024 --crate-type cdylib -D warnings \
+        # Match the host's macOS 13 minimum after stdenv sets its default
+        MACOSX_DEPLOYMENT_TARGET=13.0 rustc --edition 2024 --crate-type cdylib -D warnings \
           -C opt-level=s -C panic=abort -C linker="$CC" \
           ${./patch/dave-keychain.rs} -o "$dylib"
         rcodesign sign --config-file /dev/null "$dylib"

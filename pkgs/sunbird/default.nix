@@ -30,7 +30,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
   patches = [
     ./external-launcher.patch
     ./expiry-locator.patch
-  ];
+  ]
+  ++ lib.optional stdenv.hostPlatform.isDarwin ./darwin-pulley.patch;
   patchFlags = [
     "-p1"
     "--fuzz=0"

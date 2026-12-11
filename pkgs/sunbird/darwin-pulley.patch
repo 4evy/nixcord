@@ -1,0 +1,20 @@
+Use the existing Pulley interpreter on macOS, where the injected loader
+runs under Phoenix's hardened signature without executable-memory exceptions.
+
+--- a/crates/runtime/src/wasm/mod.rs
++++ b/crates/runtime/src/wasm/mod.rs
+@@ -371,11 +371,11 @@
+    if cfg!(target_pointer_width = "64") {
+       config.memory_reservation(128 << 20);
+    }
+-   // iOS forbids writable executable pages, so it runs Pulley bytecode
+-   // there, without the signal handlers native code traps through.
++   // Run Pulley bytecode where executable pages are restricted, without
++   // the signal handlers native code traps through.
+    let pulley = if cfg!(target_pointer_width = "32") {
+       Some("pulley32")
+-   } else if cfg!(target_os = "ios") {
++   } else if cfg!(any(target_os = "ios", target_os = "macos")) {
+       config.signals_based_traps(false);
+       Some("pulley64")
+    } else {
