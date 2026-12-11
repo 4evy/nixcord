@@ -62,8 +62,6 @@
         programs.nixcord = (mkConfigDirs cfg basePath) // {
           homeDirectory = lib.modules.mkDefault homeDir;
           xdgConfigHome = lib.modules.mkDefault "${cfg.homeDirectory}/.config";
-          # Darwin dorion uses ~/.config instead of ~/Library/Application Support
-          dorion.configDir = lib.modules.mkDefault "${cfg.homeDirectory}/.config/dorion";
         };
       }
       {
@@ -86,7 +84,7 @@
           ${fileCopyCommands "${install} -DT --mode=0644 --"}
         '');
       })
-      (lib.modules.mkIf cfg.dorion.enable {
+      (lib.modules.mkIf common.dorionNeedsActivation {
         system.activationScripts.applications.text = lib.modules.mkAfter activationScripts.setupDorionVencordSettings;
       })
     ]

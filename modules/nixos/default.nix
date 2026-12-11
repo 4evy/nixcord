@@ -59,7 +59,7 @@
         system.activationScripts.disableDiscordUpdates = userActivation activationScripts.disableDiscordUpdates;
         system.activationScripts.fixDiscordModules = userActivation activationScripts.fixDiscordModules;
       })
-      (lib.modules.mkIf cfg.dorion.enable {
+      (lib.modules.mkIf common.dorionNeedsActivation {
         system.activationScripts.setupDorionVencordSettings = userActivation activationScripts.setupDorionVencordSettings;
       })
       (lib.modules.mkIf (fileSpecs != [ ]) {

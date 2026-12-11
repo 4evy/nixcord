@@ -20,6 +20,7 @@ let
       goofcordSettingsBootstrap,
       goofcordQuickCss,
       goofcordThemes,
+      patchDorion,
       sunbirdRuntime,
     }:
     let
@@ -156,7 +157,13 @@ let
             '';
           });
 
-      dorion = cfg.dorion.package;
+      dorion =
+        if patchDorion then
+          cfg.dorion.package.overrideAttrs (old: {
+            patches = (old.patches or [ ]) ++ [ ./dorion.patch ];
+          })
+        else
+          cfg.dorion.package;
 
       legcord = cfg.legcord.package;
     };

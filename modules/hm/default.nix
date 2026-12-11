@@ -96,7 +96,7 @@
         home.activation.disableDiscordUpdates = activationScripts.disableDiscordUpdates;
         home.activation.fixDiscordModules = activationScripts.fixDiscordModules;
       })
-      (lib.modules.mkIf cfg.dorion.enable {
+      (lib.modules.mkIf common.dorionNeedsActivation {
         home.activation.setupDorionVencordSettings = activationScripts.setupDorionVencordSettings;
       })
     ]

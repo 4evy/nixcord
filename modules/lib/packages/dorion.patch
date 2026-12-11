@@ -1,0 +1,65 @@
+--- a/src-tauri/src/config.rs
++++ b/src-tauri/src/config.rs
+@@ -35,6 +35,7 @@
+   pub blur: Option<String>,
+   pub blur_css: Option<bool>,
+   pub client_mods: Option<Vec<String>>,
++  pub nixcord_vencord_settings: Option<serde_json::Value>,
+   pub unread_badge: Option<bool>,
+   pub client_plugins: Option<bool>,
+   pub tray_icon_enabled: Option<bool>,
+@@ -82,6 +83,7 @@
+       blur: Option::from("none".to_string()),
+       blur_css: Option::from(true),
+       client_mods: Option::from(vec!["Shelter".to_string()]),
++      nixcord_vencord_settings: None,
+       unread_badge: Option::from(true),
+       client_plugins: Option::from(true),
+       tray_icon_enabled: Option::from(true),
+@@ -129,6 +131,7 @@
+       blur: other.blur.or(self.blur.clone()),
+       blur_css: other.blur_css.or(self.blur_css),
+       client_mods: other.client_mods.or(self.client_mods.clone()),
++      nixcord_vencord_settings: other.nixcord_vencord_settings.or(self.nixcord_vencord_settings),
+       unread_badge: other.unread_badge.or(self.unread_badge),
+       client_plugins: other.client_plugins.or(self.client_plugins),
+       tray_icon_enabled: other.tray_icon_enabled.or(self.tray_icon_enabled),
+--- a/src-tauri/src/injection/client_mod.rs
++++ b/src-tauri/src/injection/client_mod.rs
+@@ -50,6 +50,36 @@
+   }
+ 
+   let mut exec = String::new();
++  // Vencord reads localStorage synchronously, before Dorion runs user plugins
++  if enabled_mods.iter().any(|name| name == "Vencord")
++    && let Some(settings) = config.nixcord_vencord_settings
++  {
++    let origin = serde_json::to_string(&crate::util::url::get_client_url()).unwrap();
++    let payload = serde_json::to_string(&settings.to_string()).unwrap();
++    let apply = r#"(origin, payload) => {
++      if (window !== window.top || location.origin !== origin) return;
++      const merge = (current, managed) => {
++        if (!managed || typeof managed !== "object" || Array.isArray(managed)) return managed;
++        const base = current && typeof current === "object" && !Array.isArray(current) ? current : {};
++        return { ...base, ...Object.fromEntries(
++          Object.entries(managed).map(([key, value]) => [key, merge(base[key], value)])
++        ) };
++      };
++      try {
++        let current;
++        try {
++          current = JSON.parse(localStorage.getItem("VencordSettings"));
++        } catch {
++          // A malformed entry should not prevent initialization
++        }
++        const settings = merge(current, JSON.parse(payload));
++        localStorage.setItem("VencordSettings", JSON.stringify(settings));
++      } catch (error) {
++        console.error("Could not apply Nixcord settings", error);
++      }
++    }"#;
++    exec = format!(";({apply})({origin}, {payload});");
++  }
+   let mut tasks = Vec::new();
+ 
+   for mod_name in enabled_mods {

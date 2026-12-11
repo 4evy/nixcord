@@ -211,6 +211,8 @@ let
           enable = dorion.enable && dorionConfig != null;
           src = dorionConfig;
           dest = "${dorion.configDir}/config.json";
+          # Dorion writes back to its config during startup
+          writable = true;
         })
         (copy {
           name = "legcord-settings";

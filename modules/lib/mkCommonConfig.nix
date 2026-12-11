@@ -78,10 +78,30 @@ let
 
   themes = lib.attrsets.mapAttrs (mkThemeFile { inherit pkgs; }) cfg.config.themes;
 
-  dorionAttrs = mkDorionConfigAttrs cfg;
+  dorionSettings = mkDorionConfigAttrs cfg;
+  dorionVencord =
+    cfg.dorion.enable
+    && builtins.isList dorionSettings.client_mods
+    && builtins.elem "Vencord" dorionSettings.client_mods;
+  patchDorion = dorionVencord && cfg.dorion.package ? cargoDeps && cfg.dorion.package ? overrideAttrs;
+  # Separately installed and prebuilt clients still need the WebKit fallback
+  dorionNeedsActivation = dorionVencord && (!cfg.dorion.installPackage || !patchDorion);
+  dorionAttrs =
+    dorionSettings
+    // lib.optionalAttrs patchDorion {
+      nixcord_vencord_settings = mkVencordCfg (
+        pluginKit.mkFullConfig {
+          client = "vencord";
+          inherit (cfg) extraConfig;
+        }
+      );
+    };
 
   dorionConfig =
-    if cfg.dorion.enable then jsonFormat.generate "dorion-config.json" dorionAttrs else null;
+    if cfg.dorion.enable then
+      jsonFormat.generate "dorion-config${lib.optionalString patchDorion "-with-VencordSettings"}.json" dorionAttrs
+    else
+      null;
 
   legcordWeb = lib.attrsets.genAttrs [ "vencord" "equicord" ] (
     client:
@@ -167,7 +187,7 @@ let
     if isQuickCssUsed cfg.goofcordConfig then quickCss else pkgs.writeText "goofcord-quickcss.css" "";
 
   finalPackages = mkFinalPackages {
-    inherit sunbirdRuntime;
+    inherit sunbirdRuntime patchDorion;
     inherit
       cfg
       vencord
@@ -341,6 +361,7 @@ in
     mkVencordCfg
     isQuickCssUsed
     mkConfigDirs
+    dorionNeedsActivation
     mkActivationScripts
     fileSpecs
     fileCopyCommands
