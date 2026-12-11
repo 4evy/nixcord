@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="216" height="48" viewBox="0 0 216 48" role="img" aria-labelledby="title">
+  <title id="title">Read the docs</title>
+  <rect x="1" y="1" width="214" height="46" rx="11" fill="#4854d8"/>
+  <g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M46 18q-4-3-10-2v15q6-1 10 2 4-3 10-2V16q-6-1-10 2v15"/>
+  </g>
+  <text x="124" y="30" text-anchor="middle" fill="#fff" font-family="Arial, sans-serif" font-size="17" font-weight="bold">Read the docs</text>
+</svg>
