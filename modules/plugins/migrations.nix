@@ -12,8 +12,15 @@ let
   mkRemovedPluginModule =
     pluginName: lib.modules.importApply ./migrations/removed-plugin.nix { inherit pluginName; };
 
+  removedSettingMigrations = {
+    questify = import ./migrations/questify.nix { inherit lib; };
+  };
+
   mkRemovedSettingModule =
-    settingPath: lib.modules.importApply ./migrations/removed-setting.nix { inherit settingPath; };
+    settingPath:
+    lib.attrsets.attrByPath settingPath (lib.modules.importApply ./migrations/removed-setting.nix {
+      inherit settingPath;
+    }) removedSettingMigrations;
 
   mkClientPluginRenameModule =
     migration: lib.modules.importApply ./migrations/client-rename.nix { inherit migration; };
