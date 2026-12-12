@@ -30,7 +30,10 @@ let
           "discord-quick-css"
           "discord-settings"
         ]
-        ++ lib.lists.optional (expected.discordMod != null) "${expected.discordMod}-settings"
+        ++ lib.lists.optionals (expected.discordMod != null) [
+          "${expected.discordMod}-settings"
+          "discord-theme-regression"
+        ]
       )
       ++ lib.lists.optionals expected.vesktop [
         "vesktop-settings"

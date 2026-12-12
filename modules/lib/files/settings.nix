@@ -38,10 +38,14 @@ let
   mkThemeFile =
     { pkgs }:
     name: value:
-    if builtins.isPath value || lib.strings.isStorePath value then
+    if
+      builtins.isPath value
+      || lib.isStorePath value
+      || lib.hasPrefix "${builtins.storeDir}/" (toString value)
+    then
       value
     else
-      pkgs.writeText "theme-${name}.css" value;
+      pkgs.writeText (lib.strings.sanitizeDerivationName "theme-${name}.css") value;
 in
 {
   inherit mkSettingsFiles mkThemeFile;

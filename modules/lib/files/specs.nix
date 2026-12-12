@@ -81,6 +81,9 @@ let
           )
           ++ lib.optionals (discord.settings != { }) (map branchSettings branches)
           ++ lib.concatMap modSettings mods
+          ++ lib.optionals (discord.vencord.enable || discord.equicord.enable) (
+            themeFiles "discord" configDir
+          )
         );
 
       sunbirdFiles =

@@ -92,10 +92,20 @@ in
             lib.types.path
           ]
         );
+        apply =
+          themes:
+          let
+            invalid = builtins.filter (name: name == "" || lib.hasInfix "/" name) (builtins.attrNames themes);
+          in
+          if invalid == [ ] then
+            themes
+          else
+            throw "programs.nixcord.config.themes expects nonempty filenames without slashes: ${builtins.toJSON invalid}";
         default = { };
         description = ''
-          Named themes, each supplied as CSS text or a Nix path. A theme named
-          `myTheme` is written as `myTheme.css`; add that filename to
+          Named themes, each supplied as CSS text or a Nix path. Use a single
+          filename without the CSS extension. A theme named `myTheme` is
+          written as `myTheme.css`. Add that filename to
           `programs.nixcord.config.enabledThemes` to load it.
         '';
       };
