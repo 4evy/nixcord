@@ -1,6 +1,5 @@
-// Autostart, first-run links and relaunch must enter the public Nix launcher
-// Do not change process.execPath globally: native code uses its sibling files
-import type { Node as AstNode, CallExpression } from 'typescript/ast';
+// Autostart and relaunch must enter the public Nix launcher
+// Native code still needs the real process.execPath to find sibling files
 import { bundle, type Rule } from '../bundle.ts';
 
 const [nativePath, platform, kind, filename, launcher] = process.argv.slice(2);
@@ -27,15 +26,13 @@ const {
   descendantsOfKind,
   forEachDescendant,
   firstAncestor,
-  expectKind,
 } = patch;
 const launcherLiteral = JSON.stringify(launcher);
-const executableReferences = (scope: AstNode) =>
-  descendantsOfKind(scope, SyntaxKind.PropertyAccessExpression).filter(
-    (node) => referenceName(node) === 'process.execPath'
-  );
-const autostart = () =>
-  factory(
+const rules: Rule[] = [];
+
+// First-run symlinks are only created when the stock updater is enabled
+if (platform === 'linux' && kind === 'host') {
+  const autostart = factory(
     (node) =>
       forEachDescendant(node, (child) =>
         Node.isTemplateTail(child) && child.text.includes('X-GNOME-Autostart-enabled=true')
@@ -44,107 +41,57 @@ const autostart = () =>
       ) === true,
     'Linux autostart factory'
   );
-const firstRun = () =>
-  factory(
-    (node) =>
-      values(node, 'exports.performFirstRunTasks').length > 0 &&
-      descendantsOfKind(node, SyntaxKind.CallExpression)
-        .filter(Node.isCallExpression)
-        .some((child) => referenceName(child.expression)?.endsWith('.symlinkSync')),
-    'Linux first-run factory'
-  );
-const hostRules: Rule[] = [
-  {
-    name: 'autostart executable',
-    scope: autostart,
-    select: (scope) => values(scope, 'exePath'),
-    expected: 1,
-    replacement: (node) => {
-      const call = expectKind(node, SyntaxKind.CallExpression) as CallExpression;
-      const argument = one(call.arguments, 'autostart executable argument');
-      if (
-        !referenceName(call.expression)?.endsWith('.app.getPath') ||
-        !Node.isStringLiteral(argument) ||
-        argument.text !== 'exe'
-      ) {
-        throw new Error(`${filename}: review changed autostart executable lookup`);
-      }
-      return launcherLiteral;
+  rules.push(
+    {
+      name: 'autostart executable',
+      select: () => values(autostart, 'exePath'),
+      expected: 1,
+      replacement: (node) => {
+        if (
+          !Node.isCallExpression(node) ||
+          !referenceName(node.expression)?.endsWith('.app.getPath')
+        )
+          throw new Error(`${filename}: review changed autostart executable lookup`);
+        const argument = one(node.arguments, 'autostart executable argument');
+        if (!Node.isStringLiteral(argument) || argument.text !== 'exe')
+          throw new Error(`${filename}: review changed autostart executable argument`);
+        return launcherLiteral;
+      },
     },
-  },
-  {
-    name: 'autostart executable-name reference',
-    scope: autostart,
-    select: executableReferences,
-    expected: 1,
-    replacement: launcherLiteral,
-  },
-  {
-    name: 'first-run executable references',
-    scope: firstRun,
-    select: executableReferences,
-    expected: 2,
-    replacement: launcherLiteral,
-  },
-];
-function isWindowsRelaunch(call: CallExpression): boolean {
-  const [options] = call.arguments;
-  if (call.arguments.length !== 1 || !Node.isObjectLiteralExpression(options)) return false;
-  const execPath = options.properties.find(
-    (property) => Node.isPropertyAssignment(property) && referenceName(property.name) === 'execPath'
-  );
-  if (!execPath || !Node.isPropertyAssignment(execPath)) return false;
-  const value = execPath.initializer;
-  if (!Node.isPropertyAccessExpression(value) || value.name.text !== 'executable') return false;
-  const binding = value.expression;
-  if (!Node.isIdentifier(binding)) return false;
-
-  const block = firstAncestor(call, SyntaxKind.Block);
-  return (
-    block !== undefined &&
-    Node.isBlock(block) &&
-    block.statements.some(
-      (statement) =>
-        Node.isVariableStatement(statement) &&
-        statement.declarationList.declarations.some(({ name, initializer }) => {
-          if (referenceName(name) !== binding.text || !initializer) return false;
-          const restart = Node.isConditionalExpression(initializer)
-            ? initializer.whenTrue
-            : initializer;
-          return (
-            Node.isCallExpression(restart) &&
-            referenceName(restart.expression) === 'windowsLauncherRestart'
-          );
-        })
-    )
+    {
+      name: 'autostart executable-name reference',
+      select: () =>
+        descendantsOfKind(autostart, SyntaxKind.PropertyAccessExpression).filter(
+          (node) => referenceName(node) === 'process.execPath'
+        ),
+      expected: 1,
+      replacement: launcherLiteral,
+    }
   );
 }
 
-// Leave platform-specific launchers alone; route the Linux fallback and direct
-// relaunches through the Nix launcher
-const relaunch: Rule = {
-  name: 'app.relaunch calls',
+// Host and core share this fallback. Platform handoffs have their own targets
+rules.push({
+  name: 'default app.relaunch call',
   select: (scope) =>
     descendantsOfKind(scope, SyntaxKind.CallExpression)
       .filter(Node.isCallExpression)
-      .filter((node) => {
-        const name = referenceName(node.expression);
+      .filter((call) => {
+        const name = referenceName(call.expression);
         if (name !== 'app.relaunch' && !name?.endsWith('.app.relaunch')) return false;
-        const fn = firstAncestor(node, SyntaxKind.FunctionDeclaration);
-        if (fn && Node.isFunctionDeclaration(fn) && fn.name?.text === 'relaunchMacOSLauncher')
-          return false;
-        return !isWindowsRelaunch(node);
+        const fn = firstAncestor(call, SyntaxKind.FunctionDeclaration);
+        return (
+          call.arguments.length === 0 &&
+          fn &&
+          Node.isFunctionDeclaration(fn) &&
+          fn.name?.text === 'relaunchThroughLauncher'
+        );
       }),
-  expected: 'nonempty',
+  expected: 1,
   replacement: (node) => {
-    const call = expectKind(node, SyntaxKind.CallExpression) as CallExpression;
-    if (call.arguments.length) throw new Error(`${filename}: review new app.relaunch options`);
-    return `${call.expression.getText()}({ execPath: ${launcherLiteral}, args: process.argv.slice(1) })`;
+    if (!Node.isCallExpression(node)) throw new Error('Expected relaunch call');
+    return `${node.expression.getText()}({ execPath: ${launcherLiteral}, args: process.argv.slice(1) })`;
   },
-};
-// The Darwin host ships the Linux factories but never dispatches to them
-const count = await apply([
-  ...(platform === 'linux' && kind === 'host' ? hostRules : []),
-  relaunch,
-]);
+});
+const count = await apply(rules);
 console.log(`Patched ${kind} launcher: ${count} expressions`);
