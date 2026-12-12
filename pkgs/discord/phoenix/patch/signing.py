@@ -207,10 +207,17 @@ def main() -> None:
     parser.add_argument(
         "executable", type=Path, help="host executable inside the bundle"
     )
+    parser.add_argument(
+        "--sunbird", action="store_true", help="allow Sunbird's native JIT mappings"
+    )
     arguments = parser.parse_args()
 
     executable = arguments.executable
     entitlements, flags = signature_settings(arguments.rcodesign, executable)
+    usable = carry_entitlements(entitlements, executable)
+    if arguments.sunbird:
+        # Sunbird's native arm64 hooks use MAP_JIT even with Pulley for Wasm
+        usable["com.apple.security.cs.allow-jit"] = True
 
     krisp_binary = patch_krisp_requirement(arguments.app, executable)
     sign = [arguments.rcodesign, "sign", "--config-file", "/dev/null"]
@@ -219,7 +226,7 @@ def main() -> None:
 
     with TemporaryDirectory() as directory:
         plist = Path(directory) / "main.plist"
-        plist.write_bytes(plistlib.dumps(carry_entitlements(entitlements, executable)))
+        plist.write_bytes(plistlib.dumps(usable))
         # Seal the app after re-signing media core; leave other nested code alone
         command = [
             *sign,

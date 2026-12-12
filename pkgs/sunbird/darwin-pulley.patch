@@ -1,5 +1,5 @@
-Use the existing Pulley interpreter on macOS, where the injected loader
-runs under Phoenix's hardened signature without executable-memory exceptions.
+Keep Wasm plugins on Pulley under the macOS hardened runtime. Sunbird's
+native hooks use MAP_JIT separately from Wasmtime's executable memory
 
 --- a/crates/runtime/src/wasm/mod.rs
 +++ b/crates/runtime/src/wasm/mod.rs

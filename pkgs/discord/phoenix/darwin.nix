@@ -16,7 +16,8 @@
 }:
 finalAttrs:
 let
-  signPatchedApp = patchStandalone || sunbird != null;
+  withSunbird = sunbird != null;
+  signPatchedApp = patchStandalone || withSunbird;
   daveKeychain =
     runCommandCC "phoenix-dave-keychain"
       {
@@ -50,12 +51,14 @@ in
     )
     makeBinaryWrapper
   ]
-  ++ lib.optional signPatchedApp rcodesign
+  ++ lib.optionals signPatchedApp [
+    insert-dylib
+    rcodesign
+  ]
   ++ lib.optionals patchStandalone [
     bun
     expiryPatcher
-  ]
-  ++ lib.optional signPatchedApp insert-dylib;
+  ];
   dontUnpack = true;
   # Keep upstream signatures wherever the bundle is not modified
   dontFixup = true;
@@ -85,7 +88,7 @@ in
       bun ${./patch/patch.ts} ${patcher} "$executable" arm64-v8a
       phoenix-patch-expiry "$executable"
     ''}
-    ${lib.optionalString (sunbird != null) (
+    ${lib.optionalString withSunbird (
       # A fixed dependency needs no DYLD environment entitlement. Keep the
       # signature metadata for signing.py to read before it re-signs the host
       ''insert_dylib --inplace --no-strip-codesig ${sunbird}/lib/libphoenix.dylib "$executable"''
@@ -93,7 +96,7 @@ in
     ${lib.optionalString signPatchedApp ''
       insert_dylib --inplace --no-strip-codesig \
         "${daveKeychain}/lib/libnixcord-dave-keychain.dylib" "$executable"
-      python3 ${./patch/signing.py} rcodesign "$app" "$executable"
+      python3 ${./patch/signing.py} rcodesign "$app" "$executable" ${lib.optionalString withSunbird "--sunbird"}
     ''}
     mapfile -d "" -t args < wrapper-args
     makeBinaryWrapper "$executable" "$out/bin/${finalAttrs.pname}" "''${args[@]}" \
