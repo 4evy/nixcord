@@ -32,6 +32,17 @@ let
         else
           lib.strings.escapeShellArgs discordCommandLineArgs;
 
+      # Nixpkgs selects the release channel by package name
+      discordBranchArgs =
+        branch:
+        if
+          packageSupportsOverride cfg.discord.package "pname"
+          && !packageSupportsOverride cfg.discord.package "branch"
+        then
+          { pname = if branch == "stable" then "discord" else "discord-${branch}"; }
+        else
+          { inherit branch; };
+
       mkDiscord =
         branch:
         cfg.discord.package.override (
@@ -40,10 +51,10 @@ let
             withEquicord = cfg.discord.equicord.enable;
             withOpenASAR = cfg.discord.openASAR.enable;
             commandLineArgs = discordCommandLineArgsValue;
-            inherit branch;
             vencord = if cfg.discord.vencord.enable then vencord else null;
             equicord = if cfg.discord.equicord.enable then equicord else null;
           }
+          // discordBranchArgs branch
           // lib.attrsets.optionalAttrs (cfg.discord.krisp.enable && discordPackageSupportsKrisp) {
             withKrisp = true;
           }
