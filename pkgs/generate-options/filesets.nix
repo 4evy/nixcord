@@ -2,7 +2,7 @@
 let
   root = ../..;
   inherit (lib.fileset) unions;
-  workspaces = (lib.importJSON ../../package.json).workspaces;
+  inherit (lib.importJSON ../../package.json) workspaces;
   manifests = unions (
     [
       ../../bunfig.toml
