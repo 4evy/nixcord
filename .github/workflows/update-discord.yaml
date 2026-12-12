@@ -69,6 +69,11 @@ jobs:
       matrix: ${{ fromJSON(needs.update-discord.outputs.matrix) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 360
+    # Each runner sets only its own output so completion order doesn't matter
+    outputs:
+      x86_64-linux: ${{ steps.build.outputs.x86_64-linux }}
+      aarch64-linux: ${{ steps.build.outputs.aarch64-linux }}
+      aarch64-darwin: ${{ steps.build.outputs.aarch64-darwin }}
     permissions:
       contents: read
 
@@ -85,7 +90,9 @@ jobs:
       - uses: $/.github/actions/install-nix
 
       - name: Build affected packages and checks
+        id: build
         env:
+          UPDATE_KIND: ${{ inputs.kind }}
           EXPECTED_SYSTEM: ${{ matrix.system }}
           DISCORD_PACKAGES: ${{ matrix.packages }}
         run: |
@@ -100,11 +107,30 @@ jobs:
           if [[ "$RUNNER_OS" == "macOS" ]]; then
             nix_args+=(--max-jobs 1 --cores 2)
           fi
-          nix build "${nix_args[@]}" --no-link --print-build-logs "${packages[@]}"
+          log="$RUNNER_TEMP/discord-build.log"
+          if nix build "${nix_args[@]}" --no-link --print-build-logs "${packages[@]}" 2>&1 | tee "$log"; then
+            echo "$system=verified" >> "$GITHUB_OUTPUT"
+          # Only defer a known incompatibility reported by the failed builder
+          elif [[ "$UPDATE_KIND" == phoenix-patched && "${PIPESTATUS[*]}" == "1 0" ]] &&
+            [[ $(grep -c 'Reason: builder failed' "$log") == 1 ]] &&
+            grep -Eq '^ +> error: No Phoenix host function references ' "$log"; then
+            echo "::warning::Phoenix candidate incompatible on $system. Keeping the last verified pins."
+            echo "$system=incompatible" >> "$GITHUB_OUTPUT"
+          else
+            exit 1
+          fi
 
   publish:
     name: Publish verified ${{ inputs.kind }} update
     needs: [update-discord, verify]
+    # Require positive verification from every platform selected for this update
+    if: >-
+      (!contains(fromJSON(needs.update-discord.outputs.matrix).include.*.system, 'x86_64-linux') ||
+       needs.verify.outputs.x86_64-linux == 'verified') &&
+      (!contains(fromJSON(needs.update-discord.outputs.matrix).include.*.system, 'aarch64-linux') ||
+       needs.verify.outputs.aarch64-linux == 'verified') &&
+      (!contains(fromJSON(needs.update-discord.outputs.matrix).include.*.system, 'aarch64-darwin') ||
+       needs.verify.outputs.aarch64-darwin == 'verified')
     cache-mode: none
     permissions:
       actions: write # Dispatch validation for the bot commit.
