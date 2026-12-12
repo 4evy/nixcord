@@ -5,6 +5,7 @@
 }:
 let
   inherit (import ../discord.nix { inherit lib; })
+    byBranch
     getDiscordBranches
     getPrimaryDiscordBranch
     packageSupportsOverride
@@ -24,55 +25,39 @@ let
       sunbirdRuntime,
     }:
     let
-      discordCommandLineArgs = lib.lists.unique cfg.discord.commandLineArgs;
-      discordPackageSupportsKrisp = packageSupportsOverride cfg.discord.package "withKrisp";
-      discordCommandLineArgsValue =
-        if cfg.discord.package.passthru.commandLineArgsAsList or false then
-          discordCommandLineArgs
-        else
-          lib.strings.escapeShellArgs discordCommandLineArgs;
-
+      inherit (cfg) discord;
+      supports = packageSupportsOverride discord.package;
       # Nixpkgs selects the release channel by package name
-      discordBranchArgs =
+      branchArgs =
         branch:
-        if
-          packageSupportsOverride cfg.discord.package "pname"
-          && !packageSupportsOverride cfg.discord.package "branch"
-        then
-          { pname = if branch == "stable" then "discord" else "discord-${branch}"; }
+        if supports "pname" && !supports "branch" then
+          { inherit (byBranch.${branch}) pname; }
         else
           { inherit branch; };
-
-      mkDiscord =
-        branch:
-        cfg.discord.package.override (
-          {
-            withVencord = cfg.discord.vencord.enable;
-            withEquicord = cfg.discord.equicord.enable;
-            withOpenASAR = cfg.discord.openASAR.enable;
-            commandLineArgs = discordCommandLineArgsValue;
-            vencord = if cfg.discord.vencord.enable then vencord else null;
-            equicord = if cfg.discord.equicord.enable then equicord else null;
-          }
-          // discordBranchArgs branch
-          // lib.attrsets.optionalAttrs (cfg.discord.krisp.enable && discordPackageSupportsKrisp) {
-            withKrisp = true;
-          }
-          //
-            lib.attrsets.optionalAttrs
-              (stdenv.hostPlatform.isDarwin && packageSupportsOverride cfg.discord.package "appDataDir")
-              {
-                appDataDir = builtins.dirOf (toString cfg.discord.configDir);
-              }
-          //
-            lib.attrsets.optionalAttrs
-              (stdenv.hostPlatform.isDarwin && packageSupportsOverride cfg.discord.package "modDataDir")
-              {
-                modDataDir = toString cfg.configDir;
-              }
-        );
-
-      discordBranches = lib.attrsets.genAttrs (getDiscordBranches cfg) mkDiscord;
+      sharedArgs = {
+        withVencord = discord.vencord.enable;
+        withEquicord = discord.equicord.enable;
+        withOpenASAR = discord.openASAR.enable;
+        commandLineArgs =
+          if discord.package.passthru.commandLineArgsAsList or false then
+            discord.commandLineArgs
+          else
+            lib.escapeShellArgs discord.commandLineArgs;
+        vencord = if discord.vencord.enable then vencord else null;
+        equicord = if discord.equicord.enable then equicord else null;
+      }
+      // lib.optionalAttrs (discord.krisp.enable && supports "withKrisp") {
+        withKrisp = true;
+      }
+      // lib.optionalAttrs (stdenv.hostPlatform.isDarwin && supports "appDataDir") {
+        appDataDir = builtins.dirOf (toString discord.configDir);
+      }
+      // lib.optionalAttrs (stdenv.hostPlatform.isDarwin && supports "modDataDir") {
+        modDataDir = toString cfg.configDir;
+      };
+      discordBranches = lib.genAttrs (getDiscordBranches cfg) (
+        branch: discord.package.override (sharedArgs // branchArgs branch)
+      );
     in
     {
       inherit discordBranches;
@@ -81,7 +66,7 @@ let
 
       phoenix =
         let
-          inherit (cfg.discord) phoenix;
+          inherit (discord) phoenix;
           overrides =
             lib.optionalAttrs phoenix.sunbird.enable { sunbird = sunbirdRuntime; }
             // lib.optionalAttrs (phoenix.patch.enable && !phoenix.sunbird.enable) { withPatches = true; }

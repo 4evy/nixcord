@@ -7,17 +7,11 @@ let
     ;
   branchDirName = lib.mapAttrs (_: release: release.configDirName) byBranch;
 
+  # functionArgs values describe defaults. Required arguments are supported too
   packageSupportsOverride =
     package: argument:
-    let
-      override = package.override or null;
-      overrideArgs =
-        if override != null && lib.trivial.isFunction override then
-          lib.trivial.functionArgs override
-        else
-          { };
-    in
-    overrideArgs.${argument} or false;
+    lib.isFunction (package.override or null)
+    && builtins.hasAttr argument (lib.functionArgs package.override);
 
   getDiscordBranches = cfg: cfg.discord.branches;
 
