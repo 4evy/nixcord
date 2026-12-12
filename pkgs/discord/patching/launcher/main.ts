@@ -57,8 +57,46 @@ if (platform === 'linux' && kind === 'host') {
   edits.push({ node: exe, value: launcherLiteral }, { node: execPath, value: launcherLiteral });
 }
 
-// Host and core share this fallback. Platform handoffs have their own targets
 const calls = descendantsOfKind(file, SyntaxKind.CallExpression).filter(Node.isCallExpression);
+if (kind === 'host') {
+  // Electron reads the last value for each switch after startup scripts run
+  // The Windows fullscreen branch already merges its own enable-features
+  const switches = calls.filter((call) => {
+    const name = referenceName(call.expression);
+    return (
+      name === 'app.commandLine.appendSwitch' || name?.endsWith('.app.commandLine.appendSwitch')
+    );
+  });
+  for (const flag of ['enable-features', 'disable-features']) {
+    const call = one(
+      switches.filter(({ arguments: args }) => {
+        const [name, value] = args;
+        if (args.length !== 2 || !Node.isStringLiteral(name) || name.text !== flag) return false;
+        if (flag === 'enable-features') return Node.isStringLiteral(value);
+        return (
+          Node.isCallExpression(value) &&
+          Node.isPropertyAccessExpression(value.expression) &&
+          Node.isIdentifier(value.expression.expression) &&
+          value.expression.name.text === 'join' &&
+          value.arguments.length === 1 &&
+          Node.isStringLiteral(value.arguments[0]) &&
+          value.arguments[0].text === ','
+        );
+      }),
+      `stock --${flag} assignment`
+    );
+    if (!Node.isPropertyAccessExpression(call.expression))
+      throw new Error(`${filename}: expected commandLine.appendSwitch`);
+    const commandLine = call.expression.expression.getText();
+    const [name, value] = call.arguments;
+    edits.push({
+      node: value,
+      value: `[${commandLine}.getSwitchValue(${name.getText()}), ${value.getText()}].filter(Boolean).join(",")`,
+    });
+  }
+}
+
+// Host and core share this fallback. Platform handoffs have their own targets
 const relaunch = one(
   calls.filter((call) => {
     if (call.arguments.length !== 0) return false;
