@@ -31,9 +31,7 @@ let
       }
       const native = window.VencordNative;
       const getSettings = native.settings.get;
-      native.settings.get = () => merge(getSettings(), ${
-        builtins.toJSON (builtins.removeAttrs settings [ "themes" ])
-      });
+      native.settings.get = () => merge(getSettings(), ${builtins.toJSON settings});
       ${lib.strings.optionalString (quickCss != null) ''
         native.quickCss.get = async () => ${builtins.toJSON quickCss};
       ''}

@@ -2,6 +2,7 @@
   lib,
   parseRules,
   client ? "vencord",
+  extraPlugins ? { },
 }:
 let
   inherit (import ./casing.nix { inherit lib; }) toSnakeCase;
@@ -52,7 +53,10 @@ let
       lib.strings.toUpper (toSnakeCase name)
     else if builtins.hasAttr name lowerPluginTitlesMask then
       name
-    else if pluginContext && builtins.isAttrs value && value ? enable then
+    # Partial overrides of a user plugin may omit the global enable key
+    else if
+      pluginContext && builtins.isAttrs value && (value ? enable || extraPlugins ? ${name}.enable)
+    then
       capitalizeFirst name
     else
       name;
@@ -72,5 +76,6 @@ let
     ) cfg;
 in
 {
+  pluginName = name: mkNormalizeName "plugins" name { enable = true; };
   mkVencordCfg = mkVencordCfgInner "";
 }

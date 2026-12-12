@@ -6,13 +6,15 @@ let
     {
       pkgs,
       cfg,
-      normalizeModConfig,
-      vencordFullConfig,
-      equicordFullConfig,
-      vesktopFullConfig,
-      equibopFullConfig,
+      fullConfigs,
     }:
     let
+      inherit (fullConfigs)
+        vencordFullConfig
+        equicordFullConfig
+        vesktopFullConfig
+        equibopFullConfig
+        ;
       jsonFormat = pkgs.formats.json { };
       optionalJson = name: value: if value == { } then null else jsonFormat.generate name value;
       desktopSettings = name: normalized: {
@@ -22,20 +24,16 @@ let
       };
     in
     {
-      vencordSettingsFile = jsonFormat.generate "settings.json" (
-        normalizeModConfig.vencord vencordFullConfig
-      );
-      equicordSettingsFile = jsonFormat.generate "equicord-settings.json" (
-        normalizeModConfig.equicord equicordFullConfig
-      );
+      vencordSettingsFile = jsonFormat.generate "settings.json" vencordFullConfig;
+      equicordSettingsFile = jsonFormat.generate "equicord-settings.json" equicordFullConfig;
       discordSettingsFile =
         if cfg.discord.settings == { } then
           null
         else
           jsonFormat.generate "discord-settings.json" (cfg.discord.settings // disabledUpdateSettings);
     }
-    // desktopSettings "vesktop" (normalizeModConfig.vencord vesktopFullConfig)
-    // desktopSettings "equibop" (normalizeModConfig.equicord equibopFullConfig);
+    // desktopSettings "vesktop" vesktopFullConfig
+    // desktopSettings "equibop" equibopFullConfig;
 
   mkThemeFile =
     { pkgs }:

@@ -2,7 +2,7 @@
 let
   isPluginEnabled =
     pluginConfig:
-    builtins.isAttrs pluginConfig && (pluginConfig.enable or pluginConfig.enabled or false);
+    builtins.isAttrs pluginConfig && (pluginConfig.enable or pluginConfig.enabled or false) == true;
 
   schemaHasOptionPath =
     schema: path:
@@ -26,34 +26,13 @@ let
   vencordPlugins = paths.vencord;
   equicordPlugins = paths.equicord;
 
-  mergePlugin = lib.attrsets.recursiveUpdateUntil (
-    _: left: right:
-    !(builtins.isAttrs left && builtins.isAttrs right) || left ? type || right ? type
-  );
-  mergeSchemas = lib.attrsets.zipAttrsWith (_: lib.lists.foldl' mergePlugin { });
-
-  clientSchemasFor =
-    client:
-    [ sharedPlugins ]
-    ++ lib.lists.optional (client == "vencord") vencordPlugins
-    ++ lib.lists.optional (client == "equicord") equicordPlugins;
-
-  # Share merged client schemas across settings files and migration checks
+  # Filtering and migration must agree on which settings belong to a client
   clientSchemas = {
-    none = sharedPlugins;
-    vencord = mergeSchemas [
-      sharedPlugins
-      vencordPlugins
-    ];
-    equicord = mergeSchemas [
-      sharedPlugins
-      equicordPlugins
-    ];
+    vencord = lib.recursiveUpdate sharedPlugins vencordPlugins;
+    equicord = lib.recursiveUpdate sharedPlugins equicordPlugins;
   };
   clientSchemaFor = client: clientSchemas.${client} or sharedPlugins;
-
-  clientHasOptionPath =
-    client: path: lib.lists.any (schema: schemaHasOptionPath schema path) (clientSchemasFor client);
+  clientHasOptionPath = client: schemaHasOptionPath (clientSchemaFor client);
 
   # Compatibility checks cover the clients whose mod config we manage
   # Dorion's browser bootstrap is handled separately by migration callers

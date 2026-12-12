@@ -3,6 +3,7 @@
   pkgs,
   cfg,
   mkVencordCfg,
+  dorionVencordSettings ? mkVencordCfg (lib.recursiveUpdate cfg.config cfg.extraConfig),
   wrapScript,
 }:
 let
@@ -26,7 +27,7 @@ let
   dorionSettings =
     pkgs.runCommand "dorion-vencord-settings-utf16le"
       {
-        settings = builtins.toJSON (mkVencordCfg (lib.attrsets.recursiveUpdate cfg.config cfg.extraConfig));
+        settings = builtins.toJSON dorionVencordSettings;
         passAsFile = [ "settings" ];
         nativeBuildInputs = [ pkgs.iconv ];
       }

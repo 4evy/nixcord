@@ -64,27 +64,6 @@ let
     legcord.configDir = lib.modules.mkDefault "${basePath}/legcord";
   };
 
-  mkAllFullConfigs =
-    cfg: pluginKit:
-    lib.attrsets.mapAttrs'
-      (
-        name: client:
-        lib.attrsets.nameValuePair "${name}FullConfig" (
-          pluginKit.mkFullConfig {
-            inherit client;
-            inherit (cfg) extraConfig;
-            clientConfig = cfg.${name + "Config"};
-          }
-        )
-      )
-      {
-        vencord = null;
-        equicord = null;
-        vesktop = "vencord";
-        equibop = "equicord";
-        goofcord = cfg.goofcord.clientMod;
-      };
-
 in
 {
   inherit
@@ -94,6 +73,5 @@ in
     toSnakeCase
     mkDorionConfigAttrs
     mkConfigDirs
-    mkAllFullConfigs
     ;
 }

@@ -19,34 +19,26 @@ let
     mkSettingsFiles
     mkThemeFile
     mkConfigDirs
-    mkAllFullConfigs
     mkInstalledPackages
     mkFileSpecs
     mkCopyCommands
     ;
 
-  inherit (cfg) parseRules;
-
-  normalizeModConfig = lib.attrsets.genAttrs [ "vencord" "equicord" ] (
-    client: (import ./normalization/normalization.nix { inherit lib parseRules client; }).mkVencordCfg
-  );
-  mkVencordCfg = normalizeModConfig.vencord;
   inherit (pkgs.callPackage ./packages/packages.nix { inherit lib; }) mkFinalPackages;
 
   pluginKit = mkPluginKit {
-    inherit cfg mkVencordCfg;
+    inherit cfg;
     configOptions = options.programs.nixcord.config;
   };
 
-  fullConfigs = mkAllFullConfigs cfg pluginKit;
-
-  inherit (fullConfigs)
-    vencordFullConfig
-    equicordFullConfig
-    vesktopFullConfig
-    equibopFullConfig
-    goofcordFullConfig
-    ;
+  inherit (pluginKit) mkVencordCfg mkFullConfig baseConfigs;
+  fullConfigs = {
+    vencordFullConfig = mkFullConfig "vencord" cfg.vencordConfig;
+    equicordFullConfig = mkFullConfig "equicord" cfg.equicordConfig;
+    vesktopFullConfig = mkFullConfig "vencord" cfg.vesktopConfig;
+    equibopFullConfig = mkFullConfig "equicord" cfg.equibopConfig;
+    goofcordFullConfig = mkFullConfig cfg.goofcord.clientMod cfg.goofcordConfig;
+  };
 
   # Stock desktop builds already include the manifest. Browser builds
   # replace installPhase and still need the post-install hook
@@ -65,17 +57,7 @@ let
 
   quickCss = pkgs.writeText "quickcss.css" cfg.quickCss;
 
-  settings = mkSettingsFiles {
-    inherit
-      pkgs
-      cfg
-      normalizeModConfig
-      vencordFullConfig
-      equicordFullConfig
-      vesktopFullConfig
-      equibopFullConfig
-      ;
-  };
+  settings = mkSettingsFiles { inherit pkgs cfg fullConfigs; };
 
   themes = lib.attrsets.mapAttrs (mkThemeFile { inherit pkgs; }) cfg.config.themes;
 
@@ -90,12 +72,7 @@ let
   dorionAttrs =
     dorionSettings
     // lib.optionalAttrs patchDorion {
-      nixcord_vencord_settings = mkVencordCfg (
-        pluginKit.mkFullConfig {
-          client = "vencord";
-          inherit (cfg) extraConfig;
-        }
-      );
+      nixcord_vencord_settings = baseConfigs.vencord;
     };
 
   dorionConfig =
@@ -110,12 +87,7 @@ let
       import ./legcord.nix { inherit lib pkgs; } {
         inherit client themes;
         browserBuild = mkBrowserBuild { inherit cfg client; };
-        settings = normalizeModConfig.${client} (
-          pluginKit.mkFullConfig {
-            inherit client;
-            inherit (cfg) extraConfig;
-          }
-        );
+        settings = baseConfigs.${client};
         quickCss = if hasNonDefaultDefinition options.programs.nixcord.quickCss then cfg.quickCss else null;
       }
     else
@@ -151,9 +123,7 @@ let
     else
       null;
 
-  goofcordModSettings = builtins.toJSON (
-    normalizeModConfig.${cfg.goofcord.clientMod} goofcordFullConfig
-  );
+  goofcordModSettings = builtins.toJSON fullConfigs.goofcordFullConfig;
 
   goofcordSettingsBootstrapText = ''
     ;localStorage.setItem(
@@ -168,7 +138,7 @@ let
 
   goofcordSettingsBootstrap = pkgs.writeText "goofcord-settings-bootstrap.js" goofcordSettingsBootstrapText;
 
-  enabledGoofcordThemePaths = lib.trivial.pipe (goofcordFullConfig.enabledThemes or [ ]) [
+  enabledGoofcordThemePaths = lib.trivial.pipe (fullConfigs.goofcordFullConfig.enabledThemes or [ ]) [
     (map (lib.strings.removeSuffix ".css"))
     (lib.lists.filter (name: builtins.hasAttr name themes))
     (map (name: themes.${name}))
@@ -338,9 +308,8 @@ let
         mkVencordCfg
         wrapScript
         ;
-      cfg = cfg // {
-        config = pluginKit.configuredConfig;
-      };
+      inherit cfg;
+      dorionVencordSettings = baseConfigs.vencord;
     };
 
   fileSpecs = mkFileSpecs {

@@ -15,11 +15,21 @@ let
   mkPluginKit =
     {
       cfg,
-      mkVencordCfg,
       configOptions,
+      include ? _: true,
     }:
     let
-      configuredConfig = configFromOptions (_: true) configOptions;
+      # Theme contents are files, not part of the upstream settings format
+      configuredConfig = configFromOptions include (removeAttrs configOptions [ "themes" ]);
+      normalizers = lib.genAttrs [ "vencord" "equicord" ] (
+        client:
+        import ../normalization/normalization.nix {
+          inherit lib client;
+          inherit (cfg) parseRules;
+          extraPlugins = cfg.extraConfig.plugins or { };
+        }
+      );
+      inherit (normalizers.vencord) mkVencordCfg pluginName;
       sharedPluginNames = builtins.attrNames sharedPlugins;
       vencordPluginNames = builtins.attrNames vencordPlugins;
       equicordPluginNames = builtins.attrNames equicordPlugins;
@@ -54,56 +64,23 @@ let
       ];
 
       pluginsOf = attrs: attrs.plugins or { };
-      pluginName =
-        name:
-        lib.trivial.pipe { plugins.${name}.enable = true; } [
-          mkVencordCfg
-          pluginsOf
-          builtins.attrNames
-          builtins.head
-        ];
-
-      mergePlugins =
-        configs:
-        lib.trivial.pipe configs [
-          (map pluginsOf)
-          (lib.lists.foldl' lib.attrsets.recursiveUpdate { })
-        ];
-
-      # Independent client overrides must not hide each other's enabled plugins
+      # Compare plugin names after normalization, just as in generated settings
+      # Keep each client's overrides independent of the others
       clientConfigsFor =
         baseConfig:
         let
-          sharedPluginConfig = mergePlugins [
-            baseConfig
-            cfg.extraConfig
-          ];
+          normalizePlugins = attrs: (mkVencordCfg { plugins = pluginsOf attrs; }).plugins;
+          shared = lib.recursiveUpdate (normalizePlugins baseConfig) (normalizePlugins cfg.extraConfig);
         in
-        map
-          (
-            clientConfig:
-            mkVencordCfg {
-              plugins = lib.attrsets.recursiveUpdate sharedPluginConfig (pluginsOf clientConfig);
-            }
-          )
-          (
-            lib.lists.optional (cfg.discord.enable && cfg.discord.vencord.enable) cfg.vencordConfig
-            ++ lib.lists.optional (cfg.discord.enable && cfg.discord.equicord.enable) cfg.equicordConfig
-            ++ lib.lists.optional cfg.vesktop.enable cfg.vesktopConfig
-            ++ lib.lists.optional cfg.equibop.enable cfg.equibopConfig
-            ++ lib.lists.optional cfg.goofcord.enable cfg.goofcordConfig
-            ++ lib.lists.optional cfg.legcord.enable { }
-            ++ lib.lists.optional cfg.dorion.enable { }
-          )
-        ++ lib.lists.optional cfg.browser.enable {
-          plugins = mergePlugins (
-            map mkVencordCfg [
-              baseConfig
-              cfg.extraConfig
-              cfg.browser.extraConfig
-            ]
-          );
-        };
+        map (overrides: { plugins = lib.recursiveUpdate shared (normalizePlugins overrides); }) (
+          lib.optional (cfg.discord.enable && cfg.discord.vencord.enable) cfg.vencordConfig
+          ++ lib.optional (cfg.discord.enable && cfg.discord.equicord.enable) cfg.equicordConfig
+          ++ lib.optional cfg.vesktop.enable cfg.vesktopConfig
+          ++ lib.optional cfg.equibop.enable cfg.equibopConfig
+          ++ lib.optional cfg.goofcord.enable cfg.goofcordConfig
+          ++ lib.optional (cfg.legcord.enable || cfg.dorion.enable) { }
+          ++ lib.optional cfg.browser.enable cfg.browser.extraConfig
+        );
 
       clientConfigs = clientConfigsFor configuredConfig;
       freeformClientConfigs = clientConfigsFor { };
@@ -130,6 +107,10 @@ let
             value
         ) filtered;
 
+      # A value already set under the new key wins over its legacy alias
+      mergeRenamed =
+        old: new: if builtins.isAttrs old && builtins.isAttrs new then lib.recursiveUpdate old new else new;
+
       migrateAttrByPath =
         from: to: attrs:
         let
@@ -141,12 +122,11 @@ let
             }
           ] attrs;
           oldValue = lib.attrsets.getAttrFromPath from attrs;
-          newValue = lib.attrsets.attrByPath to oldValue attrs;
           mergedValue =
-            if builtins.isAttrs oldValue && builtins.isAttrs newValue then
-              lib.attrsets.recursiveUpdate oldValue newValue
+            if lib.hasAttrByPath to attrs then
+              mergeRenamed oldValue (lib.getAttrFromPath to attrs)
             else
-              newValue;
+              oldValue;
         in
         lib.attrsets.recursiveUpdate withoutOld (lib.attrsets.setAttrByPath to mergedValue);
 
@@ -167,12 +147,7 @@ let
             else
               let
                 oldValue = plugins.${oldName};
-                newValue = plugins.${newName} or oldValue;
-                mergedValue =
-                  if builtins.isAttrs oldValue && builtins.isAttrs newValue then
-                    lib.attrsets.recursiveUpdate oldValue newValue
-                  else
-                    newValue;
+                mergedValue = if plugins ? ${newName} then mergeRenamed oldValue plugins.${newName} else oldValue;
               in
               lib.attrsets.removeAttrs (plugins // { ${newName} = mergedValue; }) [ oldName ];
         in
@@ -260,48 +235,25 @@ let
           ];
         };
 
-      # Several clients consume the same filtered base config
-      baseConfigs = lib.attrsets.genAttrs [ "none" "vencord" "equicord" ] (
-        client: filterPluginsFor client configuredConfig
+      # Normalize each layer before merging so upstream spellings and Nix
+      # aliases resolve to one key, with the most specific definition winning
+      freeform =
+        client: attrs: normalizers.${client}.mkVencordCfg (migrateFreeformConfigFor client attrs);
+      baseConfigs = lib.genAttrs [ "vencord" "equicord" ] (
+        client:
+        lib.recursiveUpdate (normalizers.${client}.mkVencordCfg (
+          filterPluginsFor client configuredConfig
+        )) (freeform client cfg.extraConfig)
       );
-
       mkFullConfig =
-        args@{
-          baseConfig ? configuredConfig,
-          extraConfig ? { },
-          clientConfig ? { },
-          client ? null,
-        }:
-        let
-          effectiveClient =
-            if client != null then
-              client
-            else if cfg.discord.vencord.enable then
-              "vencord"
-            else if cfg.discord.equicord.enable then
-              "equicord"
-            else
-              "none";
-          filteredBaseConfig =
-            if args ? baseConfig then
-              filterPluginsFor effectiveClient baseConfig
-            else
-              baseConfigs.${effectiveClient} or baseConfigs.none;
-        in
-        lib.lists.foldl' lib.attrsets.recursiveUpdate filteredBaseConfig [
-          (migrateFreeformConfigFor effectiveClient extraConfig)
-          (migrateFreeformConfigFor effectiveClient clientConfig)
-        ];
+        client: overrides: lib.recursiveUpdate baseConfigs.${client} (freeform client overrides);
     in
     {
       enabledClients = getEnabledClients cfg;
 
       inherit
-        configuredConfig
-        clientHasOptionPath
-        isPluginEnabled
-        pluginsOf
-        mergePlugins
+        mkVencordCfg
+        baseConfigs
         clientConfigs
         freeformClientConfigs
         pluginNameMigrations
@@ -309,8 +261,6 @@ let
         collectDeprecatedPlugins
         collectEnabledEquicordOnlyPlugins
         collectEnabledVencordOnlyPlugins
-        filterPluginsFor
-        migrateFreeformConfigFor
         mkFullConfig
         ;
     };

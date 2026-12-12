@@ -8,32 +8,16 @@
 let
   cfg = config.programs.nixcord;
   jsonFormat = pkgs.formats.json { };
-  inherit (import ../lib { inherit lib; }) mkPluginKit configFromOptions hasNonDefaultDefinition;
-  inherit
-    (import ../lib/normalization/normalization.nix {
-      inherit lib;
-      inherit (cfg) parseRules;
-      client = cfg.browser.client;
-    })
-    mkVencordCfg
-    ;
+  inherit (import ../lib { inherit lib; }) mkPluginKit hasNonDefaultDefinition;
   pluginKit = mkPluginKit {
-    inherit cfg mkVencordCfg;
+    inherit cfg;
     configOptions = options.programs.nixcord.config;
+    # Leave existing browser preferences alone unless explicitly configured
+    include = hasNonDefaultDefinition;
   };
-  # Preserve browser settings that were not explicitly declared in Nix
-  declaredConfig = configFromOptions hasNonDefaultDefinition options.programs.nixcord.config;
-  settings =
-    lib.trivial.pipe
-      [
-        (pluginKit.filterPluginsFor cfg.browser.client declaredConfig)
-        cfg.extraConfig
-        cfg.browser.extraConfig
-      ]
-      [
-        (map (attrs: mkVencordCfg (pluginKit.migrateFreeformConfigFor cfg.browser.client attrs)))
-        (lib.lists.foldl' lib.attrsets.recursiveUpdate { })
-      ];
+  settings = removeAttrs (pluginKit.mkFullConfig cfg.browser.client cfg.browser.extraConfig) [
+    "themes"
+  ];
 in
 {
   options.programs.nixcord.browser = {
@@ -91,9 +75,9 @@ in
     programs.nixcord.browser.settingsFile =
       jsonFormat.generate "nixcord-${cfg.browser.client}-browser-settings.json"
         {
-          settings = builtins.removeAttrs settings [ "themes" ];
+          inherit settings;
           # Vencord requires both backup fields, even when Quick CSS is empty
-          quickCss = cfg.quickCss;
+          inherit (cfg) quickCss;
         };
     programs.nixcord.browser.finalPackage = import ../lib/browser.nix {
       inherit

@@ -16,15 +16,8 @@ let
     mkAssertions
     ;
 
-  inherit
-    (import ./lib/normalization/normalization.nix {
-      inherit lib;
-      inherit (cfg) parseRules;
-    })
-    mkVencordCfg
-    ;
   pluginKit = mkPluginKit {
-    inherit cfg mkVencordCfg;
+    inherit cfg;
     configOptions = options.programs.nixcord.config;
   };
 
