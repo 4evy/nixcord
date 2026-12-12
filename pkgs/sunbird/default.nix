@@ -22,15 +22,15 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "sunbird";
-  version = "0.8.1-unstable-2026-12-11";
+  version = "0.8.1-unstable-2026-12-12";
 
   src = fetchFromGitHub {
     owner = "sunbird-tools";
     repo = "sunbird";
-    rev = "e97acae83b985a7ac5d8018110741623c130ecea";
-    hash = "sha256-S0NNDmfPxScJL0848OvOt4Y98PRtmCOSIKXA5wjjR5I=";
+    rev = "f5d3c13b336d0e002cf5079dc3b22d51c22dd738";
+    hash = "sha256-FDiPQB1gYlEG5qa2NeLRrVKvbkyc1B0HAiybv5nCp1o=";
   };
-  cargoHash = "sha256-aVGKBwfxcBrLAmlbXlGpn1eJHS6H+MthhsAlEohDj6E=";
+  cargoHash = "sha256-Dk6WbhI5WCky7Osd8fxU0Pwr03n1d/fSc0XOanozKsA=";
 
   patches = [
     ./external-launcher.patch
