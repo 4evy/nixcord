@@ -13,7 +13,7 @@
 }:
 let
   appId = "com.discord.libdiscord";
-  runtimeFor = import ./linux-runtime.nix;
+  runtimeFor = import ./runtime.nix;
 
   # Pin the official distro that includes icons independently of client updates
   iconArchive = fetchurl {
@@ -98,7 +98,7 @@ in
       extraInstallCommands = installDesktop;
     }
   else
-    callPackage ./linux-launcher.nix {
+    callPackage ./launcher.nix {
       inherit
         wrapperArgs
         installDesktop

@@ -47,7 +47,7 @@ let
       arg
     ]) commandLineArgs
   );
-  platform = callPackage (if isDarwin then ./darwin.nix else ./linux.nix) (
+  platform = callPackage (if isDarwin then ./darwin else ./linux) (
     {
       inherit wrapperArgs;
     }
@@ -100,7 +100,7 @@ mkPackage (
     };
     passthru = platformAttrs.passthru // {
       # Keep launcher options out of the expensive binary preparation
-      payload = callPackage (if isDarwin then ./darwin-bundle.nix else ./linux-payload.nix) (
+      payload = callPackage (if isDarwin then ./darwin/bundle.nix else ./linux/payload.nix) (
         {
           inherit (finalAttrs) src version;
           meta = finalAttrs.meta // {
@@ -119,12 +119,12 @@ mkPackage (
           sources."${system}-${selectedChannel}"
             or (throw "Discord Phoenix ${selectedChannel} is unavailable on ${system}");
       tests = {
-        desktop = callPackage ./test-desktop.nix { package = finalAttrs.finalPackage; };
+        desktop = callPackage ./tests/desktop.nix { package = finalAttrs.finalPackage; };
       }
       // lib.optionalAttrs isLinux {
         launch =
           let
-            test = callPackage ./test-launch.nix { package = finalAttrs.finalPackage; };
+            test = callPackage ./tests/launch.nix { package = finalAttrs.finalPackage; };
           in
           if isAarch64 then
             test.extend {
@@ -142,7 +142,7 @@ mkPackage (
             test;
       };
       updateScript = lib.getExe (
-        callPackage (if patchStandalone then ./update-patched.nix else ./update.nix) { }
+        callPackage (if patchStandalone then ./update/patched.nix else ./update/stock.nix) { }
       );
     };
   }

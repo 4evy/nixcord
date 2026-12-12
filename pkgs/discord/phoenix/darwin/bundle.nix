@@ -19,10 +19,10 @@
 let
   withSunbird = sunbird != null;
   signPatchedApp = patchStandalone || withSunbird;
-  buildPackage = callPackage ../../../nix/rust-package.nix { };
+  buildPackage = callPackage ../../../../nix/rust-package.nix { };
   daveKeychain = buildPackage {
     pname = "phoenix-dave-keychain";
-    crate = ./patch/dave-keychain.rs;
+    crate = ../patch/dave-keychain.rs;
     nativeBuildInputs = [
       fixDarwinDylibNames
       rcodesign
@@ -96,7 +96,7 @@ stdenvNoCC.mkDerivation {
     executable="$app/Contents/MacOS/$binaryName"
     test -x "$executable"
     ${lib.optionalString patchStandalone ''
-      bun ${./patch/patch.ts} ${patcher} "$executable" arm64-v8a
+      bun ${../patch/patch.ts} ${patcher} "$executable" arm64-v8a
       phoenix-patch-expiry "$executable"
     ''}
     ${
@@ -108,7 +108,7 @@ stdenvNoCC.mkDerivation {
     ${lib.optionalString signPatchedApp ''
       insert_dylib --inplace --no-strip-codesig \
         "${daveKeychain}/lib/libnixcord-dave-keychain.dylib" "$executable"
-      python3 ${./patch/signing.py} rcodesign "$app" "$executable" ${lib.optionalString withSunbird "--sunbird"}
+      python3 ${../patch/signing.py} rcodesign "$app" "$executable" ${lib.optionalString withSunbird "--sunbird"}
     ''}
     ln -s "$executable" "$out/bin/discord-phoenix"
     mkdir -p "$out/nix-support"

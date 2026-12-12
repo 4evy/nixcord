@@ -43,7 +43,7 @@ stdenvNoCC.mkDerivation {
       ln -s DiscordDevelopment "$out/bin/discord-phoenix"
     fi
     ${lib.optionalString patchStandalone ''
-      bun ${./patch/patch.ts} ${patcher} "$hostPath" ${hostAbi}
+      bun ${../patch/patch.ts} ${patcher} "$hostPath" ${hostAbi}
       phoenix-patch-expiry "$hostPath"
     ''}
     runHook postInstall
