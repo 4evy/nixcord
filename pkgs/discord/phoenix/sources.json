@@ -1,8 +1,8 @@
 {
   "aarch64-darwin-canary": {
-    "version": "2.0.101493",
-    "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/osx/arm64/2.0.101493/full.distro",
-    "hash": "sha256:aca9310b1756318d7c3782599f38f09a070bf11f9f2fea472a71885d0918ad76"
+    "version": "2.0.101555",
+    "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/osx/arm64/2.0.101555/full.distro",
+    "hash": "sha256:a96dc5287ae4da71274b7bbc19e53aa851d527484139065a1a202f59536cec7b"
   },
   "aarch64-darwin-development": {
     "version": "2.0.101497",
@@ -10,9 +10,9 @@
     "hash": "sha256:addda42c939ef0264ad267a50edc72b5c7d8d12498235ce586051df477fc4b53"
   },
   "aarch64-darwin-ptb": {
-    "version": "2.0.101304",
-    "url": "https://ptb.dl2.discordapp.net/distro/phoenix/ptb/osx/arm64/2.0.101304/full.distro",
-    "hash": "sha256:c9ab5110807d9e64fe24344cf0479b3a73edbf984305c79ea9d3eab72c466605"
+    "version": "2.0.101505",
+    "url": "https://ptb.dl2.discordapp.net/distro/phoenix/ptb/osx/arm64/2.0.101505/full.distro",
+    "hash": "sha256:f9ab9a0454eca60d0ca6a9366445d2169190602f1e93bc045a6ac525e7f6dbe5"
   },
   "aarch64-darwin-stable": {
     "version": "2.0.101321",
@@ -25,9 +25,9 @@
     "hash": "sha256:86d0af33f9defaaae2e30450b5edc7518e26c1c74f3fedf28d051ff59846c403"
   },
   "x86_64-linux-canary": {
-    "version": "2.0.101493",
-    "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/linux/x64/2.0.101493/full.distro",
-    "hash": "sha256:e5ed0e1e33f0a798b4e3e1ca4f8d987bbc42fa8eb065129edb56756f1faac071"
+    "version": "2.0.101555",
+    "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/linux/x64/2.0.101555/full.distro",
+    "hash": "sha256:0523be7ab4b6dff52259deceabefd381fffce783cb2c73e1cd500b190413a6c9"
   },
   "x86_64-linux-development": {
     "version": "2.0.101497",
@@ -35,9 +35,9 @@
     "hash": "sha256:121dc68dd1ce3b1106cf640c0fa1a60000a1eda8c76a69e55b255a59454deec4"
   },
   "x86_64-linux-ptb": {
-    "version": "2.0.101304",
-    "url": "https://ptb.dl2.discordapp.net/distro/phoenix/ptb/linux/x64/2.0.101304/full.distro",
-    "hash": "sha256:d5c91c410cacaba609aa23c389f2d199abd23a44f6076cc70f0f79810cf01184"
+    "version": "2.0.101505",
+    "url": "https://ptb.dl2.discordapp.net/distro/phoenix/ptb/linux/x64/2.0.101505/full.distro",
+    "hash": "sha256:00a881115473faf4dd542eb3b60fc1a2d51c2f28e4e4bc7975fe15ef20bc0a8e"
   },
   "x86_64-linux-stable": {
     "version": "2.0.101321",
