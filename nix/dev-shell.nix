@@ -2,12 +2,15 @@
 pkgs.mkShellNoCC {
   packages = with pkgs; [
     actionlint
+    deadnix
     git
     jq
     nix-update
     nixfmt
     (callPackage ./bun/bun.nix { })
     npins
+    shellcheck
+    statix
     treefmt
     yamllint
     zizmor
