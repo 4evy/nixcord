@@ -63,10 +63,7 @@
         system.activationScripts.setupDorionVencordSettings = userActivation activationScripts.setupDorionVencordSettings;
       })
       (lib.modules.mkIf (fileSpecs != [ ]) {
-        system.activationScripts.writeDiscordClientFiles = userActivation (asUser ''
-          set -o errexit
-          ${fileCopyCommands "${lib.getExe' pkgs.coreutils "install"} -DT --mode=0644 --"}
-        '');
+        system.activationScripts.writeDiscordClientFiles = userActivation (asUser fileCopyCommands);
       })
     ]
   );

@@ -21,7 +21,7 @@ let
     mkConfigDirs
     mkInstalledPackages
     mkFileSpecs
-    mkCopyCommands
+    installFile
     ;
 
   inherit (pkgs.callPackage ./packages/packages.nix { inherit lib; }) mkFinalPackages;
@@ -224,7 +224,11 @@ let
       ;
   };
 
-  fileCopyCommands = command: mkCopyCommands { inherit fileSpecs command; };
+  fileCopyCommand = installFile pkgs;
+  fileCopyCommands = ''
+    set -o errexit
+    ${lib.concatMapStringsSep "\n" fileCopyCommand fileSpecs}
+  '';
 
   mkUserConfig =
     {
@@ -266,6 +270,7 @@ in
     dorionNeedsActivation
     mkActivationScripts
     fileSpecs
+    fileCopyCommand
     fileCopyCommands
     ;
 }

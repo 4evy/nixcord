@@ -29,8 +29,6 @@
         fileSpecs
         ;
 
-      install = lib.meta.getExe' pkgs.coreutils "install";
-
       fileSpecsByWritable = lib.lists.partition (spec: spec.writable) fileSpecs;
 
       homeFiles = lib.attrsets.genAttrs' fileSpecsByWritable.wrong (
@@ -43,12 +41,7 @@
         spec:
         lib.attrsets.nameValuePair spec.name (
           lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-            run ${install} -DT --mode=644 -- ${
-              lib.escapeShellArgs [
-                spec.src
-                spec.dest
-              ]
-            }
+            run ${common.fileCopyCommand spec}
           ''
         )
       );

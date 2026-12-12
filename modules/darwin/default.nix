@@ -31,30 +31,16 @@
         fileCopyCommands
         ;
 
-      inherit (import ../lib/discord.nix { inherit lib; }) getDiscordConfigDirs;
-
       homeDir = lib.trivial.defaultTo "/Users/${cfg.user}" (
         lib.attrsets.attrByPath [ cfg.user "home" ] null config.users.users
       );
       # Derive defaults from the resolved option so user overrides propagate
       basePath = "${cfg.homeDirectory}/Library/Application Support";
 
-      managedConfigDirs = [
-        cfg.configDir
-      ]
-      ++ lib.lists.optionals cfg.discord.enable (getDiscordConfigDirs cfg)
-      ++ lib.lists.optional cfg.vesktop.enable cfg.vesktop.configDir
-      ++ lib.lists.optional cfg.equibop.enable cfg.equibop.configDir
-      ++ lib.lists.optional cfg.goofcord.enable cfg.goofcord.configDir
-      ++ lib.lists.optional cfg.dorion.enable cfg.dorion.configDir
-      ++ lib.lists.optional cfg.legcord.enable cfg.legcord.configDir;
-
       asUser = script: ''
         sudo --user=${lib.escapeShellArg cfg.user} -- ${pkgs.runtimeShell} -c ${lib.escapeShellArg script}
       '';
       activationScripts = common.mkActivationScripts asUser;
-
-      install = lib.meta.getExe' pkgs.coreutils "install";
 
     in
     lib.modules.mkMerge [
@@ -78,11 +64,7 @@
         '';
       })
       (lib.modules.mkIf (fileSpecs != [ ]) {
-        system.activationScripts.applications.text = lib.modules.mkAfter (asUser ''
-          set -o errexit
-          ${lib.getExe' pkgs.coreutils "mkdir"} --parents -- ${lib.escapeShellArgs managedConfigDirs}
-          ${fileCopyCommands "${install} -DT --mode=0644 --"}
-        '');
+        system.activationScripts.applications.text = lib.modules.mkAfter (asUser fileCopyCommands);
       })
       (lib.modules.mkIf common.dorionNeedsActivation {
         system.activationScripts.applications.text = lib.modules.mkAfter activationScripts.setupDorionVencordSettings;
