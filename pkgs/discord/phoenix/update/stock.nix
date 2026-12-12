@@ -18,12 +18,11 @@ writeShellApplication {
     work=$(mktemp -d "''${sources}.XXXXXX")
     trap 'rm -rf -- "$work"' EXIT
     endpoint=https://updates.discord.com/distributions/phoenix/manifests/latest
-    downloads=()
-    declare -A source
+    declare -A pending source
     queue() {
       local system=$1 platform=$2 arch=$3 channel=$4
       local key="$system-$channel"
-      downloads+=(--output "$work/$key" "$endpoint?channel=$channel&platform=$platform&arch=$arch")
+      pending[$key]="$endpoint?channel=$channel&platform=$platform&arch=$arch"
       source[$key]="https://$channel.dl2.discordapp.net/distro/phoenix/$channel/$platform/$arch"
     }
     for channel in canary development ptb stable; do
@@ -32,25 +31,46 @@ writeShellApplication {
     done
     queue aarch64-linux linux arm64 development
 
-    curl --disable --fail --silent --show-error --parallel --parallel-max 4 --fail-early \
-      --retry 2 --retry-max-time 60 --max-time 30 "''${downloads[@]}"
-
-    for key in "''${!source[@]}"; do
+    validate() {
+      local key=$1
       jq -es --arg key "$key" --arg source "''${source[$key]}" '
         if length != 1 then error("\($key): expected one manifest")
         elif .[0].required_modules == [] then .[0].full
         else error("\($key): standalone host cannot supply required_modules=\(.[0].required_modules)")
         end
-        | select(.host_version | type == "array" and length >= 2 and
-            all(.[]; type == "number" and . >= 0 and . == floor))
+        | if (.host_version | type == "array" and length >= 2 and
+            all(.[]; type == "number" and . >= 0 and . == floor) | not)
+          then error("\($key): invalid host_version=\(.host_version)") end
         | (.host_version | join(".")) as $version
-        | select(.url == "\($source)/\($version)/full.distro")
-        | select(.package_sha256 | test("\\A[0-9a-f]{64}\\z"))
+        | if .url != "\($source)/\($version)/full.distro"
+          then error("\($key): unexpected download URL for \($version)") end
+        | if (.package_sha256 | type == "string" and test("\\A[0-9a-f]{64}\\z") | not)
+          then error("\($key): invalid package_sha256") end
         | {($key): {version: $version, url, hash: ("sha256:" + .package_sha256)}}' \
-        "$work/$key" > "$work/$key.json" || {
-        echo "Invalid Phoenix manifest for $key" >&2
+        "$work/$key" > "$work/$key.json"
+    }
+
+    # curl retries transport errors, but a successful response can fail validation
+    for attempt in 1 2 3; do
+      downloads=()
+      for key in "''${!pending[@]}"; do
+        downloads+=(--output "$work/$key" "''${pending[$key]}")
+      done
+      curl --disable --fail --silent --show-error --parallel --parallel-max 4 --fail-early \
+        --retry 2 --retry-max-time 60 --max-time 30 "''${downloads[@]}"
+
+      for key in "''${!pending[@]}"; do
+        if validate "$key"; then
+          unset 'pending[$key]'
+        fi
+      done
+      (( ''${#pending[@]} )) || break
+      if (( attempt == 3 )); then
+        echo "Invalid Phoenix manifests: ''${!pending[*]}" >&2
         exit 1
-      }
+      fi
+      echo "Retrying Phoenix manifests: ''${!pending[*]}" >&2
+      sleep "$attempt"
     done
     jq -es 'add' "$work"/*.json > "$work/sources.json"
     mv -- "$work/sources.json" "$sources"
