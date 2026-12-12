@@ -4,7 +4,7 @@
   system,
 }:
 let
-  sourcePath = builtins.toPath source;
+  sourcePath = /. + source;
   flake = builtins.getFlake source;
   pkgs = import flake.inputs.nixpkgs {
     inherit system;
