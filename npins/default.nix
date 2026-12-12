@@ -6,10 +6,10 @@ let
   input = lock.nodes.${lock.root}.inputs.nixpkgs-packages;
   source = lock.nodes.${input}.locked;
 in
-assert source.type == "tarball";
+assert source.type == "tarball" || throw "Nixcord expects nixpkgs-packages to be a locked tarball";
 {
   nixpkgs = fetchTarball {
-    url = source.url;
+    inherit (source) url;
     sha256 = source.narHash;
   };
 }
