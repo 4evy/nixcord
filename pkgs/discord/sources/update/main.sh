@@ -18,43 +18,55 @@ done
 # Keep the working file beside the destination so the final rename is atomic
 work=$(mktemp --directory "${sources}.XXXXXX")
 trap 'rm --recursive --force -- "$work"' EXIT
-if [[ -f "$sources" ]]; then
-  cp -- "$sources" "$work/sources.json"
-else
-  echo '{}' >"$work/sources.json"
+previous=$sources
+if [[ ! -f "$previous" ]]; then
+  previous=$work/empty.json
+  echo '{}' >"$previous"
 fi
 
+manifests=()
 for platform in linux osx; do
   for branch in "${branches[@]}"; do
     [[ -n "$branch" ]] || continue
-    echo "Fetching $platform-$branch..."
-    curl --fail --silent --show-error --max-time 30 \
+    key=$platform-$branch
+    echo "Fetching $key..."
+    curl --disable --fail --silent --show-error --max-time 30 \
       --user-agent Discord-Updater/1 --get \
       --data-urlencode "channel=$branch" \
       --data-urlencode "platform=$platform" --data-urlencode arch=x64 \
       https://updates.discord.com/distributions/app/manifests/latest \
-      >"$work/manifest.json"
-    jq --arg key "$platform-$branch" --slurpfile manifest "$work/manifest.json" '
-      # Nix accepts typed hexadecimal hashes without a base64 conversion
-      def ref: {
-        url: (.url // error("Missing source URL")),
-        hash: ("sha256:" + (.package_sha256 // error("Missing source SHA-256")))
-      };
-      $manifest[0] as $manifest
-      | .[$key] = {
-          kind: "distro",
-          version: ($manifest.full.host_version | map(tostring) | join(".")),
-          distro: ($manifest.full | ref),
-          modules: ($manifest.modules | map_values(.full | ref + {
-            version: (.module_version // error("Missing module version"))
-          }))
-        }
-      | del(.[$key + "-krisp"])
-    ' "$work/sources.json" >"$work/updated.json"
-    mv -- "$work/updated.json" "$work/sources.json"
+      >"$work/$key.json"
+    manifests+=(--slurpfile "$key" "$work/$key.json")
   done
 done
 
-jq --sort-keys . "$work/sources.json" >"$work/updated.json"
+jq -esS "${manifests[@]}" '
+  def natural: type == "number" and . >= 0 and . == floor;
+  def ref($key):
+    if (.url | test("\\Ahttps://[^[:space:]]+\\z"))
+      and (.package_sha256 | test("\\A[0-9a-f]{64}\\z"))
+    then {url, hash: ("sha256:" + .package_sha256)}
+    else error("\($key): invalid download") end;
+  def pin($key):
+    if length != 1 then error("\($key): expected one manifest") end
+    | .[0]
+    | if (.full.host_version | type == "array" and length >= 2 and all(.[]; natural))
+        and (.modules | type == "object" and length > 0)
+      then {
+        kind: "distro",
+        version: (.full.host_version | join(".")),
+        distro: (.full | ref($key)),
+        modules: (.modules | map_values(.full |
+          if .module_version | natural then ref($key) + {version: .module_version}
+          else error("\($key): invalid module version") end))
+      }
+      else error("\($key): invalid host version or modules") end;
+
+  if length != 1 or (.[0] | type != "object") then error("Invalid sources file") end
+  | reduce ($ARGS.named | keys[]) as $key (.[0];
+      .[$key] = ($ARGS.named[$key] | pin($key))
+      | del(.[$key + "-krisp"])
+    )
+' "$previous" >"$work/updated.json"
 mv -- "$work/updated.json" "$sources"
 echo "Wrote $sources"
