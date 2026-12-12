@@ -175,7 +175,7 @@ stdenv.mkDerivation (
       inherit moduleSrcs moduleVersions;
       updateScript = lib.getExe (callPackage ./sources/update { inherit branch; });
       inherit (finalAttrs) stageModules;
-      tests = import ./tests.nix { inherit lib stdenv callPackage; };
+      tests = import ./tests { inherit lib stdenv callPackage; };
       commandLineArgsAsList = true;
       krispPatched = hasKrispModule;
     };

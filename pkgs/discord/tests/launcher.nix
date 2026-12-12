@@ -22,7 +22,7 @@ let
       expectedStatus ? 0,
     }:
     let
-      launcher = pkgs.callPackage ../../pkgs/discord/platforms/darwin/launcher {
+      launcher = pkgs.callPackage ../platforms/darwin/launcher {
         configuration = {
           directories = [
             {

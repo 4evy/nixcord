@@ -14,4 +14,4 @@
 // pkgs.lib.attrsets.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
   nixos-activation-safety = import ./nixos-activation-safety.nix { inherit pkgs; };
 }
-// import ../../pkgs/discord/tests.nix pkgs
+// import ../../pkgs/discord/tests pkgs

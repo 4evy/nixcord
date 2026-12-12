@@ -2,19 +2,19 @@
 
 let
   discordAvailable = pkgs.lib.meta.availableOn pkgs.stdenv.hostPlatform (
-    pkgs.callPackage ../../pkgs/discord/metadata.nix { }
+    pkgs.callPackage ../metadata.nix { }
   );
-  discordPackage = pkgs.callPackage ../../pkgs/discord { };
+  discordPackage = pkgs.callPackage ../. { };
   discordSource = pkgs.lib.fileset.toSource {
-    root = ../..;
+    root = ../../..;
     fileset = pkgs.lib.fileset.unions [
-      ../../pkgs/discord
-      ../../pkgs/bun
-      ../../nix/bun
-      ../../nix/rust-package.nix
-      ../../Cargo.toml
-      ../../Cargo.lock
-      ../../package.json
+      ../.
+      ../../bun
+      ../../../nix/bun
+      ../../../nix/rust-package.nix
+      ../../../Cargo.toml
+      ../../../Cargo.lock
+      ../../../package.json
     ];
   };
 

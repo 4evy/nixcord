@@ -41,7 +41,7 @@ pkgs.runCommand "discord-linux-scripts-check"
     printf '{"KEEP":true}\n' > "$linux_config/settings.json"
     chmod 640 "$linux_config/settings.json"
 
-    bash ${../../pkgs/discord/modules/stage.sh} "$store"
+    bash ${../modules/stage.sh} "$store"
 
     for module in discord_desktop_core discord_voice; do
       test ! -L "$linux_modules/$module"
@@ -66,7 +66,7 @@ pkgs.runCommand "discord-linux-scripts-check"
     managed_settings=${pkgs.writeText "managed-settings.json" ''{"KEEP":"declarative"}''}
     ln -sf "$managed_settings" "$linux_config/settings.json"
     printf 'locally modified\n' > "$linux_modules/discord_voice/index.js"
-    bash ${../../pkgs/discord/modules/stage.sh} "$store"
+    bash ${../modules/stage.sh} "$store"
     test "$linux_config/settings.json" -ef "$managed_settings"
     check_staged_voice "$linux_modules"
 
@@ -84,7 +84,7 @@ pkgs.runCommand "discord-linux-scripts-check"
     printf 'writable krisp data\n' > "$darwin_module_data/discord_krisp/module.node"
     printf '{"KEEP":true}\n' > "$darwin_config/settings.json"
 
-    bash ${../../pkgs/discord/modules/stage.sh} "$store"
+    bash ${../modules/stage.sh} "$store"
 
     for module in discord_desktop_core discord_voice; do
       test ! -L "$darwin_modules/$module"

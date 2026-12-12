@@ -9,7 +9,7 @@ pkgs.runCommand "discord-update-sources-check"
     ];
   }
   ''
-    bash ${./scripts/test-discord-update-sources.sh} \
-      ${../../pkgs/discord/sources/update/main.sh}
+    bash ${./sources.sh} \
+      ${../sources/update/main.sh}
     touch "$out"
   ''
