@@ -15,7 +15,14 @@ let
 
   inherit (cfg) homeDirectory xdgConfigHome;
   disabledUpdateSettingsJson = builtins.toJSON disabledUpdateSettings;
-  disabledUpdateSettingsJq = lib.strings.escapeShellArg ". + ${disabledUpdateSettingsJson}";
+  coreutils = lib.getExe' pkgs.coreutils;
+  disabledUpdateSettingsJq = lib.escapeShellArg ''
+    if length == 1 and (.[0] | type) == "object" then
+      .[0] + ${disabledUpdateSettingsJson}
+    else
+      error("expected one Discord settings object")
+    end
+  '';
   dorionSettings =
     pkgs.runCommand "dorion-vencord-settings-utf16le"
       {
@@ -43,16 +50,29 @@ in
 {
   disableDiscordUpdates = wrapScript ''
     set -o errexit -o nounset -o pipefail
-    ${lib.meta.getExe' pkgs.coreutils "mkdir"} --parents -- ${
-      lib.strings.escapeShellArgs ([ cfg.configDir ] ++ discordConfigDirs)
-    }
-    for config_dir in ${lib.strings.escapeShellArgs discordConfigDirs}; do
-      if [ -f "$config_dir/settings.json" ]; then
-        ${lib.meta.getExe' pkgs.jq "jq"} ${disabledUpdateSettingsJq} "$config_dir/settings.json" > "$config_dir/settings.json.tmp" && mv "$config_dir/settings.json.tmp" "$config_dir/settings.json"
-      else
-        echo '${disabledUpdateSettingsJson}' > "$config_dir/settings.json"
-      fi
-    done
+    ${coreutils "mkdir"} --parents -- ${lib.escapeShellArgs ([ cfg.configDir ] ++ discordConfigDirs)}
+    # Declarative settings already include the update flags
+    ${lib.optionalString ((cfg.discord.settings or { }) == { }) ''
+      for config_dir in ${lib.escapeShellArgs discordConfigDirs}; do
+        settings="$config_dir/settings.json"
+        [[ ! -L "$settings" ]] || continue
+        [[ ! -e "$settings" || ( -f "$settings" && -w "$settings" ) ]] || continue
+        (
+          tmp=$(${coreutils "mktemp"} "$settings.XXXXXX")
+          trap '${coreutils "rm"} --force -- "$tmp"' EXIT
+          if [[ -f "$settings" ]]; then
+            if ! ${lib.getExe pkgs.jq} --slurp ${disabledUpdateSettingsJq} "$settings" > "$tmp"; then
+              echo "Nixcord: leaving malformed settings unchanged at $settings" >&2
+              exit 0
+            fi
+            ${coreutils "chmod"} --reference="$settings" "$tmp"
+          else
+            printf '%s\n' '${disabledUpdateSettingsJson}' > "$tmp"
+          fi
+          ${coreutils "mv"} --no-target-directory -- "$tmp" "$settings"
+        )
+      done
+    ''}
   '';
 
   fixDiscordModules = wrapScript ''
