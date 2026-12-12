@@ -1089,6 +1089,22 @@
         };
       };
     };
+    "whoReacted" = {
+      "settings" = {
+        "clickableAvatars" = {
+          "type" = "types.bool";
+        };
+        "reactionLimit" = {
+          "type" = "types.float";
+        };
+        "reactorLimit" = {
+          "type" = "types.int";
+        };
+        "disableReadOnlyChannels" = {
+          "type" = "types.bool";
+        };
+      };
+    };
     "xsOverlay" = {
       "settings" = {
         "webSocketPort" = {
@@ -1688,22 +1704,6 @@
           "type" = "types.bool";
         };
         "echoCancellation" = {
-          "type" = "types.bool";
-        };
-      };
-    };
-    "whoReacted" = {
-      "settings" = {
-        "clickableAvatars" = {
-          "type" = "types.bool";
-        };
-        "reactionLimit" = {
-          "type" = "types.float";
-        };
-        "reactorLimit" = {
-          "type" = "types.int";
-        };
-        "disableReadOnlyChannels" = {
           "type" = "types.bool";
         };
       };
@@ -6299,13 +6299,6 @@
           "type" = "types.bool";
         };
         "disableToasts" = {
-          "type" = "types.bool";
-        };
-      };
-    };
-    "whoReacted" = {
-      "settings" = {
-        "clickableAvatars" = {
           "type" = "types.bool";
         };
       };

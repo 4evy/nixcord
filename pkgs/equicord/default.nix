@@ -9,12 +9,12 @@ let
 in
 buildClientMod (finalAttrs: {
   pname = "equicord";
-  version = "2026-12-05-unstable-2026-12-10";
+  version = "2026-12-05-unstable-2026-12-12";
   src = fetchFromGitHub {
     owner = "Equicord";
     repo = "Equicord";
-    rev = "96c4bc842e6a35942754d246ed9f691896ceb21e";
-    hash = "sha256-XZa5xfHLXx7DnwKC+rlGJB4Eg9+D7tOnjUwa2r8Y7vc=";
+    rev = "a35dd13a88fd0f55d50290e1583b6dce71055d17";
+    hash = "sha256-u9YCSQjU+i0DXU7LP18XEapgR1cGHDbcRY8AUPuHEos=";
   };
   patches = [ ./equicord-content-warning-settings.patch ];
   bunDepsHash = "sha256-hJ6DkXB47rtWxuGFz57ZzL+jjaET6wktZhfRQ8+g95I=";
