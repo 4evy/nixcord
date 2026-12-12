@@ -2,4 +2,4 @@
 # Keep compiler output and dependency cache keys stable between checkouts
 channel = "nightly-2026-12-11"
 profile = "minimal"
-components = ["rustfmt"]
+components = ["clippy", "rustfmt"]

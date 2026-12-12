@@ -1,5 +1,6 @@
 [workspace]
 members = [
+    "pkgs/discord/phoenix/patch",
     "pkgs/discord/platforms/darwin/launcher",
 ]
 resolver = "3"

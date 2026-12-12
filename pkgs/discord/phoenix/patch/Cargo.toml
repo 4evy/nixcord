@@ -1,0 +1,16 @@
+[package]
+name = "phoenix-dave-keychain"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+autobins = false
+
+[lib]
+path = "dave-keychain.rs"
+crate-type = ["cdylib"]
+
+[target.'cfg(target_os = "macos")'.dependencies.objc2-core-foundation]
+version = "0.3.2"
+default-features = false
+features = ["alloc", "CFData", "CFDictionary", "CFError", "CFString"]

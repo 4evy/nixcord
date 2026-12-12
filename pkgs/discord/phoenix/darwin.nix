@@ -1,14 +1,14 @@
 {
   brotli,
   bun,
+  callPackage,
   expiryPatcher,
+  fixDarwinDylibNames,
   insert-dylib,
   lib,
   makeBinaryWrapper,
   python3,
   rcodesign,
-  runCommandCC,
-  rustc,
   patchStandalone,
   patcher,
   sunbird,
@@ -18,23 +18,31 @@ finalAttrs:
 let
   withSunbird = sunbird != null;
   signPatchedApp = patchStandalone || withSunbird;
-  daveKeychain =
-    runCommandCC "phoenix-dave-keychain"
-      {
-        nativeBuildInputs = [
-          rcodesign
-          rustc
-        ];
-      }
-      ''
-        mkdir -p "$out/lib"
-        dylib="$out/lib/libnixcord-dave-keychain.dylib"
-        # Match the host's macOS 13 minimum after stdenv sets its default
-        MACOSX_DEPLOYMENT_TARGET=13.0 rustc --edition 2024 --crate-type cdylib -D warnings \
-          -C opt-level=s -C panic=abort -C linker="$CC" \
-          ${./patch/dave-keychain.rs} -o "$dylib"
-        rcodesign sign --config-file /dev/null "$dylib"
-      '';
+  buildPackage = callPackage ../../../nix/rust-package.nix { };
+  daveKeychain = buildPackage {
+    pname = "phoenix-dave-keychain";
+    crate = ./patch/dave-keychain.rs;
+    nativeBuildInputs = [
+      fixDarwinDylibNames
+      rcodesign
+    ];
+    env = {
+      CARGO_PROFILE_RELEASE_OPT_LEVEL = "s";
+      CARGO_PROFILE_RELEASE_PANIC = "abort";
+      RUSTFLAGS = "-Dwarnings";
+    };
+    # Match the host's macOS 13 minimum after stdenv sets its default
+    preBuild = ''
+      export MACOSX_DEPLOYMENT_TARGET=13.0
+    '';
+    postInstall = ''
+      mv "$out/lib/libphoenix_dave_keychain.dylib" "$out/lib/libnixcord-dave-keychain.dylib"
+    '';
+    postFixup = ''
+      rcodesign sign --config-file /dev/null "$out/lib/libnixcord-dave-keychain.dylib"
+    '';
+    meta.platforms = lib.platforms.darwin;
+  };
 in
 {
   strictDeps = true;
