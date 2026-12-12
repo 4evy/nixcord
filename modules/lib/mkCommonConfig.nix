@@ -48,15 +48,16 @@ let
     goofcordFullConfig
     ;
 
-  vencord = applyPostPatch {
-    inherit cfg;
-    pkg = cfg.discord.vencord.package;
-  };
-
-  equicord = applyPostPatch {
-    inherit cfg;
-    pkg = cfg.discord.equicord.package;
-  };
+  # Stock desktop builds already include the manifest. Browser builds
+  # replace installPhase and still need the post-install hook
+  desktopMod =
+    pkg:
+    if cfg.userPlugins == { } && (pkg.passthru.installsPackageJson or false) then
+      pkg
+    else
+      applyPostPatch { inherit cfg pkg; };
+  vencord = desktopMod cfg.discord.vencord.package;
+  equicord = desktopMod cfg.discord.equicord.package;
 
   isQuickCssUsed = mkIsQuickCssUsed cfg;
 

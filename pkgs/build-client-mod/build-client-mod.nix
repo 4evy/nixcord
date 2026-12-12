@@ -62,6 +62,7 @@ lib.extendMkDerivation {
         cp package.json "$out/"
         runHook postInstall
       '';
+      passthru.installsPackageJson = true;
       passthru.updateScript = callPackage ../bun/update-script.nix { } {
         inherit patches;
         attrPath = pname;
