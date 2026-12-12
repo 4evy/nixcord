@@ -41,18 +41,19 @@ let
     # nix-update 1.16 resolves <nixpkgs> when running flake update hooks
     runtimeEnv.NIX_PATH = "nixpkgs=${pkgs.path}";
     text = ''
-      if [[ "''${1:-}" == --help ]]; then
-        echo 'Usage: nix run .#update -- [PACKAGE ...]'
-        echo 'With no arguments, update all local package pins and dependency hashes'
-        echo 'Targets: ${lib.concatStringsSep " " updatePackages}'
-        echo 'OpenASAR follows the nixpkgs-packages flake input'
-        exit 0
-      fi
       if [[ $# -eq 0 ]]; then
         set -- ${lib.escapeShellArgs updatePackages}
       fi
+      # Shortcuts prepend package names, so help can follow a target
       for package in "$@"; do
         case "$package" in
+          -h|--help)
+            echo 'Usage: nix run .#update -- [PACKAGE ...]'
+            echo 'With no arguments, update all local package pins and dependency hashes'
+            echo 'Targets: ${lib.concatStringsSep " " updatePackages}'
+            echo 'OpenASAR follows the nixpkgs-packages flake input'
+            exit 0
+            ;;
           ${lib.concatStringsSep "|" updatePackages}) ;;
           *) echo "Unknown update target: $package" >&2; exit 1 ;;
         esac
