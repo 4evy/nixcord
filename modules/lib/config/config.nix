@@ -1,6 +1,6 @@
 { lib, ... }:
 let
-  inherit (import ./discord.nix { inherit lib; }) branchDirName getPrimaryDiscordBranch;
+  inherit (import ../discord.nix { inherit lib; }) branchDirName getPrimaryDiscordBranch;
 
   hasNonDefaultDefinition = option: option.highestPrio < (lib.modules.mkOptionDefault null).priority;
 
@@ -30,7 +30,7 @@ let
     cfg.quickCss != ""
     && (appConfig.useQuickCss or cfg.extraConfig.useQuickCss or cfg.config.useQuickCss) == true;
 
-  inherit (import ./normalization/casing.nix { inherit lib; }) toSnakeCase;
+  inherit (import ../normalization/casing.nix { inherit lib; }) toSnakeCase;
 
   mkDorionConfigAttrs =
     cfg:

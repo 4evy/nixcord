@@ -6,7 +6,7 @@
   ...
 }:
 let
-  common = import ../lib/mkCommonConfig.nix {
+  common = import ../lib/config/common.nix {
     inherit
       config
       lib

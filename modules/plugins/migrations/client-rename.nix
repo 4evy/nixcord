@@ -20,7 +20,7 @@ let
   newPath = base ++ migration.to;
   oldOption = lib.attrsets.attrByPath oldPath null options;
   cfg = config.programs.nixcord;
-  inherit (import ../../lib/config.nix { inherit lib; }) hasNonDefaultDefinition;
+  inherit (import ../../lib/config/config.nix { inherit lib; }) hasNonDefaultDefinition;
   inherit (import ../../lib/plugins/schema.nix { inherit lib; })
     getEnabledClients
     clientHasOptionPath

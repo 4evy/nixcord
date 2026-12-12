@@ -25,7 +25,7 @@ in
   options.programs.nixcord = configOptions // {
     userPlugins =
       let
-        coerce = import ../lib/userPlugins.nix { inherit lib; };
+        coerce = import ../lib/plugins/user.nix { inherit lib; };
       in
       lib.options.mkOption {
         type = lib.types.attrsOf (lib.types.coercedTo lib.types.str coerce lib.types.path);

@@ -8,7 +8,7 @@
     "pkgs/discord/patching/launcher/main.ts",
     "pkgs/discord/phoenix/patch/patch.ts",
     "pkgs/discord/platforms/darwin/modules/redirect.cjs",
-    "modules/lib/legcord-build.ts",
+    "modules/lib/legcord/build.ts",
     "packages/slice-executor/src/runner.ts",
     "pkgs/discord/patching/krisp/main.ts"
   ],

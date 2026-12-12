@@ -5,7 +5,7 @@ lib.trivial.pipe
     ./plugins/plugins.nix
     ./files/files.nix
     ./packages/installed.nix
-    ./config.nix
+    ./config/config.nix
     ./discord.nix
   ]
   [

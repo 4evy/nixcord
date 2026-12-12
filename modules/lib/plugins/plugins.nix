@@ -10,7 +10,7 @@ let
     clientHasOptionPath
     getEnabledClients
     ;
-  inherit (import ../config.nix { inherit lib; }) configFromOptions;
+  inherit (import ../config/config.nix { inherit lib; }) configFromOptions;
 
   mkPluginKit =
     {

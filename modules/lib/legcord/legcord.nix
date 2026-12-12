@@ -16,5 +16,5 @@ pkgs.runCommand "legcord-${client}"
     passAsFile = [ "spec" ];
   }
   ''
-    bun ${./legcord-build.ts} "$specPath" ${browserBuild} "$out"
+    bun ${./build.ts} "$specPath" ${browserBuild} "$out"
   ''

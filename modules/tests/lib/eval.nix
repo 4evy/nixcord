@@ -22,7 +22,7 @@
     in
     evaluated.config
     // {
-      _moduleTest.common = import ../../lib/mkCommonConfig.nix {
+      _moduleTest.common = import ../../lib/config/common.nix {
         inherit (evaluated) config options;
         inherit lib pkgs;
       };

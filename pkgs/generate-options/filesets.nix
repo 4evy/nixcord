@@ -39,7 +39,7 @@ in
     ../../tsconfig.base.json
     ../../tsconfig.patching.json
     ../../modules/lib/tsconfig.json
-    ../../modules/lib/legcord-build.ts
+    ../../modules/lib/legcord/build.ts
     ../../vitest.config.ts
     ../../vite.config.shared.ts
     ../../modules/plugins/overrides.json

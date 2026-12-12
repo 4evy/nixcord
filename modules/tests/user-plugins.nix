@@ -7,7 +7,7 @@ let
   rev = "0123456789abcdef0123456789abcdef01234567";
   localPlugin = ../../packages/parser/tests/fixtures/equicord/src/plugins/shared-plugin;
 
-  coerceWith = fetchGit: import ../lib/userPlugins.nix { inherit lib fetchGit; };
+  coerceWith = fetchGit: import ../lib/plugins/user.nix { inherit lib fetchGit; };
   fetches =
     value: expected:
     (coerceWith (

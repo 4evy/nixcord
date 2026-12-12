@@ -9,7 +9,7 @@
 let
   cfg = config.programs.nixcord;
 
-  inherit (import ./. { inherit lib; })
+  inherit (import ../. { inherit lib; })
     applyPostPatch
     mkBrowserBuild
     hasNonDefaultDefinition
@@ -24,7 +24,7 @@ let
     installFile
     ;
 
-  inherit (pkgs.callPackage ./packages/packages.nix { inherit lib; }) mkFinalPackages;
+  inherit (pkgs.callPackage ../packages/packages.nix { inherit lib; }) mkFinalPackages;
 
   pluginKit = mkPluginKit {
     inherit cfg;
@@ -84,7 +84,7 @@ let
   legcordWeb = lib.attrsets.genAttrs [ "vencord" "equicord" ] (
     client:
     if cfg.legcord.enable && cfg.legcord.${client}.enable then
-      import ./legcord.nix { inherit lib pkgs; } {
+      import ../legcord/legcord.nix { inherit lib pkgs; } {
         inherit client themes;
         browserBuild = mkBrowserBuild { inherit cfg client; };
         settings = baseConfigs.${client};
@@ -112,7 +112,7 @@ let
   legcordSettings =
     if cfg.legcord.enable then jsonFormat.generate "legcord-config.json" legcordAttrs else null;
 
-  goofcord = import ./goofcord.nix {
+  goofcord = import ../goofcord.nix {
     inherit
       lib
       pkgs
@@ -150,8 +150,8 @@ let
   inherit (cfg.discord.phoenix) sunbird;
   sunbirdRuntime =
     let
-      catalog = (lib.importJSON ../../pkgs/sunbird/plugin-catalog.json).plugins;
-      bundles = pkgs.callPackage ../../pkgs/sunbird/plugin-catalog.nix { };
+      catalog = (lib.importJSON ../../../pkgs/sunbird/plugin-catalog.json).plugins;
+      bundles = pkgs.callPackage ../../../pkgs/sunbird/plugin-catalog.nix { };
       plugins =
         lib.mapAttrs
           (
@@ -171,7 +171,7 @@ let
     if plugins == { } then
       sunbird.package
     else
-      pkgs.callPackage ../../pkgs/sunbird/with-plugins.nix {
+      pkgs.callPackage ../../../pkgs/sunbird/with-plugins.nix {
         inherit plugins;
         sunbird = sunbird.package;
       };
@@ -205,7 +205,7 @@ let
 
   mkActivationScripts =
     wrapScript:
-    import ./activation.nix {
+    import ../activation.nix {
       inherit
         lib
         pkgs

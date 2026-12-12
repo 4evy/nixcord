@@ -5,5 +5,5 @@
     "noEmit": true,
     "tsBuildInfoFile": "../../node_modules/.cache/legcord.tsbuildinfo"
   },
-  "include": ["legcord-build.ts"]
+  "include": ["legcord/build.ts"]
 }
