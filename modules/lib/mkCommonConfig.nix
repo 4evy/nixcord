@@ -112,116 +112,32 @@ let
   legcordSettings =
     if cfg.legcord.enable then jsonFormat.generate "legcord-config.json" legcordAttrs else null;
 
-  goofcordCanUseSystemMod = cfg.goofcord.enable && cfg.goofcord.package != null;
-
-  goofcordBrowserBuild =
-    if goofcordCanUseSystemMod then
-      mkBrowserBuild {
-        inherit cfg;
-        client = cfg.goofcord.clientMod;
-      }
-    else
-      null;
-
-  goofcordModSettings = builtins.toJSON fullConfigs.goofcordFullConfig;
-
-  goofcordSettingsBootstrapText = ''
-    ;localStorage.setItem(
-      ${
-        builtins.toJSON (
-          if cfg.goofcord.clientMod == "vencord" then "VencordSettings" else "EquicordSettings"
-        )
-      },
-      ${builtins.toJSON goofcordModSettings}
-    );
-  '';
-
-  goofcordSettingsBootstrap = pkgs.writeText "goofcord-settings-bootstrap.js" goofcordSettingsBootstrapText;
-
-  enabledGoofcordThemePaths = lib.trivial.pipe (fullConfigs.goofcordFullConfig.enabledThemes or [ ]) [
-    (map (lib.strings.removeSuffix ".css"))
-    (lib.lists.filter (name: builtins.hasAttr name themes))
-    (map (name: themes.${name}))
-  ];
-
-  goofcordThemeSeparator = pkgs.writeText "goofcord-theme-separator" "\n";
-
-  goofcordThemes =
-    if enabledGoofcordThemePaths == [ ] then
-      pkgs.writeText "goofcord-themes.css" ""
-    else
-      pkgs.concatText "goofcord-themes.css" (
-        lib.strings.intersperse goofcordThemeSeparator enabledGoofcordThemePaths
-      );
-
-  goofcordQuickCss =
-    if isQuickCssUsed cfg.goofcordConfig then quickCss else pkgs.writeText "goofcord-quickcss.css" "";
+  goofcord = import ./goofcord.nix {
+    inherit
+      lib
+      pkgs
+      cfg
+      themes
+      ;
+    fullConfig = fullConfigs.goofcordFullConfig;
+    browserBuild = mkBrowserBuild {
+      inherit cfg;
+      client = cfg.goofcord.clientMod;
+    };
+    quickCss =
+      if isQuickCssUsed cfg.goofcordConfig then quickCss else pkgs.writeText "goofcord-quickcss.css" "";
+  };
 
   finalPackages = mkFinalPackages {
-    inherit sunbirdRuntime patchDorion;
     inherit
       cfg
       vencord
       equicord
-      goofcordBrowserBuild
-      goofcordSettingsBootstrap
-      goofcordQuickCss
-      goofcordThemes
+      sunbirdRuntime
+      patchDorion
       ;
+    goofcord = goofcord.package;
   };
-
-  goofcordSupport =
-    if goofcordCanUseSystemMod then "${finalPackages.goofcord}/share/goofcord" else null;
-
-  goofcordManagedAssetFiles = [
-    "PreVencord.js"
-    "PostVencord.js"
-    "ClientMod.js"
-    "ClientModStyles.css"
-    "QuickCSS.css"
-    "Themes.css"
-  ];
-
-  # Track previous names so GoofCord removes old copies before loading assets
-  goofcordManagedFiles =
-    goofcordManagedAssetFiles
-    ++ map (name: "Nixcord${name}") goofcordManagedAssetFiles
-    ++ [
-      "Vencord.js"
-      "VencordStyles.css"
-      "Equicord.js"
-      "EquicordStyles.css"
-    ];
-
-  goofcordSettingsAssets =
-    if builtins.isAttrs (cfg.goofcord.settings.assets or { }) then
-      cfg.goofcord.settings.assets or { }
-    else
-      { };
-
-  goofcordAttrs =
-    cfg.goofcord.settings
-    // lib.attrsets.optionalAttrs cfg.goofcord.autoscroll.enable { autoscroll = true; }
-    // {
-      assets =
-        goofcordSettingsAssets
-        // cfg.goofcord.extraAssets
-        // lib.attrsets.optionalAttrs (goofcordSupport != null) {
-          PreVencord = "${goofcordSupport}/preVencord.js";
-          PostVencord = "${goofcordSupport}/postVencord.js";
-          ClientMod = "${goofcordSupport}/clientMod.js";
-          ClientModStyles = "${goofcordSupport}/clientMod.css";
-          QuickCSS = "${goofcordSupport}/quickCss.css";
-          Themes = "${goofcordSupport}/themes.css";
-        };
-      managedFiles = goofcordManagedFiles;
-    };
-
-  goofcordSettings =
-    if goofcordSupport != null then
-      jsonFormat.generate "goofcord-settings.json" goofcordAttrs
-    else
-      null;
 
   packages = {
     inherit vencord equicord;
@@ -229,15 +145,7 @@ let
     installed = mkInstalledPackages cfg finalPackages;
   };
 
-  configs = fullConfigs // {
-    inherit
-      dorionAttrs
-      legcordAttrs
-      goofcordAttrs
-      goofcordModSettings
-      goofcordSettingsBootstrapText
-      ;
-  };
+  configs = fullConfigs // goofcord.configs // { inherit dorionAttrs legcordAttrs; };
 
   inherit (cfg.discord.phoenix) sunbird;
   sunbirdRuntime =
@@ -283,7 +191,7 @@ let
     else
       jsonFormat.generate "sunbird-plugins.json" { inherit enabled disabled settings; };
 
-  files = {
+  files = goofcord.files // {
     inherit
       settings
       themes
@@ -291,11 +199,7 @@ let
       dorionConfig
       legcordSettings
       legcordWeb
-      goofcordSettings
-      goofcordSupport
       sunbirdSettings
-      goofcordQuickCss
-      goofcordThemes
       ;
   };
 

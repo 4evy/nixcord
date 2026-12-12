@@ -1,6 +1,7 @@
 {
   lib,
   goofcord,
+  electron,
   stdenv,
   fetchFromGitHub,
   autoPatchelfHook,
@@ -12,7 +13,7 @@
   copyDesktopItems,
   rcodesign,
 }:
-goofcord.overrideAttrs (
+(goofcord.override { inherit electron; }).overrideAttrs (
   finalAttrs: old:
   let
     bunDepsHash = "sha256-Ti4r85p1NPZRC4gPJRXDZwcHloBOberISBGe4bMiJiE=";
@@ -74,27 +75,35 @@ goofcord.overrideAttrs (
       patchShebangs --build node_modules
       runHook postConfigure
     '';
-    buildPhase =
-      builtins.replaceStrings
-        [
-          "bun run build -- --skipTypecheck"
-          "node node_modules/electron-builder/out/cli/cli.js"
-          "-c.npmRebuild=false"
-          "cp -r "
-        ]
-        [
-          "bun run --bun build --skipTypecheck"
-          "bun --bun node_modules/electron-builder/cli.js"
-          "--config.nativeModules.npmRebuild=false"
-          # electron-builder 27 rejects Nix's external library symlinks on Linux
-          "cp -r${lib.optionalString stdenv.hostPlatform.isLinux "L"} "
-        ]
-        old.buildPhase;
+    # electron-builder 27 rejects Nix's external library symlinks on Linux
+    buildPhase = ''
+      runHook preBuild
+
+      bun run --bun build --skipTypecheck
+
+      cp -r${lib.optionalString stdenv.hostPlatform.isLinux "L"} ${electron.dist} electron-dist
+      chmod -R u+w electron-dist
+
+      bun --bun node_modules/electron-builder/cli.js \
+        --dir \
+        -c.electronDist=electron-dist \
+        -c.electronVersion="${electron.version}" \
+        --config.nativeModules.npmRebuild=false
+
+      runHook postBuild
+    '';
+    # Make the compiled renderer scripts available without rebuilding Electron
+    # for each Nixcord configuration
+    postInstall = (old.postInstall or "") + ''
+      mkdir -p "$out/libexec/goofcord"
+      cp assets/{pre,post}Vencord.js "$out/libexec/goofcord/"
+    '';
     meta = (old.meta or { }) // {
       platforms = lib.platforms.linux ++ [ "aarch64-darwin" ];
     };
 
     passthru = (old.passthru or { }) // {
+      rendererAssets = "${finalAttrs.finalPackage}/libexec/goofcord";
       updateScript = callPackage ../bun/update-script.nix { } {
         patches = dependencyPatches;
         attrPath = "goofcord";

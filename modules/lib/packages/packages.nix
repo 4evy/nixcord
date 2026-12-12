@@ -17,10 +17,7 @@ let
       cfg,
       vencord,
       equicord,
-      goofcordBrowserBuild,
-      goofcordSettingsBootstrap,
-      goofcordQuickCss,
-      goofcordThemes,
+      goofcord,
       patchDorion,
       sunbirdRuntime,
     }:
@@ -132,26 +129,7 @@ let
         else
           null;
 
-      goofcord =
-        if cfg.goofcord.package == null || !cfg.goofcord.enable then
-          cfg.goofcord.package
-        else
-          cfg.goofcord.package.overrideAttrs (old: {
-            postInstall = (old.postInstall or "") + ''
-              supportDir="$out/share/goofcord"
-              mkdir --parents "$supportDir"
-
-              cat assets/preVencord.js ${lib.strings.escapeShellArg goofcordSettingsBootstrap} \
-                > "$supportDir/preVencord.js"
-              cp assets/postVencord.js "$supportDir/postVencord.js"
-              cp ${lib.strings.escapeShellArg "${goofcordBrowserBuild}/browser.js"} \
-                "$supportDir/clientMod.js"
-              cp ${lib.strings.escapeShellArg "${goofcordBrowserBuild}/browser.css"} \
-                "$supportDir/clientMod.css"
-              cp ${lib.strings.escapeShellArg goofcordQuickCss} "$supportDir/quickCss.css"
-              cp ${lib.strings.escapeShellArg goofcordThemes} "$supportDir/themes.css"
-            '';
-          });
+      inherit goofcord;
 
       dorion =
         if patchDorion then
