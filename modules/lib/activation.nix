@@ -78,25 +78,31 @@ in
   fixDiscordModules = wrapScript ''
     set -o errexit -o nounset -o pipefail
 
-    for config_dir in ${lib.strings.escapeShellArgs discordModuleConfigDirs}; do
-      [ ! -d "$config_dir" ] && continue
+    for config_dir in ${lib.escapeShellArgs discordModuleConfigDirs}; do
+      [[ -d "$config_dir" ]] || continue
       (
         cd "$config_dir" || exit 0
-        versions=($(${lib.meta.getExe' pkgs.coreutils "ls"} --format=single-column --directory [0-9]*.[0-9]*.[0-9]* 2>/dev/null | ${lib.meta.getExe' pkgs.coreutils "sort"} --version-sort || true))
-        n=''${#versions[@]}
-        if [ "$n" -ge 2 ]; then
-          prev="''${versions[$((n-2))]}"
-          curr="''${versions[$((n-1))]}"
-          prev_modules="$config_dir/$prev/modules"
-          curr_modules="$config_dir/$curr/modules"
-          if [ ! -d "$curr_modules" ] || [ "$(${lib.meta.getExe' pkgs.coreutils "ls"} --almost-all "$curr_modules" 2>/dev/null | ${lib.meta.getExe pkgs.gnugrep} --invert-match '^pending$' | ${lib.meta.getExe' pkgs.coreutils "wc"} --lines)" -eq 0 ]; then
-            if [ -d "$prev_modules" ]; then
-              echo "Copying Discord modules for ''${config_dir##*/} from $prev to $curr"
-              ${lib.meta.getExe' pkgs.coreutils "rm"} --recursive --force "$curr_modules"
-              ${lib.meta.getExe' pkgs.coreutils "cp"} --archive "$prev_modules" "$curr_modules"
-            fi
+        shopt -s nullglob dotglob
+        versions=()
+        for version in [0-9]*.[0-9]*.[0-9]*; do
+          if [[ -d "$version" && ! -L "$version" && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            versions+=("$version")
           fi
-        fi
+        done
+        (( ''${#versions[@]} >= 2 )) || exit 0
+        mapfile -t versions < <(printf '%s\n' "''${versions[@]}" | ${coreutils "sort"} --version-sort)
+        prev="''${versions[-2]}"
+        curr="''${versions[-1]}"
+        [[ -d "$prev/modules" && ! -L "$prev/modules" ]] || exit 0
+        [[ ! -L "$curr/modules" && ( ! -e "$curr/modules" || -d "$curr/modules" ) ]] || exit 0
+
+        # A pending download alone does not count as an installed module
+        for entry in "$curr/modules/"*; do
+          [[ "$entry" == "$curr/modules/pending" ]] || exit 0
+        done
+        echo "Copying Discord modules for ''${config_dir##*/} from $prev to $curr"
+        ${coreutils "rm"} --recursive --force -- "$curr/modules/pending"
+        ${coreutils "cp"} --archive --no-target-directory -- "$prev/modules" "$curr/modules"
       )
     done
   '';
