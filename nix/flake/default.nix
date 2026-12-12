@@ -5,7 +5,7 @@ let
     (inputs.self.rev or null)
     (inputs.self.dirtyRev or null)
   ];
-  packagesFor = pkgs: import ../../pkgs { inherit pkgs revision; };
+  inherit (import ../package-outputs.nix { inherit revision; }) packagesFor overlay;
   forSystem =
     system:
     let
@@ -42,6 +42,5 @@ import ./modules.nix { inherit inputs; }
   output: lib.mapAttrs (_: outputs: outputs.${output}) perSystem
 )
 // {
-  # Like easyOverlay, build against the package set before this overlay.
-  overlays.default = _final: prev: { nixcord = packagesFor prev; };
+  overlays.default = overlay;
 }

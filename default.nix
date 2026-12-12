@@ -9,14 +9,11 @@
   revision ? "main",
 }:
 let
-  packagesFor = pkgs: import ./pkgs { inherit pkgs revision; };
+  inherit (import ./nix/package-outputs.nix { inherit revision; }) packagesFor overlay;
   packages = packagesFor pkgs;
   moduleOutputs = import ./nix/mk-module-outputs.nix {
     file = "${toString ./.}/default.nix";
     getClientPackages = args: packagesFor args.pkgs;
-  };
-  overlay = final: _previous: {
-    nixcord = packagesFor final;
   };
 in
 packages
