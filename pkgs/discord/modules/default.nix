@@ -8,6 +8,9 @@
   configDirName,
   stagedModuleVersions,
 }:
+let
+  inherit (import ../common.nix { inherit lib; }) disabledUpdateSettings;
+in
 writeShellApplication {
   name = "discord-stage-modules";
   runtimeInputs = [
@@ -26,11 +29,7 @@ writeShellApplication {
     DISCORD_STAGED_MODULES = lib.strings.concatStringsSep " " (
       lib.attrsets.attrNames stagedModuleVersions
     );
-    DISCORD_DISABLED_UPDATE_SETTINGS_JSON = builtins.toJSON {
-      SKIP_HOST_UPDATE = true;
-      SKIP_MODULE_UPDATE = true;
-      USE_NEW_UPDATER = false;
-    };
+    DISCORD_DISABLED_UPDATE_SETTINGS_JSON = builtins.toJSON disabledUpdateSettings;
     DISCORD_INSTALLED_MODULES_JSON = builtins.toJSON (
       lib.attrsets.mapAttrs (_: moduleVersion: { installedVersion = moduleVersion; }) stagedModuleVersions
     );

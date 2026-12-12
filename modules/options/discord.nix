@@ -6,13 +6,8 @@
   ...
 }:
 let
-  inherit (import ../lib/discord.nix { inherit lib; }) packageSupportsOverride;
-  branchType = lib.types.enum [
-    "stable"
-    "ptb"
-    "canary"
-    "development"
-  ];
+  inherit (import ../lib/discord.nix { inherit lib; }) packageSupportsOverride releases;
+  branchType = lib.types.enum (map (release: release.branch) releases);
   jsonFormat = pkgs.formats.json { };
   vencordPackage = pkgs.callPackage ../../pkgs/vencord { };
   equicordPackage = pkgs.callPackage ../../pkgs/equicord { };

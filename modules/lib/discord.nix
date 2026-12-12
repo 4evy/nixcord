@@ -1,17 +1,11 @@
 { lib }:
 let
-  branchDirName = {
-    stable = "discord";
-    ptb = "discordptb";
-    canary = "discordcanary";
-    development = "discorddevelopment";
-  };
-
-  disabledUpdateSettings = {
-    SKIP_HOST_UPDATE = true;
-    SKIP_MODULE_UPDATE = true;
-    USE_NEW_UPDATER = false;
-  };
+  inherit (import ../../pkgs/discord/common.nix { inherit lib; })
+    byBranch
+    releases
+    disabledUpdateSettings
+    ;
+  branchDirName = lib.mapAttrs (_: release: release.configDirName) byBranch;
 
   packageSupportsOverride =
     package: argument:
@@ -40,6 +34,8 @@ let
 in
 {
   inherit
+    byBranch
+    releases
     branchDirName
     disabledUpdateSettings
     packageSupportsOverride

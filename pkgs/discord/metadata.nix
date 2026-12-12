@@ -4,22 +4,16 @@
   branch ? "stable",
 }:
 let
-  branches = {
-    stable = "Discord";
-    ptb = "Discord PTB";
-    canary = "Discord Canary";
-    development = "Discord Development";
-  };
-  desktopName = branches.${branch};
+  inherit (import ./common.nix { inherit lib; }) byBranch;
+  inherit (byBranch.${branch}) desktopName;
   isLinux = stdenvNoCC.hostPlatform.isLinux;
   binaryName = if isLinux then lib.strings.replaceString " " "" desktopName else desktopName;
 in
-assert lib.asserts.assertMsg (builtins.hasAttr branch branches)
+assert lib.asserts.assertMsg (builtins.hasAttr branch byBranch)
   "Discord: branch '${branch}' is unavailable on this platform";
 {
   inherit binaryName desktopName;
-  pname = if branch == "stable" then "discord" else "discord-${branch}";
-  configDirName = lib.strings.toLower (lib.strings.replaceString " " "" desktopName);
+  inherit (byBranch.${branch}) pname configDirName;
   # Paths are relative to $out for shared installers and platform launchers
   # Linux modules sit beside resources; Darwin modules live inside resources
   layout =

@@ -1,6 +1,8 @@
 { pkgs, packages }:
 let
   inherit (pkgs) lib;
+  inherit (import ../../pkgs/discord/common.nix { inherit lib; }) releases;
+  discordPackages = map (release: release.pname) releases;
   pluginPackages = [
     "equicord"
     "vencord"
@@ -10,36 +12,25 @@ let
     program = lib.getExe package;
     meta = { inherit description; };
   };
-  updatePackages = builtins.filter (name: builtins.hasAttr name packages) [
-    "discord-patch-tools"
-    "discord"
-    "discord-ptb"
-    "discord-canary"
-    "discord-development"
-    "discord-phoenix"
-    "discord-phoenix-patched"
-    "sunbird"
-    "equicord"
-    "vencord"
-    "goofcord"
-    "generate"
-  ];
-  updateFiles =
-    lib.genAttrs [
-      "discord"
-      "discord-ptb"
-      "discord-canary"
-      "discord-development"
-    ] (_: "pkgs/discord/sources/sources.json")
-    // {
-      discord-patch-tools = "pkgs/discord/patching/default.nix";
-      generate = "pkgs/generate-options/node-modules.nix";
-    };
   directUpdates = [
     "discord-phoenix"
     "discord-phoenix-patched"
     "sunbird"
   ];
+  updatePackages = builtins.filter (name: packages ? ${name}) (
+    [ "discord-patch-tools" ]
+    ++ discordPackages
+    ++ directUpdates
+    ++ pluginPackages
+    ++ [
+      "goofcord"
+      "generate"
+    ]
+  );
+  updateFiles = lib.genAttrs discordPackages (_: "pkgs/discord/sources/sources.json") // {
+    discord-patch-tools = "pkgs/discord/patching/default.nix";
+    generate = "pkgs/generate-options/node-modules.nix";
+  };
   update = pkgs.writeShellApplication {
     name = "update";
     runtimeInputs = [

@@ -5,6 +5,7 @@
 let
   inherit (pkgs) callPackage lib;
 
+  inherit (import ./discord/common.nix { inherit lib; }) releases;
   availableOnHost = lib.meta.availableOn pkgs.stdenv.hostPlatform;
   phoenix = callPackage ./discord/phoenix { sunbird = null; };
   phoenixChannels = [
@@ -28,12 +29,15 @@ in
   docs-json = docsArtifacts.json;
 }
 // lib.optionalAttrs (availableOnHost (callPackage ./discord/metadata.nix { })) (
-  lib.mapAttrs (_: args: callPackage ./discord ({ inherit (pkgs) openasar; } // args)) {
-    discord = { };
-    discord-ptb.branch = "ptb";
-    discord-canary.branch = "canary";
-    discord-development.branch = "development";
-  }
+  lib.genAttrs' releases (
+    { branch, pname, ... }:
+    lib.nameValuePair pname (
+      callPackage ./discord {
+        inherit branch;
+        inherit (pkgs) openasar;
+      }
+    )
+  )
 )
 // lib.attrsets.filterAttrs (_: availableOnHost) (
   {
