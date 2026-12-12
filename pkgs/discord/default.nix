@@ -75,6 +75,12 @@ assert lib.asserts.assertMsg (
   !(withVencord && withEquicord)
 ) "Discord: Vencord and Equicord cannot both be enabled";
 assert lib.asserts.assertMsg (
+  !withVencord || vencord != null
+) "Discord: withVencord requires a vencord package";
+assert lib.asserts.assertMsg (
+  !withEquicord || equicord != null
+) "Discord: withEquicord requires an equicord package";
+assert lib.asserts.assertMsg (
   !stdenv.hostPlatform.isDarwin
   || (builtins.isList commandLineArgs && builtins.all builtins.isString commandLineArgs)
 ) "Discord: commandLineArgs must be a list of strings on Darwin";
