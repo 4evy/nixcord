@@ -12,10 +12,16 @@ inputs:
     description: Space-separated workflow filenames to dispatch in order
     required: true
 
+outputs:
+  dispatched:
+    description: Whether follow-up workflows were dispatched for a newer revision
+    value: ${{ steps.dispatch.outputs.dispatched }}
+
 runs:
   using: composite
   steps:
-    - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+    - id: dispatch
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       env:
         BRANCH: ${{ inputs.branch }}
         BASE_SHA: ${{ inputs.base-sha }}
@@ -26,9 +32,11 @@ runs:
           const { data } = await github.rest.git.getRef({ ...context.repo, ref: `heads/${branch}` })
           if (data.object.sha === base) {
             core.notice(`No new revision on ${branch}`)
+            core.setOutput('dispatched', false)
             return
           }
           for (const workflow of workflows.trim().split(/\s+/)) {
             await github.rest.actions.createWorkflowDispatch({ ...context.repo, workflow_id: workflow, ref: branch })
             core.info(`Dispatched ${workflow} on ${branch}`)
           }
+          core.setOutput('dispatched', true)

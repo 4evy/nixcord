@@ -106,6 +106,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
 
       - name: Restart update if the branch moved
+        id: retry
         if: steps.commit.outcome == 'failure'
         uses: $/.github/actions/dispatch-if-updated
         with:
@@ -113,8 +114,8 @@ jobs:
           base-sha: ${{ inputs.base-sha }}
           workflows: update-plugins.yaml
 
-      - name: Stop after failed publication
-        if: steps.commit.outcome == 'failure'
+      - name: Fail unless a fresh update was dispatched
+        if: steps.commit.outcome == 'failure' && steps.retry.outputs.dispatched != 'true'
         run: exit 1
 
       - name: Rebuild published documentation
