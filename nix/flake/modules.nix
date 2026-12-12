@@ -1,5 +1,5 @@
 { inputs }:
-import ../mk-module-outputs.nix {
+import ../exports/modules.nix {
   file = "${inputs.self.outPath}/flake.nix";
   getClientPackages =
     { config, pkgs }:

@@ -7,7 +7,7 @@ pkgs.mkShellNoCC {
     jq
     nix-update
     nixfmt
-    (callPackage ./bun/bun.nix { })
+    (callPackage ../bun/bun.nix { })
     npins
     shellcheck
     statix

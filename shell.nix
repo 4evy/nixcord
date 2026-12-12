@@ -4,4 +4,4 @@
   nixpkgs ? sources.nixpkgs,
   pkgs ? import nixpkgs { inherit system; },
 }:
-import ./nix/dev-shell.nix { inherit pkgs; }
+import ./nix/shells/dev.nix { inherit pkgs; }

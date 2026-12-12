@@ -1,6 +1,6 @@
 { revision }:
 let
-  packagesFor = pkgs: import ../pkgs { inherit pkgs revision; };
+  packagesFor = pkgs: import ../../pkgs { inherit pkgs revision; };
 in
 {
   inherit packagesFor;

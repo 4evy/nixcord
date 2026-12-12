@@ -9,9 +9,9 @@
   revision ? "main",
 }:
 let
-  inherit (import ./nix/package-outputs.nix { inherit revision; }) packagesFor overlay;
+  inherit (import ./nix/exports/packages.nix { inherit revision; }) packagesFor overlay;
   packages = packagesFor pkgs;
-  moduleOutputs = import ./nix/mk-module-outputs.nix {
+  moduleOutputs = import ./nix/exports/modules.nix {
     file = "${toString ./.}/default.nix";
     getClientPackages = args: packagesFor args.pkgs;
   };

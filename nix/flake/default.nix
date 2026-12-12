@@ -5,7 +5,7 @@ let
     (inputs.self.rev or null)
     (inputs.self.dirtyRev or null)
   ];
-  inherit (import ../package-outputs.nix { inherit revision; }) packagesFor overlay;
+  inherit (import ../exports/packages.nix { inherit revision; }) packagesFor overlay;
   forSystem =
     system:
     let
@@ -23,9 +23,9 @@ let
         treefmt = treefmt.config.build.check inputs.self;
       };
       devShells = {
-        default = import ../dev-shell.nix { inherit pkgs; };
-        rust = import ../rust-shell.nix { inherit pkgs; };
-        ci = import ../ci-shell.nix {
+        default = import ../shells/dev.nix { inherit pkgs; };
+        rust = import ../shells/rust.nix { inherit pkgs; };
+        ci = import ../shells/ci.nix {
           pkgs = import inputs.nixpkgs-ci { inherit system; };
         };
       };

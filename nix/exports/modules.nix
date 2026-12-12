@@ -17,4 +17,4 @@ builtins.mapAttrs (
     default = module;
     nixcord = module;
   }
-) (import ./module-specs.nix)
+) (import ./specs.nix)

@@ -7,7 +7,7 @@ let
   testLib = import ./lib { inherit pkgs; };
   inherit (testLib) lib stubs;
   system = pkgs.stdenv.hostPlatform.system;
-  specs = import ../../nix/module-specs.nix;
+  specs = import ../../nix/exports/specs.nix;
   stubFor = {
     homeModules = stubs.hm;
     hjemModules = stubs.hjem;
