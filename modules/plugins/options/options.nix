@@ -9368,11 +9368,26 @@ in
     };
   };
   "whoReacted" = {
-    enable = lib.options.mkEnableOption "Renders the avatars of users who reacted to a message (Shared between Vencord and Equicord)";
+    enable = lib.options.mkEnableOption "Renders the avatars of users who reacted to a message (Equicord-only)";
     "clickableAvatars" = lib.options.mkOption {
       type = lib.types.bool;
       description = "While this is enabled, clicking a reacting user's avatar will open their profile instead of adding the reaction (restart required)";
       default = true;
+    };
+    "disableReadOnlyChannels" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Disable showing for messages sent in channels that you cannot send messages, such as announcement channels";
+      default = false;
+    };
+    "reactionLimit" = lib.options.mkOption {
+      type = lib.types.float;
+      description = "Only show for messages with at most this many reactions";
+      default = 8.0;
+    };
+    "reactorLimit" = lib.options.mkOption {
+      type = lib.types.int;
+      description = "Only show for reactions with at most this many users who reacted (0 to always show)";
+      default = 0;
     };
   };
   "whosWatching" = {

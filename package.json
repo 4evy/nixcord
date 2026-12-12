@@ -45,7 +45,7 @@
     "fallow": "3.57.0",
     "svelte": "^5.60.2",
     "typescript": "7.1.0-beta",
-    "vencord": "https://github.com/Vendicated/Vencord/archive/d2ca11f59747f1c4fb7c10a3fee62c2ef40186f2.tar.gz",
+    "vencord": "https://github.com/Vendicated/Vencord/archive/7d6d15f29979cd557232362909290060dbc22cdc.tar.gz",
     "vite": "8.4.2",
     "vitest": "5.1.2"
   },

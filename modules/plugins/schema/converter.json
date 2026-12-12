@@ -377,7 +377,7 @@
   "webScreenShareFixes": {"settings":{"betterCodecs":{"type":"types.bool","default":false}}},
   "webpackTarball": {"settings":{"patched":{"type":"types.bool","default":true}}},
   "whitelistedEmojis": {"settings":{"defaultEmojis":{"type":"types.bool","default":true},"serverEmojis":{"type":"types.bool","default":true},"disableToasts":{"type":"types.bool","default":false}}},
-  "whoReacted": {"settings":{"clickableAvatars":{"type":"types.bool","default":true}}},
+  "whoReacted": {"settings":{"clickableAvatars":{"type":"types.bool","default":true},"disableReadOnlyChannels":{"type":"types.bool","default":false},"reactionLimit":{"type":"types.float","default":{"__nixRaw":"8.0"}},"reactorLimit":{"type":"types.int","default":0}}},
   "whosWatching": {"settings":{"showPanel":{"type":"types.bool","default":true}}},
   "wigglyText": {"settings":{"intensity":{"type":"types.float","default":{"__nixRaw":"4.0"}}}},
   "writeUpperCase": {"settings":{"blockedWords":{"type":"types.str","default":"http, https, ok"}}},

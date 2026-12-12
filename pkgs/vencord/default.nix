@@ -9,12 +9,12 @@ let
 in
 buildClientMod (finalAttrs: {
   pname = "vencord";
-  version = "1.15.22-unstable-2026-12-08";
+  version = "1.15.22-unstable-2026-12-12";
   src = fetchFromGitHub {
     owner = "Vendicated";
     repo = "Vencord";
-    rev = "d2ca11f59747f1c4fb7c10a3fee62c2ef40186f2";
-    hash = "sha256-cpMJLNVFCONAGSRxY7Mq5SLnvzD0pLl4GzqRwunR/ek=";
+    rev = "7d6d15f29979cd557232362909290060dbc22cdc";
+    hash = "sha256-3A1aV/3CHvabRc8+z43cW4NPAMoY4Dau30YxEg7zKHg=";
   };
   bunDepsHash = "sha256-yFwPl8fcKGfSKGKehIpyYyG8dB+Uwys7bag/2JCgjJU=";
   inherit buildWebExtension;
