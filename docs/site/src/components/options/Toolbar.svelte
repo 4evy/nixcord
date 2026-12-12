@@ -1,9 +1,9 @@
 <script lang="ts">
 import Search from '@lucide/svelte/icons/search';
 import X from '@lucide/svelte/icons/x';
-import { focusClass } from '../classes';
-import type { OptionCategoryFilter } from '../types';
-import OptionCategoryIcon from './OptionCategoryIcon.svelte';
+import { focusClass } from '../../classes';
+import type { OptionCategoryFilter } from '../../types';
+import OptionCategoryIcon from './CategoryIcon.svelte';
 
 let {
   category = $bindable(),

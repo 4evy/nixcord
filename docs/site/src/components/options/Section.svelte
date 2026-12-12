@@ -1,10 +1,10 @@
 <script lang="ts">
 import ChevronRight from '@lucide/svelte/icons/chevron-right';
-import { focusClass } from '../classes';
-import type { OptionSection } from '../types';
-import OptionCategoryIcon from './OptionCategoryIcon.svelte';
-import OptionDefinition from './OptionDefinition.svelte';
-import PluginOptionGroup from './PluginOptionGroup.svelte';
+import { focusClass } from '../../classes';
+import type { OptionSection } from '../../types';
+import OptionCategoryIcon from './CategoryIcon.svelte';
+import OptionDefinition from './Definition.svelte';
+import PluginOptionGroup from './PluginGroup.svelte';
 
 let {
   filtering = false,

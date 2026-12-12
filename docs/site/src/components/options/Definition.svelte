@@ -2,11 +2,11 @@
 import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import Link from '@lucide/svelte/icons/link';
 import type { Snippet } from 'svelte';
-import { focusClass, linkClass, literalCodeClass } from '../classes';
-import { stringifyDocValue } from '../options';
-import type { OptionEntry } from '../types';
-import CodeBlock from './CodeBlock.svelte';
-import OptionName from './OptionName.svelte';
+import { focusClass, linkClass, literalCodeClass } from '../../classes';
+import { stringifyDocValue } from '../../options';
+import type { OptionEntry } from '../../types';
+import CodeBlock from '../CodeBlock.svelte';
+import OptionName from './Name.svelte';
 
 let {
   option,

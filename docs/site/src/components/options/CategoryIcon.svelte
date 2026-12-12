@@ -1,7 +1,7 @@
 <script lang="ts">
 import Settings2 from '@lucide/svelte/icons/settings-2';
-import type { OptionCategory } from '../types';
-import ProjectLogo from './ProjectLogo.svelte';
+import type { OptionCategory } from '../../types';
+import ProjectLogo from '../ProjectLogo.svelte';
 
 let { category, compact = false }: { category: OptionCategory; compact?: boolean } = $props();
 </script>

@@ -8,12 +8,12 @@
     "dev": "bun --bun vite --host 127.0.0.1",
     "predev:options": "bun run build:dependencies && bun run generate-social-preview",
     "dev:options": "bun run prepare-options && bun --bun vite --host 127.0.0.1",
-    "generate-logo": "bun scripts/generate-nixcord-logo.ts",
+    "generate-logo": "bun scripts/generate/logo.ts",
     "prebuild": "bun run build:dependencies && bun run generate-social-preview",
     "build": "bun --bun vite build",
     "check": "bun --bun tsc --noEmit --project tsconfig.json",
     "preview": "bun --bun vite preview --host 127.0.0.1",
-    "generate-social-preview": "bun run generate-logo && bun scripts/generate-social-preview.ts",
+    "generate-social-preview": "bun run generate-logo && bun scripts/generate/preview.ts",
     "build:dependencies": "bun run --cwd ../.. build:packages"
   },
   "dependencies": {

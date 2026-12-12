@@ -1,7 +1,7 @@
 <script lang="ts">
-import { getPluginOptionLabel } from '../options';
-import type { PluginOptionGroup } from '../types';
-import OptionDefinition from './OptionDefinition.svelte';
+import { getPluginOptionLabel } from '../../options';
+import type { PluginOptionGroup } from '../../types';
+import OptionDefinition from './Definition.svelte';
 
 let {
   filtering = false,

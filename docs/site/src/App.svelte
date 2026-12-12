@@ -6,7 +6,7 @@ import CommunitySection from './components/CommunitySection.svelte';
 import IntroductionSection from './components/IntroductionSection.svelte';
 import ManualNav from './components/ManualNav.svelte';
 import ModuleStack from './components/ModuleStack.svelte';
-import OptionsReference from './components/OptionsReference.svelte';
+import OptionsReference from './components/options/Reference.svelte';
 import SettingsConverter from './components/SettingsConverter.svelte';
 import SunbirdFeature from './components/SunbirdFeature.svelte';
 </script>

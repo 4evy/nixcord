@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onMount, tick, untrack } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
-import { focusClass, paragraphClass } from '../classes';
+import { focusClass, paragraphClass } from '../../classes';
 import {
   categoryFromSectionHash,
   filterAndGroupOptions,
@@ -11,15 +11,15 @@ import {
   parseOptionSearchState,
   resolveOptionHashTarget,
   serializeOptionSearchState,
-} from '../options';
+} from '../../options';
 import type {
   OptionCategory,
   OptionCategoryFilter,
   OptionEntry,
   OptionReferenceSearchState,
-} from '../types';
-import OptionSection from './OptionSection.svelte';
-import OptionsToolbar from './OptionsToolbar.svelte';
+} from '../../types';
+import OptionSection from './Section.svelte';
+import OptionsToolbar from './Toolbar.svelte';
 
 const initialSearchState =
   typeof window === 'undefined'
