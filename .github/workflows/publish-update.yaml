@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       kind:
-        description: Update type (plugins or discord)
+        description: Update type (plugins, discord, or phoenix-patched)
         required: true
         type: string
       base-sha:
@@ -57,17 +57,17 @@ jobs:
         with:
           install-dependencies: "false"
 
+      - uses: $/.github/actions/setup-uv
+
       - name: Describe update
         id: message
         env:
           UPDATE_KIND: ${{ inputs.kind }}
         run: |
           case "$UPDATE_KIND" in
-            discord)
-              paths=(
-                pkgs/discord/sources/sources.json pkgs/discord/phoenix/sources.json
-                pkgs/discord/patching/default.nix
-              )
+            discord|phoenix-patched)
+              files=$(.github/scripts/discord-update.py "$UPDATE_KIND" --paths)
+              mapfile -t paths <<< "$files"
               ;;
             plugins)
               paths=(
@@ -76,11 +76,13 @@ jobs:
                 pkgs/generate-options docs/site.nix pkgs/goofcord/default.nix
                 pkgs/goofcord/bun.lock
                 package.json bun.lock modules/plugins
+                pkgs/sunbird/default.nix pkgs/sunbird/phoenix-sources.json
+                pkgs/sunbird/plugin-catalog.json pkgs/sunbird/runtime-version
               )
               ;;
             *) echo "::error::Unknown update kind"; exit 1 ;;
           esac
-          message=$(python3 .github/scripts/update-message.py "$UPDATE_KIND" "${paths[@]}")
+          message=$(.github/scripts/update-message.py "$UPDATE_KIND" "${paths[@]}")
           delimiter=$(openssl rand -hex 16)
           {
             echo "files=${paths[*]}"

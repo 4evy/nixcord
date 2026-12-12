@@ -1,10 +1,15 @@
-name: Update Discord
+name: Update Discord Sources
 
 on:
   workflow_call:
+    inputs:
+      kind:
+        description: Update type (discord or phoenix-patched)
+        default: discord
+        type: string
     outputs:
       commit-sha:
-        description: SHA of the published Discord update, if any
+        description: SHA of the published update, if any
         value: ${{ jobs.publish.outputs.commit-sha }}
 
 permissions: {}
@@ -15,12 +20,13 @@ defaults:
 
 jobs:
   update-discord:
-    name: Update and verify Discord
+    name: Generate ${{ inputs.kind }} update
     runs-on: ubuntu-26.04
     timeout-minutes: 360
     outputs:
       base-sha: ${{ steps.prepare-update.outputs.base-sha }}
       changed: ${{ steps.sources.outputs.changed }}
+      matrix: ${{ steps.sources.outputs.matrix }}
     permissions:
       contents: read
 
@@ -31,103 +37,79 @@ jobs:
           persist-credentials: false
 
       - uses: $/.github/actions/install-nix
+      - uses: $/.github/actions/setup-uv
 
-      - name: Check Discord manifests and update sources
+      - name: Refresh and validate source pins
         id: sources
-        run: |
-          set -o errexit -o nounset -o pipefail
-          nix run .#update-discord
-          python3 - <<'PY'
-          import json
-          import os
-          import subprocess
-          from pathlib import Path
-
-          def sources(path):
-              previous = json.loads(subprocess.check_output(["git", "show", f"HEAD:{path}"]))
-              return previous, json.loads(Path(path).read_text())
-
-          previous, current = sources("pkgs/discord/sources/sources.json")
-          old_phoenix, phoenix = sources("pkgs/discord/phoenix/sources.json")
-          tools_changed = subprocess.run([
-              "git", "diff", "--quiet", "HEAD", "--", "pkgs/discord/patching/default.nix"
-          ]).returncode != 0
-          changed = previous != current or tools_changed or old_phoenix != phoenix
-          packages = []
-          for branch in ("stable", "ptb", "canary", "development"):
-              key = f"linux-{branch}"
-              if previous.get(key) != current.get(key) or tools_changed:
-                  packages.append(".#discord" if branch == "stable" else f".#discord-{branch}")
-              key = f"x86_64-linux-{branch}"
-              if old_phoenix.get(key) != phoenix[key]:
-                  packages.append(f".#discord-phoenix-{branch}")
-          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              print(f"changed={str(changed).lower()}", file=output)
-              print(f"packages={' '.join(packages)}", file=output)
-          if not changed:
-              print("::notice::Discord manifests match pinned sources; skipping downloads and builds")
-          PY
-
-      - name: Validate sources
-        run: |
-          set -o errexit -o nounset -o pipefail
-          jq --exit-status --slurp '
-            def validHash:
-              type == "string"
-              and test("^sha256(-[A-Za-z0-9+/]{43}=|:[0-9a-fA-F]{64})$");
-            def validDownload:
-              (.url | type == "string" and startswith("https://"))
-              and (.hash | validHash);
-            def validSource:
-              .kind == "distro"
-              and (.version | type == "string" and length > 0)
-              and (.distro | validDownload)
-              and (.modules | type == "object" and length > 0)
-              and all(.modules[];
-                (.version | type == "number")
-                and validDownload
-              );
-            def phoenixKeys:
-              ([("aarch64-darwin", "x86_64-linux") as $system
-                | ("canary", "development", "ptb", "stable")
-                | "\($system)-\(.)"] + ["aarch64-linux-development"] | sort);
-            length == 2
-            and (.[0] | length == 8
-              and all(keys[]; test("^(linux|osx)-(stable|ptb|canary|development)$"))
-              and all(.[]; validSource))
-            and (.[1] | keys == phoenixKeys
-              and all(.[]; (.version | type == "string" and length > 0) and validDownload))
-          ' pkgs/discord/sources/sources.json pkgs/discord/phoenix/sources.json
-
-      - name: Build changed x86-64 Linux Discord channels
-        if: steps.sources.outputs.packages != ''
         env:
-          DISCORD_PACKAGES: ${{ steps.sources.outputs.packages }}
+          UPDATE_KIND: ${{ inputs.kind }}
         run: |
           set -o errexit -o nounset -o pipefail
-          read -r -a packages <<< "$DISCORD_PACKAGES"
-          nix build --no-link --print-build-logs "${packages[@]}"
+          case "$UPDATE_KIND" in
+            discord) nix run .#update-discord ;;
+            phoenix-patched) nix run .#update -- discord-phoenix-patched ;;
+            *) echo "::error::Unknown update kind"; exit 1 ;;
+          esac
+          .github/scripts/discord-update.py "$UPDATE_KIND"
 
-      - name: Prepare verified source update
+      - name: Prepare candidate source update
         id: prepare-update
         if: steps.sources.outputs.changed == 'true'
         uses: $/.github/actions/upload-update
         with:
-          kind: discord
-          paths: |-
-            pkgs/discord/sources/sources.json
-            pkgs/discord/phoenix/sources.json
-            pkgs/discord/patching/default.nix
+          kind: ${{ inputs.kind }}
+          paths: ${{ steps.sources.outputs.paths }}
 
-  publish:
-    name: Publish verified Discord update
+  verify:
+    name: Verify ${{ inputs.kind }} on ${{ matrix.system }}
     needs: update-discord
     if: needs.update-discord.outputs.changed == 'true'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.update-discord.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 360
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.update-discord.outputs.base-sha }}
+          persist-credentials: false
+
+      - uses: $/.github/actions/apply-update
+        with:
+          kind: ${{ inputs.kind }}
+
+      - uses: $/.github/actions/install-nix
+
+      - name: Build affected packages and checks
+        env:
+          EXPECTED_SYSTEM: ${{ matrix.system }}
+          DISCORD_PACKAGES: ${{ matrix.packages }}
+        run: |
+          set -o errexit -o nounset -o pipefail
+          system=$(nix eval --impure --raw --expr builtins.currentSystem)
+          if [[ "$system" != "$EXPECTED_SYSTEM" ]]; then
+            echo "::error::Expected $EXPECTED_SYSTEM, got $system"
+            exit 1
+          fi
+          read -r -a packages <<< "$DISCORD_PACKAGES"
+          nix_args=()
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            nix_args+=(--max-jobs 1 --cores 2)
+          fi
+          nix build "${nix_args[@]}" --no-link --print-build-logs "${packages[@]}"
+
+  publish:
+    name: Publish verified ${{ inputs.kind }} update
+    needs: [update-discord, verify]
     cache-mode: none
     permissions:
       actions: write # Dispatch validation for the bot commit.
       contents: write # Publish the verified update.
     uses: $/.github/workflows/publish-update.yaml
     with:
-      kind: discord
+      kind: ${{ inputs.kind }}
       base-sha: ${{ needs.update-discord.outputs.base-sha }}

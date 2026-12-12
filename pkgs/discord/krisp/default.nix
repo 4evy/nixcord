@@ -61,7 +61,8 @@ let
         };
         postBuild = ''
           substituteInPlace "$target" \
-            --replace-fail '#!/usr/bin/env python3.14' '#!${deployPython.interpreter}'
+            --replace-fail '#!/usr/bin/env -S uv run --python 3.14 --script' \
+            '#!${deployPython.interpreter}'
         '';
         meta.mainProgram = "deploy-krisp.py";
       }

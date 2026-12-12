@@ -122,6 +122,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
       }
     );
     tests = {
+      plugin-catalog = callPackage ./plugin-catalog.nix { };
       library = callPackage ./test-library.nix {
         package = finalAttrs.finalPackage;
         runtimeVersion = finalAttrs.env.SUNBIRD_VERSION;

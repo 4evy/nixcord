@@ -3,7 +3,7 @@ description: Apply the prepared patch to the checkout and index for Nix
 
 inputs:
   kind:
-    description: Update type (discord or plugins)
+    description: Update type (discord, phoenix-patched, or plugins)
     required: true
 
 runs:

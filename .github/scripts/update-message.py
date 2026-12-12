@@ -1,4 +1,9 @@
-#!/usr/bin/env python3.14
+#!/usr/bin/env -S uv run --python 3.14 --script
+# /// script
+# requires-python = "==3.14.*"
+# dependencies = []
+# ///
+
 """Describe the final workflow payload using short subjects and concrete details.
 
 Lead with package/channel updates, then summarize supporting changes. Name small
@@ -14,7 +19,12 @@ from itertools import chain
 from pathlib import Path
 from textwrap import TextWrapper
 
-CLIENTS = {"equicord": "Equicord", "vencord": "Vencord", "goofcord": "GoofCord"}
+CLIENTS = {
+    "equicord": "Equicord",
+    "vencord": "Vencord",
+    "goofcord": "GoofCord",
+    "sunbird": "Sunbird",
+}
 
 
 def before(path):
@@ -234,9 +244,11 @@ def package_summary(client, old, new):
             "refresh GoofCord Darwin dependency hashes",
             [f"GoofCord Darwin dependency hashes: {join_names(hashes)}"],
         )
-    # The top-level hash pins source archives; bunDepsHash pins dependencies
-    # Calling both dependency hashes would mislabel source-only refreshes
-    fields = {"hash": "source hash", "bunDepsHash": "Bun dependency hash"}
+    fields = {
+        "hash": "source hash",
+        "bunDepsHash": "Bun dependency hash",
+        "cargoHash": "Cargo dependency hash",
+    }
     labels = [fields.get(name, name) for name in hashes]
     subject = f"refresh {label} " + (
         labels[0] if len(labels) == 1 else "source and dependency hashes"
@@ -318,6 +330,24 @@ def plugin_message(paths):
                     ],
                 )
             )
+        elif path == "pkgs/sunbird/plugin-catalog.json":
+            left, right = json.loads(old), json.loads(new)
+            version = right["version"]
+            detail = describe_entries(left["plugins"], right["plugins"], "plugin")
+            subject = f"refresh Sunbird plugin catalog v{version}"
+            if left["version"] != version:
+                subject = f"update Sunbird plugin catalog to v{version}"
+                detail = f"v{left['version']} -> v{version}; {detail}"
+            summaries.append(("configuration", subject, [f"Sunbird catalog: {detail}"]))
+        elif path == "pkgs/sunbird/phoenix-sources.json":
+            left, right = json.loads(old), json.loads(new)
+            subject = "refresh Sunbird's Discord Phoenix hosts"
+            detail = describe_entries(left, right, "host")
+            summaries.append(("configuration", subject, [f"Sunbird: {detail}"]))
+        elif path == "pkgs/sunbird/runtime-version":
+            subject = "refresh Sunbird runtime version"
+            detail = f"Sunbird runtime: {old.strip()} -> {new.strip()}"
+            summaries.append(("configuration", subject, [detail]))
         else:
             summaries.append(("other", f"update {path}", [f"Update {path}"]))
     summaries.sort(
@@ -370,9 +400,10 @@ def channel_names(channel, phoenix):
     return f"{platform} {release}", release
 
 
-def discord_message(paths):
+def discord_message(kind, paths):
     lines, versions, channels = [], [], []
     patch_tools_changed = False
+    patcher_changed = False
     for path in paths:
         if path == "pkgs/discord/patching/default.nix":
             patch_tools_changed = True
@@ -382,13 +413,23 @@ def discord_message(paths):
                 + ("Bun dependency hash" if hashes else "package definition")
             )
             continue
+        if path == "pkgs/discord/phoenix/patcher.json":
+            patcher_changed = True
+            left, right = json.loads(before(path)), json.loads(Path(path).read_text())
+            if left["rev"] != right["rev"]:
+                lines.append(
+                    f"Phoenix patcher: revision {left['rev'][:12]} -> {right['rev'][:12]}"
+                )
+            else:
+                lines.append("Phoenix patcher: refresh source pin")
+            continue
         old = json.loads(before(path) or "{}")
         new = json.loads(Path(path).read_text()) if Path(path).is_file() else {}
         for channel in sorted(old.keys() | new.keys()):
             left, right = old.get(channel), new.get(channel)
             if left == right:
                 continue
-            label, release = channel_names(channel, path == "pkgs/discord/phoenix/sources.json")
+            label, release = channel_names(channel, "/phoenix/" in path)
             channels.append((label, release))
             if left is None or right is None:
                 lines.append(
@@ -425,18 +466,20 @@ def discord_message(paths):
     elif channels:
         releases = sorted({release for _, release in channels}, key=str.lower)
         subject = ("update " if versions else "refresh ") + join_names(releases) + " sources"
+    elif patcher_changed:
+        subject = "refresh Phoenix patcher"
     elif patch_tools_changed:
         subject = "refresh patch tool dependencies"
     else:
         subject = "reformat source metadata"
-    if len(f"discord: {subject}") > 72:
+    if len(f"{kind}: {subject}") > 72:
         subject = "refresh channel sources"
-    return message("discord", subject, lines)
+    return message(kind, subject, lines)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("kind", choices=("plugins", "discord"))
+    parser.add_argument("kind", choices=("plugins", "discord", "phoenix-patched"))
     parser.add_argument("paths", nargs="+")
     args = parser.parse_args()
     # Resolve pathspecs through Git so directory inputs describe only changed
@@ -459,7 +502,7 @@ def main():
     result = (
         plugin_message(sorted(paths))
         if args.kind == "plugins"
-        else discord_message(sorted(paths))
+        else discord_message(args.kind, sorted(paths))
     )
     print(json.dumps(result))
 

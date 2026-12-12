@@ -1,4 +1,9 @@
-#!/usr/bin/env python3.14
+#!/usr/bin/env -S uv run --python 3.14 --script
+# /// script
+# requires-python = "==3.14.*"
+# dependencies = ["watchdog==6.0.0"]
+# ///
+
 """Deploy pre-patched Krisp module to Discord's user-data directory."""
 
 import hashlib

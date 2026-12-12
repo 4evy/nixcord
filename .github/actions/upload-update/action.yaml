@@ -3,7 +3,7 @@ description: Capture changes to the listed paths against the checked-out base
 
 inputs:
   kind:
-    description: Update type (discord or plugins)
+    description: Update type (discord, phoenix-patched, or plugins)
     required: true
   paths:
     description: Paths to include, one per line

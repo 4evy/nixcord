@@ -17,6 +17,7 @@ let
     "discord-canary"
     "discord-development"
     "discord-phoenix"
+    "discord-phoenix-patched"
     "sunbird"
     "equicord"
     "vencord"
@@ -32,9 +33,13 @@ let
     ] (_: "pkgs/discord/sources/sources.json")
     // {
       discord-patch-tools = "pkgs/discord/patching/default.nix";
-      discord-phoenix = "pkgs/discord/phoenix/sources.json";
       generate = "pkgs/generate-options/node-modules.nix";
     };
+  directUpdates = [
+    "discord-phoenix"
+    "discord-phoenix-patched"
+    "sunbird"
+  ];
   update = pkgs.writeShellApplication {
     name = "update";
     runtimeInputs = [
@@ -65,11 +70,16 @@ let
         case "$package" in
           ${lib.concatMapStringsSep "\n" (name: ''
             ${lib.escapeShellArg name})
-              nix-update --flake --use-update-script ${
-                lib.escapeShellArgs [
-                  "--override-filename=${updateFiles.${name} or "pkgs/${name}/default.nix"}"
-                  name
-                ]
+              ${
+                if lib.elem name directUpdates then
+                  lib.escapeShellArg packages.${name}.updateScript
+                else
+                  "nix-update --flake --use-update-script ${
+                    lib.escapeShellArgs [
+                      "--override-filename=${updateFiles.${name} or "pkgs/${name}/default.nix"}"
+                      name
+                    ]
+                  }"
               }
               ${lib.optionalString (lib.elem name pluginPackages) ''
                 dependency=$(nix eval --raw ${lib.escapeShellArg ".#${name}.src.urls"} --apply builtins.head)
@@ -100,7 +110,9 @@ in
   update = mkApp "Update all local package pins, or selected package names, with nix-update" update;
   update-plugins = updateApp "Update Vencord and Equicord" pluginPackages;
   update-discord = updateApp "Update Discord packages available on this system" (
-    builtins.filter (lib.hasPrefix "discord") updatePackages
+    builtins.filter (
+      name: lib.hasPrefix "discord" name && name != "discord-phoenix-patched"
+    ) updatePackages
   );
 
   generate = mkApp "Regenerate plugin option files" (

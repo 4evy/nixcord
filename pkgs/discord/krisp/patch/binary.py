@@ -1,4 +1,9 @@
-#!/usr/bin/env python3.14
+#!/usr/bin/env -S uv run --python 3.14 --script
+# /// script
+# requires-python = "==3.14.*"
+# dependencies = ["capstone==5.0.9", "lief==1.0.0"]
+# ///
+
 """Patch discord_krisp.node to bypass its signature verification.
 
 Krisp checks its own code signature on load. Since Nix modifies the binary (e.g.

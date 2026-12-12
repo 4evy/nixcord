@@ -1,4 +1,9 @@
-#!/usr/bin/env python3.14
+#!/usr/bin/env -S uv run --python 3.14 --script
+# /// script
+# requires-python = "==3.14.*"
+# dependencies = ["pyyaml==6.0.3"]
+# ///
+
 """Carry usable upstream signing settings into the launcher's ad-hoc signature"""
 
 import plistlib

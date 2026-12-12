@@ -9,9 +9,11 @@ on:
       - ".github/actions/install-nix/**"
       - ".github/actions/export-bun-deps/**"
       - ".github/actions/import-bun-deps/**"
+      - ".github/actions/setup-uv/**"
       - ".github/actions/upload-update/**"
       - ".github/actions/apply-update/**"
       - ".github/actions/dispatch-if-updated/**"
+      - ".github/scripts/discord-update.py"
       - ".github/scripts/update-message.py"
       - ".github/workflows/update-plugins.yaml"
       - ".github/workflows/update-discord.yaml"
@@ -25,6 +27,7 @@ on:
       - "pkgs/default.nix"
       - "pkgs/generate-options/**"
       - "pkgs/discord/**"
+      - "pkgs/sunbird/**"
       - "pkgs/build-client-mod/**"
       - "pkgs/bun/**"
       - "pkgs/equicord/default.nix"
@@ -90,12 +93,13 @@ jobs:
 
       - uses: $/.github/actions/install-nix
 
-      - name: Update Equicord and Vencord
+      - name: Update Equicord, Vencord, and Sunbird
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -o errexit -o nounset -o pipefail
           nix run .#update-plugins
+          nix run .#update -- sunbird
 
       - name: Refresh shared Bun dependencies and generate plugin options
         env:
@@ -125,6 +129,10 @@ jobs:
             package.json
             bun.lock
             modules/plugins
+            pkgs/sunbird/default.nix
+            pkgs/sunbird/phoenix-sources.json
+            pkgs/sunbird/plugin-catalog.json
+            pkgs/sunbird/runtime-version
 
   verify-platforms:
     name: Verify plugins on ${{ matrix.system }}
@@ -189,6 +197,16 @@ jobs:
         run: |
           set -o errexit -o nounset -o pipefail
           packages=(.#equicord .#vencord)
+          # Sunbird also supplies the expiry patcher used by standalone Phoenix
+          if ! git diff --quiet HEAD -- pkgs/sunbird/default.nix; then
+            channels=(stable ptb canary development)
+            if [[ "$EXPECTED_SYSTEM" == "aarch64-linux" ]]; then
+              channels=(development)
+            fi
+            for channel in "${channels[@]}"; do
+              packages+=(".#discord-phoenix-$channel-patched.tests.desktop")
+            done
+          fi
           if [[ "$EXPECTED_SYSTEM" != "x86_64-linux" ]]; then
             packages+=(.#goofcord)
             has_docs=$(nix eval --json ".#packages.$EXPECTED_SYSTEM" \
@@ -230,13 +248,27 @@ jobs:
       kind: plugins
       base-sha: ${{ needs.update-plugins.outputs.base-sha }}
 
+  update-patched-phoenix:
+    name: Update patched Phoenix independently
+    needs: [update-discord, publish]
+    # Use the published host and Sunbird pins even if an earlier update failed
+    if: ${{ !cancelled() }}
+    cache-mode: write
+    permissions:
+      actions: write # Retry if the branch moves.
+      contents: write # Publish compatible patched Phoenix and patcher pins.
+    uses: $/.github/workflows/update-discord.yaml
+    with:
+      kind: phoenix-patched
+
   check-updated-head:
     name: Check the final updated revision
-    needs: [update-discord, update-plugins, verify-platforms, publish]
-    # Check a Discord commit even if later plugin jobs fail or are cancelled
+    needs: [update-discord, publish, update-patched-phoenix]
+    # Check the latest bot commit even if a later update failed or was cancelled
     if: >-
       always() &&
-      (needs.update-discord.outputs.commit-sha != '' || needs.publish.outputs.commit-sha != '')
+      (needs.update-discord.outputs.commit-sha != '' || needs.publish.outputs.commit-sha != '' ||
+       needs.update-patched-phoenix.outputs.commit-sha != '')
     runs-on: ubuntu-26.04
     timeout-minutes: 360
     permissions:
@@ -247,7 +279,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REF_NAME: ${{ github.ref_name }}
-          PUBLISHED_SHA: ${{ needs.publish.outputs.commit-sha || needs.update-discord.outputs.commit-sha }}
+          PUBLISHED_SHA: >-
+            ${{ needs.update-patched-phoenix.outputs.commit-sha || needs.publish.outputs.commit-sha ||
+                needs.update-discord.outputs.commit-sha }}
         run: |
           ref=$(jq --raw-output --null-input --arg ref "$REF_NAME" '$ref | @uri')
           head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$ref" --jq '.object.sha')

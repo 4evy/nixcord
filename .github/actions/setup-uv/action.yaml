@@ -1,0 +1,11 @@
+name: Set up uv
+description: Install uv for scripts with inline Python dependencies
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        version: "0.13.12"
+        require-checksums: true
+        enable-cache: false
