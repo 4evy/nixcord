@@ -1,6 +1,5 @@
 {
   lib,
-  stdenv,
   stdenvNoCC,
   buildFHSEnv,
   fetchurl,
@@ -41,29 +40,26 @@ let
       lib.lists.unique (sourceSystems "canary" ++ sourceSystems "development")
     else
       sourceSystems channel;
-  mkPackage =
-    if isDarwin then
-      stdenvNoCC.mkDerivation
-    else if useFHSEnv then
-      buildFHSEnv
-    else
-      stdenv.mkDerivation;
-  expiryPatcher = (callPackage ../../sunbird { }).expiryPatcher;
+  mkPackage = if useFHSEnv then buildFHSEnv else stdenvNoCC.mkDerivation;
+  wrapperArgs = lib.escapeShellArgs (
+    lib.concatMap (arg: [
+      "--add-flag"
+      arg
+    ]) commandLineArgs
+  );
   platform = callPackage (if isDarwin then ./darwin.nix else ./linux.nix) (
     {
-      inherit
-        commandLineArgs
-        expiryPatcher
-        patchStandalone
-        patcher
-        sunbird
-        ;
+      inherit wrapperArgs;
     }
-    // lib.optionalAttrs isLinux { inherit useFHSEnv; }
+    // lib.optionalAttrs isLinux {
+      inherit commandLineArgs sunbird useFHSEnv;
+    }
   );
-  patcher = fetchFromGitHub (lib.importJSON ./patcher.json);
 in
 assert lib.assertMsg (!useFHSEnv || isLinux) "discord-phoenix: useFHSEnv is Linux-only";
+assert lib.assertMsg (
+  builtins.isList commandLineArgs && builtins.all builtins.isString commandLineArgs
+) "discord-phoenix: commandLineArgs must be a list of strings";
 mkPackage (
   finalAttrs:
   let
@@ -102,7 +98,20 @@ mkPackage (
       platforms = if useFHSEnv then lib.lists.intersectLists lib.platforms.linux platforms else platforms;
       maintainers = [ lib.maintainers._4evy ];
     };
-    passthru = (platformAttrs.passthru or { }) // {
+    passthru = platformAttrs.passthru // {
+      # Keep launcher options out of the expensive binary preparation
+      payload = callPackage (if isDarwin then ./darwin-bundle.nix else ./linux-payload.nix) (
+        {
+          inherit (finalAttrs) src version;
+          meta = finalAttrs.meta // {
+            mainProgram = "discord-phoenix";
+          };
+          inherit patchStandalone;
+          patcher = fetchFromGitHub (lib.importJSON ./patcher.json);
+          inherit (callPackage ../../sunbird { }) expiryPatcher;
+        }
+        // lib.optionalAttrs isDarwin { inherit sunbird; }
+      );
       source =
         if sunbird != null && sunbird ? phoenixSource then
           sunbird.phoenixSource

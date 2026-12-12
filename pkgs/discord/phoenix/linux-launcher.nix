@@ -1,0 +1,53 @@
+{
+  lib,
+  addDriverRunpath,
+  makeShellWrapper,
+  mesa,
+  wrapGAppsHook3,
+  runtime,
+  installDesktop,
+  unwrapped,
+  sunbird,
+  wrapperArgs,
+}:
+finalAttrs: {
+  strictDeps = true;
+  dontUnpack = true;
+  dontWrapGApps = true;
+  nativeBuildInputs = [
+    makeShellWrapper
+    wrapGAppsHook3
+  ];
+  buildInputs = runtime.linked ++ runtime.dlopen ++ runtime.gioModules ++ runtime.gstPlugins;
+  installPhase = ''
+    runHook preInstall
+    mkdir -p "$out/bin" "$out/opt"
+    ln -s ${unwrapped} "$out/opt/${finalAttrs.pname}"
+    ${installDesktop}
+    runHook postInstall
+  '';
+  preFixup = ''
+    # Host drivers may depend on libraries outside the Nix closure
+    makeShellWrapper "${lib.getExe unwrapped}" "$out/bin/${finalAttrs.pname}" \
+      --run '
+        if [[ ! -d ${addDriverRunpath.driverLink}/share/vulkan/icd.d &&
+              ! -v VK_DRIVER_FILES && ! -v VK_ICD_FILENAMES && ! -v VK_ADD_DRIVER_FILES ]]; then
+          export VK_DRIVER_FILES=${mesa}/share/vulkan/icd.d
+          if [[ ! -v VK_IMPLICIT_LAYER_PATH && ! -v VK_ADD_IMPLICIT_LAYER_PATH ]]; then
+            export VK_ADD_IMPLICIT_LAYER_PATH=${mesa}/share/vulkan/implicit_layer.d
+          fi
+        fi
+        if [[ ! -d ${addDriverRunpath.driverLink}/share/glvnd/egl_vendor.d &&
+              ! -v __EGL_VENDOR_LIBRARY_DIRS && ! -v __EGL_VENDOR_LIBRARY_FILENAMES ]]; then
+          export __EGL_VENDOR_LIBRARY_DIRS=${mesa}/share/glvnd/egl_vendor.d
+        fi
+        if [[ ! -d ${addDriverRunpath.driverLink}/lib/dri && ! -v LIBVA_DRIVERS_PATH ]]; then
+          export LIBVA_DRIVERS_PATH=${mesa}/lib/dri
+        fi
+      ' \
+      "''${gappsWrapperArgs[@]}" \
+      ${lib.optionalString (sunbird != null) "--prefix LD_PRELOAD : ${sunbird}/lib/libphoenix.so"} \
+      ${wrapperArgs} \
+      --suffix PATH : ${lib.makeBinPath runtime.tools}
+  '';
+}
