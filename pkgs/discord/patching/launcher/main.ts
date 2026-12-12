@@ -1,6 +1,6 @@
 // Autostart and relaunch must enter the public Nix launcher
 // Native code still needs the real process.execPath to find sibling files
-import { bundle, type Rule } from '../bundle.ts';
+import { bundle, type Edit } from '../bundle.ts';
 
 const [nativePath, platform, kind, filename, launcher] = process.argv.slice(2);
 if (
@@ -16,6 +16,7 @@ if (
 }
 await using patch = await bundle(nativePath, filename);
 const {
+  file,
   Node,
   SyntaxKind,
   factory,
@@ -28,7 +29,7 @@ const {
   firstAncestor,
 } = patch;
 const launcherLiteral = JSON.stringify(launcher);
-const rules: Rule[] = [];
+const edits: Edit[] = [];
 
 // First-run symlinks are only created when the stock updater is enabled
 if (platform === 'linux' && kind === 'host') {
@@ -41,57 +42,36 @@ if (platform === 'linux' && kind === 'host') {
       ) === true,
     'Linux autostart factory'
   );
-  rules.push(
-    {
-      name: 'autostart executable',
-      select: () => values(autostart, 'exePath'),
-      expected: 1,
-      replacement: (node) => {
-        if (
-          !Node.isCallExpression(node) ||
-          !referenceName(node.expression)?.endsWith('.app.getPath')
-        )
-          throw new Error(`${filename}: review changed autostart executable lookup`);
-        const argument = one(node.arguments, 'autostart executable argument');
-        if (!Node.isStringLiteral(argument) || argument.text !== 'exe')
-          throw new Error(`${filename}: review changed autostart executable argument`);
-        return launcherLiteral;
-      },
-    },
-    {
-      name: 'autostart executable-name reference',
-      select: () =>
-        descendantsOfKind(autostart, SyntaxKind.PropertyAccessExpression).filter(
-          (node) => referenceName(node) === 'process.execPath'
-        ),
-      expected: 1,
-      replacement: launcherLiteral,
-    }
+  const exe = one(values(autostart, 'exePath'), 'autostart executable');
+  if (!Node.isCallExpression(exe) || !referenceName(exe.expression)?.endsWith('.app.getPath'))
+    throw new Error(`${filename}: review changed autostart executable lookup`);
+  const argument = one(exe.arguments, 'autostart executable argument');
+  if (!Node.isStringLiteral(argument) || argument.text !== 'exe')
+    throw new Error(`${filename}: review changed autostart executable argument`);
+  const execPath = one(
+    descendantsOfKind(autostart, SyntaxKind.PropertyAccessExpression).filter(
+      (node) => referenceName(node) === 'process.execPath'
+    ),
+    'autostart executable-name reference'
   );
+  edits.push({ node: exe, value: launcherLiteral }, { node: execPath, value: launcherLiteral });
 }
 
 // Host and core share this fallback. Platform handoffs have their own targets
-rules.push({
-  name: 'default app.relaunch call',
-  select: (scope) =>
-    descendantsOfKind(scope, SyntaxKind.CallExpression)
-      .filter(Node.isCallExpression)
-      .filter((call) => {
-        const name = referenceName(call.expression);
-        if (name !== 'app.relaunch' && !name?.endsWith('.app.relaunch')) return false;
-        const fn = firstAncestor(call, SyntaxKind.FunctionDeclaration);
-        return (
-          call.arguments.length === 0 &&
-          fn &&
-          Node.isFunctionDeclaration(fn) &&
-          fn.name?.text === 'relaunchThroughLauncher'
-        );
-      }),
-  expected: 1,
-  replacement: (node) => {
-    if (!Node.isCallExpression(node)) throw new Error('Expected relaunch call');
-    return `${node.expression.getText()}({ execPath: ${launcherLiteral}, args: process.argv.slice(1) })`;
-  },
+const calls = descendantsOfKind(file, SyntaxKind.CallExpression).filter(Node.isCallExpression);
+const relaunch = one(
+  calls.filter((call) => {
+    if (call.arguments.length !== 0) return false;
+    const name = referenceName(call.expression);
+    if (name !== 'app.relaunch' && !name?.endsWith('.app.relaunch')) return false;
+    const fn = firstAncestor(call, SyntaxKind.FunctionDeclaration);
+    return fn && Node.isFunctionDeclaration(fn) && fn.name?.text === 'relaunchThroughLauncher';
+  }),
+  'default app.relaunch call'
+);
+edits.push({
+  node: relaunch,
+  value: `${relaunch.expression.getText()}({ execPath: ${launcherLiteral}, args: process.argv.slice(1) })`,
 });
-const count = await apply(rules);
-console.log(`Patched ${kind} launcher: ${count} expressions`);
+await apply(edits);
+console.log(`Patched ${kind} launcher: ${edits.length} expressions`);

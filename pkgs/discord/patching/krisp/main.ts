@@ -24,6 +24,8 @@ if (
 }
 await using patch = await bundle(nativePath, filename, mode === 'voice' ? [runtimePath!] : []);
 const {
+  file,
+  one,
   Node,
   nodeFactory: f,
   parsedExpressions,
@@ -60,30 +62,26 @@ const string = (text: string) => f.createStringLiteral(text, Node.TokenFlags.Non
 if (mode === 'voice') {
   const setKrispPath = () =>
     call(member('VoiceEngine', 'setKrispPath'), [f.createIdentifier('nixKrispPath')]);
+  const setup = one(
+    values(file, 'VoiceEngine.setupKrispPath').filter(
+      (node) =>
+        Node.isFunctionExpression(node) &&
+        descendantsOfKind(node, SyntaxKind.CallExpression)
+          .filter(Node.isCallExpression)
+          .some(
+            (call) =>
+              referenceName(call.expression) === 'discordNative.nativeModules.getModulePath' &&
+              call.arguments.some(
+                (arg) => Node.isStringLiteral(arg) && arg.text === 'discord_krisp'
+              )
+          )
+    ),
+    'voice Krisp setup statement'
+  );
   await apply([
     {
-      name: 'voice Krisp setup statement',
-      select: (scope) =>
-        values(scope, 'VoiceEngine.setupKrispPath')
-          .filter(
-            (node) =>
-              Node.isFunctionExpression(node) &&
-              descendantsOfKind(node, SyntaxKind.CallExpression)
-                .filter(Node.isCallExpression)
-                .some(
-                  (call) =>
-                    referenceName(call.expression) ===
-                      'discordNative.nativeModules.getModulePath' &&
-                    call.arguments.some(
-                      (arg) => Node.isStringLiteral(arg) && arg.text === 'discord_krisp'
-                    )
-                )
-          )
-          .map((node) =>
-            parentOf(parentOf(node, SyntaxKind.BinaryExpression), SyntaxKind.ExpressionStatement)
-          ),
-      expected: 1,
-      replacement: [
+      node: parentOf(parentOf(setup, SyntaxKind.BinaryExpression), SyntaxKind.ExpressionStatement),
+      value: [
         f.createVariableStatement(
           undefined,
           f.createVariableDeclarationList(
@@ -138,38 +136,35 @@ if (mode === 'voice') {
   }
 } else {
   const initialized = () => member(member('process', 'env'), 'NIXPKGS_KRISP_INITIALIZED');
-  await apply([
-    {
-      name: 'Krisp module initialization statement',
-      select: (scope) =>
-        descendantsOfKind(scope, SyntaxKind.CallExpression)
-          .filter(Node.isCallExpression)
-          .filter(
-            (node) =>
-              referenceName(node.expression) === 'KrispModule._initialize' &&
-              node.arguments.length === 1 &&
-              Node.isIdentifier(node.arguments[0]) &&
-              node.arguments[0].text === 'initializationParams'
-          )
-          .map((node) => parentOf(node, SyntaxKind.ExpressionStatement)),
-      expected: 1,
-      replacement: (node) => {
-        // Preserve the guard when a module is post-processed again
-        const guard = firstAncestor(node, SyntaxKind.IfStatement);
-        const condition = guard && Node.isIfStatement(guard) ? guard.expression : undefined;
-        if (condition && Node.isBinaryExpression(condition)) {
-          const right = condition.right;
-          if (
-            referenceName(condition.left) === 'process.env.NIXPKGS_KRISP_INITIALIZED' &&
-            condition.operatorToken.kind === SyntaxKind.ExclamationEqualsEqualsToken &&
-            Node.isStringLiteral(right) &&
-            right.text === '1'
-          ) {
-            return undefined;
-          }
-        }
-        if (!Node.isExpressionStatement(node)) throw new Error('Expected initialization statement');
-        return f.createIfStatement(
+  const initialize = one(
+    descendantsOfKind(file, SyntaxKind.CallExpression)
+      .filter(Node.isCallExpression)
+      .filter(
+        (node) =>
+          referenceName(node.expression) === 'KrispModule._initialize' &&
+          node.arguments.length === 1 &&
+          Node.isIdentifier(node.arguments[0]) &&
+          node.arguments[0].text === 'initializationParams'
+      ),
+    'Krisp module initialization call'
+  );
+  const statement = initialize.parent;
+  if (!Node.isExpressionStatement(statement)) throw new Error('Expected initialization statement');
+  // Preserve the guard when a module is post-processed again
+  const guard = firstAncestor(statement, SyntaxKind.IfStatement);
+  const condition = guard && Node.isIfStatement(guard) ? guard.expression : undefined;
+  const guarded =
+    condition &&
+    Node.isBinaryExpression(condition) &&
+    referenceName(condition.left) === 'process.env.NIXPKGS_KRISP_INITIALIZED' &&
+    condition.operatorToken.kind === SyntaxKind.ExclamationEqualsEqualsToken &&
+    Node.isStringLiteral(condition.right) &&
+    condition.right.text === '1';
+  if (!guarded) {
+    await apply([
+      {
+        node: statement,
+        value: f.createIfStatement(
           f.createBinaryExpression(
             undefined,
             initialized(),
@@ -177,9 +172,9 @@ if (mode === 'voice') {
             f.createToken(SyntaxKind.ExclamationEqualsEqualsToken),
             string('1')
           ),
-          f.createBlock([node, assign(initialized(), string('1'))], true)
-        );
+          f.createBlock([statement, assign(initialized(), string('1'))], true)
+        ),
       },
-    },
-  ]);
+    ]);
+  }
 }

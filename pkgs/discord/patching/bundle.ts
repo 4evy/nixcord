@@ -5,14 +5,9 @@ import type * as NodeFactory from 'typescript/ast/factory';
 import type { API as NativeAPI } from 'typescript/async';
 import type * as FileSystem from 'typescript/fs';
 
-type Replacement = string | Ast.Node | readonly Ast.Node[] | undefined;
-
-export type Rule = {
-  name: string;
-  scope?: (file: Ast.SourceFile) => Ast.Node;
-  select: (scope: Ast.Node) => readonly Ast.Node[];
-  expected: number | 'nonempty';
-  replacement?: Replacement | ((node: Ast.Node) => Replacement);
+export type Edit = {
+  node: Ast.Node;
+  value: string | Ast.Node | readonly Ast.Node[];
 };
 
 // Select from a native snapshot, apply source spans in one batch, then validate
@@ -157,58 +152,36 @@ export async function bundle(
     );
   }
   const ownedResources = resources.move();
-  const dispose = () => ownedResources.disposeAsync();
-  async function apply(rules: readonly Rule[]): Promise<number> {
-    try {
-      const replacements = rules
-        .flatMap((rule) => {
-          const matches = rule.select(rule.scope ? rule.scope(file) : file);
-          if (
-            rule.expected === 'nonempty' ? matches.length === 0 : matches.length !== rule.expected
-          )
-            throw new Error(
-              `${filename}: expected ${rule.expected === 'nonempty' ? 'at least one' : rule.expected} ${rule.name}, found ${matches.length}`
-            );
-          const replacement = rule.replacement;
-          return replacement === undefined
-            ? []
-            : matches.flatMap((node) => {
-                const value = typeof replacement === 'function' ? replacement(node) : replacement;
-                return value === undefined ? [] : [{ node, value }];
-              });
-        })
-        .sort((a, b) => a.node.getStart() - b.node.getStart());
-      for (let i = 1; i < replacements.length; i++)
-        if (replacements[i].node.getStart() < replacements[i - 1].node.end)
-          throw new Error(`${filename}: overlapping bundle patches`);
-      const edits = await Promise.all(
-        replacements.map(async ({ node, value }) => ({
-          node,
-          text:
-            typeof value === 'string'
-              ? value
-              : (
-                  await Promise.all(
-                    (Array.isArray(value) ? value : [value]).map((replacement) =>
-                      api.printer.printNode(replacement)
-                    )
+  async function apply(changes: readonly Edit[]): Promise<void> {
+    const replacements = changes.toSorted((a, b) => a.node.getStart() - b.node.getStart());
+    for (let i = 1; i < replacements.length; i++)
+      if (replacements[i].node.getStart() < replacements[i - 1].node.end)
+        throw new Error(`${filename}: overlapping bundle patches`);
+    const edits = await Promise.all(
+      replacements.map(async ({ node, value }) => ({
+        node,
+        text:
+          typeof value === 'string'
+            ? value
+            : (
+                await Promise.all(
+                  (Array.isArray(value) ? value : [value]).map((replacement) =>
+                    api.printer.printNode(replacement)
                   )
-                ).join('\n'),
-        }))
-      );
-      for (const edit of edits.toReversed())
-        text = text.slice(0, edit.node.getStart()) + edit.text + text.slice(edit.node.end);
-      await api.runWithTemporaryFileUpdate(snapshot, filename, text, async (replacement) => {
-        await validate(replacement.getConfiguredProject(config)!.program);
-      });
-      writeFileSync(filename, text);
-      return edits.length;
-    } finally {
-      await dispose();
-    }
+                )
+              ).join('\n'),
+      }))
+    );
+    for (const edit of edits.toReversed())
+      text = text.slice(0, edit.node.getStart()) + edit.text + text.slice(edit.node.end);
+    await api.runWithTemporaryFileUpdate(snapshot, filename, text, async (replacement) => {
+      await validate(replacement.getConfiguredProject(config)!.program);
+    });
+    writeFileSync(filename, text);
   }
   return {
-    [Symbol.asyncDispose]: dispose,
+    [Symbol.asyncDispose]: () => ownedResources.disposeAsync(),
+    file,
     Node,
     nodeFactory,
     parsedExpressions,
@@ -221,7 +194,6 @@ export async function bundle(
     descendantsOfKind,
     forEachDescendant,
     parentOf,
-    expectKind,
     firstAncestor,
   };
 }
