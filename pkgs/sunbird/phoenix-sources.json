@@ -1,8 +1,8 @@
 {
   "aarch64-darwin": {
-    "hash": "sha256:c162d1dbcb335e312137959e7adc26097743d1e3e0337803c893ee1bcd21a5ea",
-    "url": "https://development.dl2.discordapp.net/distro/phoenix/development/osx/arm64/2.0.100825/full.distro",
-    "version": "2.0.100825"
+    "hash": "sha256:ba983368bb65394683e5b7fcad5e15800ddbc1ef2a480c165199131518e33e93",
+    "url": "https://stable.dl2.discordapp.net/distro/phoenix/stable/osx/arm64/2.0.101321/full.distro",
+    "version": "2.0.101321"
   },
   "aarch64-linux": {
     "hash": "sha256:466a3781634ec3bce500a48c5858321433b55983c0076705751013c4d832cc74",
@@ -10,8 +10,8 @@
     "version": "0.1.0.2498"
   },
   "x86_64-linux": {
-    "hash": "sha256:0d7c2f8b1e672ef96e0ed293e3a52b7ff204bc97ee136a5787fdfe57bdda5402",
-    "url": "https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64/2.0.100825/full.distro",
-    "version": "2.0.100825"
+    "hash": "sha256:50cbc79631bd1f426f01b775333c0c2d579aa4e565c227d8bbb5fe38c6128577",
+    "url": "https://stable.dl2.discordapp.net/distro/phoenix/stable/linux/x64/2.0.101321/full.distro",
+    "version": "2.0.101321"
   }
 }

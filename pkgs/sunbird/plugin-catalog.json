@@ -1,5 +1,5 @@
 {
-  "hash": "sha256-hMXleDyEt+MxCTBxgA4hxZxthSksbRlMliIX9bECMQI=",
+  "hash": "sha256-80d1kNrEPnkdSy4c2mRa9HghiZMNerZZJNnQf0jepxY=",
   "plugins": {
     "always-expand-roles": {
       "description": "Always expands the role list in profile popouts (Desktop)",
@@ -80,13 +80,15 @@
         "desktop"
       ]
     },
+    "double-click-voice-channel": {
+      "description": "Requires double-clicking a voice channel to join it instead of a single click",
+      "format": "wasm",
+      "platforms": [
+        "desktop"
+      ]
+    },
     "emoji-spam": {
       "description": "Reacts to a message with a series of emojis, or spells a word in letter emojis",
-      "format": "wasm",
-      "platforms": []
-    },
-    "fakenitro": {
-      "description": "Unlocks Nitro stream quality, themes and app icons, sends custom emojis and stickers as links, and renders fake emojis, stickers, and GIFs as real ones",
       "format": "wasm",
       "platforms": []
     },
@@ -128,8 +130,8 @@
         "desktop"
       ]
     },
-    "gif-provider-switcher": {
-      "description": "Searches GIFs on Tenor, Giphy, or Klipy",
+    "gif-shuffle": {
+      "description": "Adds a button to the GIF picker that sends a random favorite GIF",
       "format": "wasm",
       "platforms": []
     },
@@ -143,8 +145,8 @@
       "format": "wasm",
       "platforms": []
     },
-    "keyword-notify": {
-      "description": "Notifies you when someone says one of your keywords or regexes in the servers you pick",
+    "ignore-calls": {
+      "description": "Silences incoming calls from people or DMs you pick, or every call",
       "format": "wasm",
       "platforms": []
     },
@@ -157,11 +159,6 @@
     },
     "message-latency": {
       "description": "Marks messages that took long to send with a clock in their header",
-      "format": "wasm",
-      "platforms": []
-    },
-    "message-logger": {
-      "description": "Keeps deleted messages and edit history",
       "format": "wasm",
       "platforms": []
     },
@@ -242,16 +239,6 @@
         "desktop"
       ]
     },
-    "permissions-viewer": {
-      "description": "Shows someone's roles and permissions on a server and in a channel",
-      "format": "wasm",
-      "platforms": []
-    },
-    "platform-indicators": {
-      "description": "Shows which devices people are online from: desktop, mobile, web or console",
-      "format": "wasm",
-      "platforms": []
-    },
     "questify": {
       "description": "Notifies you of new and finished quests, and hides the ones you don't want",
       "format": "wasm",
@@ -269,18 +256,8 @@
         "desktop"
       ]
     },
-    "relationship-notifier": {
-      "description": "Notifies you when you lose a friend, a friend request, a server or a group",
-      "format": "wasm",
-      "platforms": []
-    },
     "reverse-image-search": {
       "description": "Searches the web for an image in a message, from the message menu",
-      "format": "wasm",
-      "platforms": []
-    },
-    "reviewdb": {
-      "description": "Adds a ReviewDB tab to user profiles",
       "format": "wasm",
       "platforms": []
     },
@@ -315,17 +292,9 @@
       "format": "wasm",
       "platforms": []
     },
-    "shader-background": {
-      "description": "Draws a theme's @shader background behind Discord's window",
-      "format": "wasm",
-      "platforms": [
-        "linux-x86_64",
-        "macos-arm64"
-      ]
-    },
     "show-me-your-name": {
       "description": "Shows people's usernames next to their nicknames and display names",
-      "format": "js",
+      "format": "wasm",
       "platforms": []
     },
     "show-timeout-duration": {
@@ -398,5 +367,5 @@
       "platforms": []
     }
   },
-  "version": "0.8.1"
+  "version": "0.8.2"
 }

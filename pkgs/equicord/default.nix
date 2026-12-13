@@ -13,8 +13,8 @@ buildClientMod (finalAttrs: {
   src = fetchFromGitHub {
     owner = "Equicord";
     repo = "Equicord";
-    rev = "a35dd13a88fd0f55d50290e1583b6dce71055d17";
-    hash = "sha256-u9YCSQjU+i0DXU7LP18XEapgR1cGHDbcRY8AUPuHEos=";
+    rev = "09159f4389993358e59238000783df574d0d1f45";
+    hash = "sha256-NjIq3VDNxTE43mJ4UxYqPm7mebYtt0CdxJevkE4lZQ0=";
   };
   patches = [ ./equicord-content-warning-settings.patch ];
   bunDepsHash = "sha256-hJ6DkXB47rtWxuGFz57ZzL+jjaET6wktZhfRQ8+g95I=";
