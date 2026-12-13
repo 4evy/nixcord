@@ -131,7 +131,7 @@ jobs:
             modules/plugins
             pkgs/sunbird/default.nix
             pkgs/sunbird/phoenix-sources.json
-            pkgs/sunbird/plugin-catalog.json
+            pkgs/sunbird/plugins/catalog.json
             pkgs/sunbird/runtime-version
 
   verify-platforms:

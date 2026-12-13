@@ -1,7 +1,7 @@
 import { toNixIdentifier } from '@nixcord/nix-generator/identifier';
 import parseRules from '../../../modules/plugins/parse-rules.json';
 import generatedMetadata from '../../../modules/plugins/schema/converter.json';
-import sunbirdCatalog from '../../../pkgs/sunbird/plugin-catalog.json';
+import sunbirdCatalog from '../../../pkgs/sunbird/plugins/catalog.json';
 
 type JsonObject = Record<string, unknown>;
 

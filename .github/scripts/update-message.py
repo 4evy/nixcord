@@ -330,7 +330,7 @@ def plugin_message(paths):
                     ],
                 )
             )
-        elif path == "pkgs/sunbird/plugin-catalog.json":
+        elif path == "pkgs/sunbird/plugins/catalog.json":
             left, right = json.loads(old), json.loads(new)
             version = right["version"]
             detail = describe_entries(left["plugins"], right["plugins"], "plugin")

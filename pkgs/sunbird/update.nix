@@ -28,7 +28,7 @@ writeShellApplication {
 
     # nix-update edits default.nix in place before we can evaluate the new src
     mkdir "$work/original"
-    cp -p "$dir"/{default.nix,phoenix-sources.json,runtime-version,plugin-catalog.json} "$work/original/"
+    cp -p "$dir"/{default.nix,phoenix-sources.json,runtime-version} "$work/original/"
     cleanup() {
       if (( $? != 0 )); then
         mv -t "$dir" "$work/original/"*
@@ -83,36 +83,30 @@ writeShellApplication {
       | [$tag[1:], .[0]] | @tsv
     ' "$work/release")
     IFS=$'\t' read -r version digest <<<"$release"
-    catalog=$dir/plugin-catalog.json
+    catalog=$dir/plugins/catalog.json
     hash=$(nix hash convert --hash-algo sha256 --to sri "$digest")
+    site=$catalog
     if ! jq -es --arg version "$version" --arg hash "$hash" \
       'length == 1 and .[0].version == $version and .[0].hash == $hash' "$catalog" >/dev/null; then
       archive=$(nix store prefetch-file --json --expected-hash "$hash" \
         "https://github.com/sunbird-tools/sunbird/releases/download/v$version/site.tar.gz")
-      tar -xOf "$(jq -er .storePath <<<"$archive")" plugins/index.json |
-        jq -esS --arg version "$version" --arg hash "$hash" '
-          if length != 1 or (.[0] | type != "array") then error("Invalid plugin index") end
-          | .[0] | {version: $version, hash: $hash, plugins: (
-            map(
-              select(.name | test("\\A[A-Za-z0-9_-]+\\z"))
-              | select(.format == null or .format == "js" or .format == "wasm")
-              | ([(.platform // [])] | flatten | map(select(
-                  test("\\A(desktop|linux(-(x86(_64)?|arm(64)?|aarch64))?|macos(-(arm(64)?|aarch64))?)\\z")
-                ))) as $platforms
-              | select(.platform == null or ($platforms | length > 0))
-              | {key: .name, value: {
-                  format: (.format // "js"),
-                  description: (.description // ""),
-                  platforms: $platforms
-                }}
-            )
-            | if length != (unique_by(.key) | length) then error("Duplicate plugin name") end
-            | from_entries
-          )}
-          | if .plugins == {} then error("Empty plugin catalog") end
-        ' > "$work/plugin-catalog.json"
-      mv "$work/plugin-catalog.json" "$catalog"
+      site=$work/site.json
+      tar -xOf "$(jq -er .storePath <<<"$archive")" plugins/index.json > "$site"
     fi
+
+    # Official plugins are published independently of the site release
+    for origin in ${lib.escapeShellArgs (import ./plugins/origins.nix)}; do
+      if curl --disable --fail --silent --show-error --location --max-time 30 \
+        --output "$work/registry.json" "$origin/index.json"; then
+        break
+      fi
+      rm -f "$work/registry.json"
+    done
+    jq -esS --arg version "$version" --arg hash "$hash" \
+      --arg runtime "$(<"$work/runtime-version")" --slurpfile registry "$work/registry.json" \
+      -f ${./plugins/update.jq} "$site" > "$work/catalog.json"
     mv -t "$dir" "$work/phoenix-sources.json" "$work/runtime-version"
+    # Replace the catalog last so it needs no rollback
+    mv "$work/catalog.json" "$catalog"
   '';
 }

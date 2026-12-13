@@ -77,7 +77,7 @@ jobs:
                 pkgs/goofcord/bun.lock
                 package.json bun.lock modules/plugins
                 pkgs/sunbird/default.nix pkgs/sunbird/phoenix-sources.json
-                pkgs/sunbird/plugin-catalog.json pkgs/sunbird/runtime-version
+                pkgs/sunbird/plugins/catalog.json pkgs/sunbird/runtime-version
               )
               ;;
             *) echo "::error::Unknown update kind"; exit 1 ;;

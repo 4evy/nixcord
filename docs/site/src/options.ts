@@ -1,4 +1,4 @@
-import sunbirdCatalog from '../../../pkgs/sunbird/plugin-catalog.json';
+import sunbirdCatalog from '../../../pkgs/sunbird/plugins/catalog.json';
 import type {
   OptionCategory,
   OptionEntry,

@@ -150,8 +150,8 @@ let
   inherit (cfg.discord.phoenix) sunbird;
   sunbirdRuntime =
     let
-      catalog = (lib.importJSON ../../../pkgs/sunbird/plugin-catalog.json).plugins;
-      bundles = pkgs.callPackage ../../../pkgs/sunbird/plugin-catalog.nix { };
+      catalog = (lib.importJSON ../../../pkgs/sunbird/plugins/catalog.json).plugins;
+      bundles = pkgs.callPackage ../../../pkgs/sunbird/plugins/catalog.nix { };
       plugins =
         lib.mapAttrs
           (
@@ -171,7 +171,7 @@ let
     if plugins == { } then
       sunbird.package
     else
-      pkgs.callPackage ../../../pkgs/sunbird/with-plugins.nix {
+      pkgs.callPackage ../../../pkgs/sunbird/plugins/bundle.nix {
         inherit plugins;
         sunbird = sunbird.package;
       };

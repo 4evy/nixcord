@@ -15,7 +15,7 @@ on:
       - "docs/**"
       - "nix/**"
       - "pkgs/generate-options/**"
-      - "pkgs/sunbird/plugin-catalog.json"
+      - "pkgs/sunbird/plugins/catalog.json"
       - "pkgs/bun/**"
       - ".github/actions/install-nix/**"
       - ".github/workflows/github-pages.yaml"

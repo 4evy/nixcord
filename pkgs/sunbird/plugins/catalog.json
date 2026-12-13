@@ -92,6 +92,15 @@
       "format": "wasm",
       "platforms": []
     },
+    "fakenitro": {
+      "description": "Unlocks Nitro stream quality, themes and app icons, sends custom emojis and stickers as links, and renders fake emojis, stickers, and GIFs as real ones",
+      "format": "wasm",
+      "platforms": [],
+      "registry": {
+        "hash": "sha256:317fff8758eec87b03caa5b874892158c9fbf1fd54f8b87dad647024793907ec",
+        "version": "0.7.8"
+      }
+    },
     "favorite-anything": {
       "description": "Adds the GIF favorite star to images, image links and videos (Windows, x86-64 Linux, Android and iOS media viewer)",
       "format": "wasm",
@@ -130,6 +139,15 @@
         "desktop"
       ]
     },
+    "gif-provider-switcher": {
+      "description": "Searches GIFs on Tenor, Giphy, or Klipy",
+      "format": "wasm",
+      "platforms": [],
+      "registry": {
+        "hash": "sha256:588343dfa6710ab6d365ed8a590c13c3f487e9504f8bb5df2587de96ff704bcc",
+        "version": "0.4.0"
+      }
+    },
     "gif-shuffle": {
       "description": "Adds a button to the GIF picker that sends a random favorite GIF",
       "format": "wasm",
@@ -150,6 +168,15 @@
       "format": "wasm",
       "platforms": []
     },
+    "keyword-notify": {
+      "description": "Notifies you when someone says one of your keywords or regexes in the servers you pick",
+      "format": "wasm",
+      "platforms": [],
+      "registry": {
+        "hash": "sha256:c193d37b91a917c00cc9f910cbb408ca28c27e81cb877a4dd119717550c75608",
+        "version": "1.0.1"
+      }
+    },
     "member-count": {
       "description": "Shows how many members a server has, and how many are online, in its tooltip in the server list",
       "format": "wasm",
@@ -161,6 +188,15 @@
       "description": "Marks messages that took long to send with a clock in their header",
       "format": "wasm",
       "platforms": []
+    },
+    "message-logger": {
+      "description": "Keeps deleted messages and edit history",
+      "format": "wasm",
+      "platforms": [],
+      "registry": {
+        "hash": "sha256:453de3198afd32448eb8d9ae64fd4bc7761c99ac559c8942c25e9a85c391e790",
+        "version": "0.4.16"
+      }
     },
     "more-quick-reactions": {
       "description": "Shows more quick reactions in the message hover bar",
@@ -239,6 +275,24 @@
         "desktop"
       ]
     },
+    "permissions-viewer": {
+      "description": "Shows someone's roles and permissions on a server and in a channel",
+      "format": "wasm",
+      "platforms": [],
+      "registry": {
+        "hash": "sha256:f1569589f7f9fc1d5c766d7b5278474a4b2bff0d6299ec35bff917e48131472b",
+        "version": "1.0.2"
+      }
+    },
+    "platform-indicators": {
+      "description": "Shows which devices people are online from: desktop, mobile, web or console",
+      "format": "wasm",
+      "platforms": [],
+      "registry": {
+        "hash": "sha256:3e483ce6fdda6abfdc1b4fbecd321e8017787b31da5768d486732e47a16d4df0",
+        "version": "1.0.2"
+      }
+    },
     "questify": {
       "description": "Notifies you of new and finished quests, and hides the ones you don't want",
       "format": "wasm",
@@ -256,10 +310,28 @@
         "desktop"
       ]
     },
+    "relationship-notifier": {
+      "description": "Notifies you when you lose a friend, a friend request, a server or a group",
+      "format": "wasm",
+      "platforms": [],
+      "registry": {
+        "hash": "sha256:71aee06e24db8417fb0ec4495c67deb46c280f2b9833a9fce730519a31940a71",
+        "version": "1.1.0"
+      }
+    },
     "reverse-image-search": {
       "description": "Searches the web for an image in a message, from the message menu",
       "format": "wasm",
       "platforms": []
+    },
+    "reviewdb": {
+      "description": "Adds a ReviewDB tab to user profiles",
+      "format": "wasm",
+      "platforms": [],
+      "registry": {
+        "hash": "sha256:c9feb42928a1ce39c79b84ee769e17855b593d97f6661a7e555e2abd73f8eaf3",
+        "version": "0.2.5"
+      }
     },
     "scroll-speed-fix": {
       "description": "Fixes slow mouse wheel scrolling in messages and DMs when Discord is zoomed in (Linux desktop)",
@@ -291,6 +363,18 @@
       "description": "Notifies you when your account signs in on a new device",
       "format": "wasm",
       "platforms": []
+    },
+    "shader-background": {
+      "description": "Draws a theme's @shader background behind Discord's window",
+      "format": "wasm",
+      "platforms": [
+        "linux-x86_64",
+        "macos-arm64"
+      ],
+      "registry": {
+        "hash": "sha256:5f62baf6ba45d78e9e135cc065eab43f175c56e39e4ac9a9bb89e18fb634c4ed",
+        "version": "0.2.0"
+      }
     },
     "show-me-your-name": {
       "description": "Shows people's usernames next to their nicknames and display names",
