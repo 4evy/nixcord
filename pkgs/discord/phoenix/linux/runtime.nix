@@ -26,7 +26,8 @@ pkgs: with pkgs; {
     curl.out
     fontconfig
     gdk-pixbuf
-    # Phoenix opens libgstapp-1.0.so.0 by name during video playback
+    # Phoenix opens libgstva and libgstapp by name during video playback
+    gst_all_1.gst-plugins-bad
     gst_all_1.gst-plugins-base
     gst_all_1.gstreamer
     gtk3
@@ -45,7 +46,6 @@ pkgs: with pkgs; {
   gioModules = [ glib-networking ];
   gstPlugins = with gst_all_1; [
     gst-plugins-good
-    gst-plugins-bad
     gst-libav
   ];
   tools = [
