@@ -77,8 +77,23 @@ in
   if useFHSEnv then
     {
       profile = ''
+        # iana-time-zone reads only the first link, not buildFHSEnv's indirection
+        if [[ -L /.host-etc/localtime ]]; then
+          ln -sfn "$(readlink /.host-etc/localtime)" /etc/localtime
+        fi
+        export TZDIR=/usr/share/zoneinfo
         export GIO_EXTRA_MODULES=/usr/lib/gio/modules''${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}
       '';
+      # Mount points under the read-only /usr for non-NixOS hosts
+      extraBuildCommands = ''
+        mkdir -p "$out/usr/share/fonts"
+        touch "$out/usr/lib64/os-release"
+      '';
+      extraBwrapArgs = [
+        "--ro-bind-try /etc/timezone /etc/timezone"
+        "--ro-bind-try /usr/share/fonts /usr/share/fonts"
+        "--ro-bind-try /usr/lib/os-release /usr/lib64/os-release"
+      ];
       runScript =
         lib.optionalString (
           sunbird != null
@@ -94,7 +109,10 @@ in
         ++ runtime.gioModules
         ++ runtime.gstPlugins
         ++ runtime.tools
-        ++ [ p.mesa ];
+        ++ [
+          p.mesa
+          p.tzdata.out
+        ];
       extraInstallCommands = installDesktop;
     }
   else
