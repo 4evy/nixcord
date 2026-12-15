@@ -17,7 +17,7 @@ export type OptionEntry = RawOption & {
   category: OptionCategory;
   name: string;
   searchText: string;
-  sunbird?: { id: string; badge: string };
+  sunbird?: { id: string; badge: string; bundle: string };
 };
 
 export type OptionCategory = 'core' | 'shared' | 'vencord' | 'equicord' | 'sunbird';

@@ -26,7 +26,7 @@ let search: HTMLInputElement;
 const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
 const examples = $derived(
   category === 'sunbird'
-    ? ['call-timer', 'desktop-themes', 'voice']
+    ? ['voice call', 'themes', 'registry']
     : ['hideMedia', 'themeLinks', 'vesktop']
 );
 
@@ -46,7 +46,11 @@ function focusSearch(event: KeyboardEvent) {
 <svelte:window onkeydown={focusSearch} />
 
 <search aria-label="Configuration options" class="mt-4 mb-3">
-  <label for="option-search" class="sr-only">Search configuration options</label>
+  <label for="option-search" class="sr-only">
+    {category === 'sunbird'
+      ? 'Search Sunbird plugins by ID, feature or platform'
+      : 'Search configuration options'}
+  </label>
   <div
     class="flex h-12 items-center gap-3 rounded-xl border border-line bg-panel px-4 text-muted focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20"
   >
@@ -56,7 +60,9 @@ function focusSearch(event: KeyboardEvent) {
       id="option-search"
       type="search"
       aria-keyshortcuts="Meta+k Control+k"
-      placeholder="Search options and plugins…"
+      placeholder={category === 'sunbird'
+        ? 'Plugin ID, feature or platform…'
+        : 'Search options and plugins…'}
       autocomplete="off"
       bind:this={search}
       bind:value={query}

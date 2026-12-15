@@ -1,4 +1,5 @@
 import sunbirdCatalog from '../../../pkgs/sunbird/plugins/catalog.json';
+import { quoteAttrName } from './converter';
 import type {
   OptionCategory,
   OptionEntry,
@@ -43,7 +44,7 @@ const optionCategoryMetadata: Record<
     title: 'Equicord plugins',
   },
   sunbird: {
-    description: 'For Discord Phoenix',
+    description: 'Discord Phoenix on Linux and macOS unless noted',
     id: 'options-sunbird',
     title: 'Sunbird plugins',
   },
@@ -64,17 +65,26 @@ export function stringifyDocValue(value: unknown): string {
   return normalizeWhitespace(JSON.stringify(value, null, 2));
 }
 
+function platformLabel(platform: string): string {
+  const [os, arch] = platform.split('-');
+  const label = os === 'linux' ? 'Linux' : os === 'macos' ? 'macOS' : os;
+  if (!arch) return label;
+  const cpu = arch === 'aarch64' || arch === 'arm64' ? 'ARM64' : arch.replace('_', '-');
+  return `${label} ${cpu}`;
+}
+
 function sunbirdOptions(raw: Record<string, RawOption>): OptionEntry[] {
   // The module declares one enable option for all catalog and custom IDs
   const enable = raw[`${sunbirdPluginPrefix}.<name>.enable`];
   return Object.entries(sunbirdCatalog.plugins).map(([id, plugin]) => {
-    const name = `${sunbirdPluginPrefix}.${id}.enable`;
-    const format = plugin.format.toUpperCase();
+    const name = `${sunbirdPluginPrefix}.${quoteAttrName(id)}.enable`;
+    const source =
+      'registry' in plugin
+        ? `Registry ${plugin.registry.version}`
+        : `Sunbird ${sunbirdCatalog.version}`;
+    const bundle = `${plugin.format.toUpperCase()} · ${source}`;
     const platforms: string[] = plugin.platforms;
-    const badge =
-      platforms.includes('desktop') || !platforms.length
-        ? format
-        : `${format} · ${platforms.join(', ')}`;
+    const badge = platforms.includes('desktop') ? '' : platforms.map(platformLabel).join(', ');
     const description = normalizeWhitespace(plugin.description);
     return {
       category: 'sunbird',
@@ -82,8 +92,16 @@ function sunbirdOptions(raw: Record<string, RawOption>): OptionEntry[] {
       description,
       type: enable?.type,
       default: enable?.default,
-      sunbird: { id, badge },
-      searchText: [name, id.replaceAll('-', ' '), description, badge, enable?.type]
+      sunbird: { id, badge, bundle },
+      searchText: [
+        name,
+        id.replace(/[-_]/g, ''),
+        description,
+        bundle,
+        badge || 'desktop Linux macOS',
+        ...platforms,
+        enable?.type,
+      ]
         .join(' ')
         .toLowerCase(),
     };
@@ -111,16 +129,14 @@ export function filterAndGroupOptions(
   options: OptionEntry[],
   state: OptionReferenceSearchState
 ): OptionSection[] {
-  const normalizedQuery = normalizeSearchQuery(state.query);
+  const matches = optionMatcher(state.query);
 
   return optionCategoryOrder
     .filter((category) => state.category === 'all' || category === state.category)
     .map((category) => {
       const section = optionCategoryMetadata[category];
       const categoryOptions = options.filter((option) => option.category === category);
-      const matchingOptions = categoryOptions.filter((option) =>
-        matchesOptionQuery(option, normalizedQuery)
-      );
+      const matchingOptions = matches ? categoryOptions.filter(matches) : categoryOptions;
 
       return {
         ...section,
@@ -132,9 +148,20 @@ export function filterAndGroupOptions(
     });
 }
 
+function optionMatcher(query: string) {
+  const text = normalizeWhitespace(query).toLowerCase();
+  if (!text) return null;
+  const terms = text.includes(' ') ? text.split(' ') : null;
+
+  // Allow a Sunbird ID, feature and platform in any order
+  return (option: OptionEntry) =>
+    terms && option.sunbird
+      ? terms.every((term) => option.searchText.includes(term))
+      : option.searchText.includes(text);
+}
+
 export function matchesOptionQuery(option: OptionEntry, query: string): boolean {
-  const normalizedQuery = normalizeSearchQuery(query);
-  return normalizedQuery === '' || option.searchText.includes(normalizedQuery);
+  return optionMatcher(query)?.(option) ?? true;
 }
 
 export function parseOptionSearchState(search: string): OptionReferenceSearchState {
@@ -306,10 +333,6 @@ function comparePluginOptions(pluginName: string, left: OptionEntry, right: Opti
 
 function getPluginOptionRank(label: string): number {
   return label === 'enable' || label === 'enabled' ? 0 : 1;
-}
-
-function normalizeSearchQuery(value: string): string {
-  return normalizeWhitespace(value).toLowerCase();
 }
 
 function isOptionCategory(value: string | null): value is OptionCategory {

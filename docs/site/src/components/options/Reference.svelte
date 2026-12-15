@@ -317,7 +317,11 @@ function isReferenceHash(hash: string): boolean {
       {#if isFiltering && totalMatches === 0}
         <div class="my-5 rounded-lg bg-panel p-6 text-sm">
           <p role="status">
-            No options match “{query}”{category === 'all' ? '.' : ' in this category.'}
+            {#if category === 'sunbird'}
+              No Sunbird plugins match “{query}”.
+            {:else}
+              No options match “{query}”{category === 'all' ? '.' : ' in this category.'}
+            {/if}
           </p>
           <p class="mt-2 text-muted">Try a plugin name or a shorter search.</p>
           <button
@@ -325,11 +329,11 @@ function isReferenceHash(hash: string): boolean {
             type="button"
             onclick={() => {
               query = '';
-              category = 'all';
+              if (category !== 'sunbird') category = 'all';
               document.getElementById('option-search')?.focus();
             }}
           >
-            Clear search and filters
+            {category === 'sunbird' ? 'Show all Sunbird plugins' : 'Clear search and filters'}
           </button>
         </div>
       {:else}

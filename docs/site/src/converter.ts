@@ -528,7 +528,7 @@ function printNixList(value: unknown[], level: number): string {
   return `[\n${value.map((item) => `${childIndent}${printNixValue(item, level + 1)}`).join('\n')}\n${indent}]`;
 }
 
-function quoteAttrName(name: string): string {
+export function quoteAttrName(name: string): string {
   if (/^(assert|else|if|in|inherit|let|or|rec|then|with)$/.test(name)) return quoteNixString(name);
   return /^[A-Za-z_][A-Za-z0-9_'-]*$/.test(name) ? name : quoteNixString(name);
 }
