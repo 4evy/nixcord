@@ -1,9 +1,10 @@
-{ lib, ... }:
+{ lib, options, ... }:
 let
-  pluginSchema = import ../plugins/schema/schema.nix;
-  plugins = lib.concatMap lib.attrValues (lib.attrValues pluginSchema);
-  uiElementNames =
-    group: lib.unique (lib.concatMap (plugin: plugin.uiElements.${group} or [ ]) plugins);
+  plugins = lib.trivial.pipe (import ../plugins/schema/schema.nix) [
+    lib.attrsets.attrValues
+    (lib.lists.concatMap lib.attrsets.attrValues)
+  ];
+  uiElementNames = group: lib.lists.concatMap (plugin: plugin.uiElements.${group} or [ ]) plugins;
 
   uiElementOptions =
     { name, ... }:
@@ -16,42 +17,26 @@ let
       };
     };
 
-  # Expose a real submodule schema to editors, but merge its freeform dictionary
-  # directly so discovering named IDs never instantiates unconfigured entries
-  uiElementsType =
-    moduleType:
-    let
-      attrsType = moduleType.nestedTypes.freeformType;
-      functor = moduleType.functor // {
-        type = payload: uiElementsType (moduleType.functor.type payload);
-      };
-    in
-    moduleType
-    // {
-      inherit (attrsType) check merge emptyValue;
-      substSubModules = modules: uiElementsType (moduleType.substSubModules modules);
-      typeMerge = lib.types.defaultTypeMerge functor;
-      inherit functor;
-    };
-
   uiElementsOption =
     group: description:
     let
       elemType = lib.types.submodule uiElementOptions;
+      declared = options.programs.nixcord.config.uiElements.${group}.valueMeta.configuration.options;
     in
     lib.options.mkOption {
-      type = uiElementsType (
-        lib.types.submodule {
-          freeformType = lib.types.attrsOf elemType;
-          options = lib.genAttrs (uiElementNames group) (
-            name:
-            lib.options.mkOption {
-              type = elemType;
-              description = "UI visibility for the ${name} plugin.";
-            }
-          );
-        }
-      );
+      type = lib.types.submodule {
+        freeformType = lib.types.attrsOf elemType;
+        options = lib.attrsets.genAttrs (uiElementNames group) (
+          name:
+          lib.options.mkOption {
+            type = elemType;
+            description = "UI visibility for the ${name} plugin.";
+          }
+        );
+      };
+      # Keep known names discoverable without reading undefined options
+      # Freeform entries only exist when a user actually configured them
+      apply = lib.attrsets.filterAttrs (name: _: declared.${name}.isDefined or true);
       default = { };
       description = ''
         Plugin UI elements to configure for ${description}.
@@ -95,7 +80,10 @@ in
         apply =
           themes:
           let
-            invalid = builtins.filter (name: name == "" || lib.hasInfix "/" name) (builtins.attrNames themes);
+            invalid = lib.trivial.pipe themes [
+              builtins.attrNames
+              (builtins.filter (name: name == "" || lib.strings.hasInfix "/" name))
+            ];
           in
           if invalid == [ ] then
             themes
