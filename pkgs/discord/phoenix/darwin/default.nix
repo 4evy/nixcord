@@ -19,7 +19,7 @@ in
     mkdir -p "$out/Applications" "$out/bin"
     ln -s "${unwrapped}/Applications/Discord Phoenix.app" "$out/Applications/"
     mapfile -d "" -t args < ${unwrapped}/nix-support/wrapper-args
-    makeBinaryWrapper "$(realpath ${lib.getExe unwrapped})" "$out/bin/${finalAttrs.pname}" "''${args[@]}" \
+    makeBinaryWrapper "$(realpath ${lib.meta.getExe unwrapped})" "$out/bin/${finalAttrs.pname}" "''${args[@]}" \
       ${wrapperArgs}
     runHook postInstall
   '';

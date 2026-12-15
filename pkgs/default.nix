@@ -5,15 +5,15 @@
 let
   inherit (pkgs) callPackage lib;
 
-  inherit (import ./discord/common.nix { inherit lib; }) releases;
   availableOnHost = lib.meta.availableOn pkgs.stdenv.hostPlatform;
   phoenix = callPackage ./discord/phoenix { sunbird = null; };
-  phoenixChannels = [
-    "canary"
-    "development"
-    "ptb"
-    "stable"
-  ];
+  sunbird = callPackage ./sunbird { };
+  phoenixPackages = {
+    discord-phoenix = phoenix;
+  }
+  // lib.attrsets.mapAttrs' (
+    channel: package: lib.attrsets.nameValuePair "discord-phoenix-${channel}" package
+  ) phoenix.channels;
   generate = callPackage ./generate-options { };
   docs = callPackage ../docs { inherit generate revision; };
 in
@@ -27,10 +27,10 @@ in
   equicord = callPackage ./equicord { };
   docs-json = docs.json;
 }
-// lib.optionalAttrs (availableOnHost (callPackage ./discord/metadata.nix { })) (
-  lib.genAttrs' releases (
+// lib.attrsets.optionalAttrs (availableOnHost (callPackage ./discord/metadata.nix { })) (
+  lib.attrsets.genAttrs' (import ./discord/common.nix { inherit lib; }).releases (
     { branch, pname, ... }:
-    lib.nameValuePair pname (
+    lib.attrsets.nameValuePair pname (
       callPackage ./discord {
         inherit branch;
         inherit (pkgs) openasar;
@@ -40,21 +40,14 @@ in
 )
 // lib.attrsets.filterAttrs (_: availableOnHost) (
   {
-    inherit docs;
-    discord-phoenix = phoenix;
-    discord-phoenix-patched = phoenix.override { withPatches = true; };
-    sunbird = callPackage ./sunbird { };
+    inherit docs sunbird;
+    discord-phoenix-sunbird = phoenix.override { inherit sunbird; };
   }
-  // lib.attrsets.mergeAttrsList (
-    map (channel: {
-      "discord-phoenix-${channel}" = phoenix.override { inherit channel; };
-      "discord-phoenix-${channel}-patched" = phoenix.override {
-        inherit channel;
-        withPatches = true;
-      };
-    }) phoenixChannels
-  )
+  // phoenixPackages
+  // lib.attrsets.mapAttrs' (
+    name: package: lib.attrsets.nameValuePair "${name}-patched" package.patched
+  ) phoenixPackages
 )
-// lib.optionalAttrs (pkgs ? goofcord) {
+// lib.attrsets.optionalAttrs (pkgs ? goofcord) {
   goofcord = callPackage ./goofcord { };
 }

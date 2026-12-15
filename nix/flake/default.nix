@@ -1,10 +1,7 @@
 { inputs }:
 let
   inherit (inputs.nixpkgs-packages) lib;
-  revision = lib.findFirst (rev: rev != null) "main" [
-    (inputs.self.rev or null)
-    (inputs.self.dirtyRev or null)
-  ];
+  revision = inputs.self.rev or inputs.self.dirtyRev or "main";
   inherit (import ../exports/packages.nix { inherit revision; }) packagesFor overlay;
   forSystem =
     system:
@@ -19,7 +16,7 @@ let
     {
       inherit packages;
       apps = import ./apps.nix { inherit pkgs packages; };
-      checks = (import ./checks.nix { inherit inputs pkgs packages; }).checks // {
+      checks = import ./checks.nix { inherit inputs pkgs packages; } // {
         treefmt = treefmt.config.build.check inputs.self;
       };
       devShells = {
@@ -31,15 +28,15 @@ let
       };
       formatter = treefmt.config.build.wrapper;
     };
-  perSystem = lib.genAttrs [
+  perSystem = lib.attrsets.genAttrs [
     "x86_64-linux"
     "aarch64-linux"
     "aarch64-darwin"
   ] forSystem;
 in
 import ./modules.nix { inherit inputs; }
-// lib.genAttrs [ "packages" "apps" "checks" "devShells" "formatter" ] (
-  output: lib.mapAttrs (_: outputs: outputs.${output}) perSystem
+// lib.attrsets.genAttrs [ "packages" "apps" "checks" "devShells" "formatter" ] (
+  output: lib.attrsets.mapAttrs (_: outputs: outputs.${output}) perSystem
 )
 // {
   overlays.default = overlay;

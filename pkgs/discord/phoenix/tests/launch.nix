@@ -10,7 +10,7 @@ testers.runNixOSTest {
     let
       swayConfig = pkgs.writeText "phoenix-test-sway.conf" ''
         xwayland disable
-        exec ${lib.getExe' pkgs.gtk3 "gtk-launch"} com.discord.libdiscord
+        exec ${lib.meta.getExe' pkgs.gtk3 "gtk-launch"} com.discord.libdiscord
       '';
     in
     {
@@ -37,12 +37,9 @@ testers.runNixOSTest {
 
   testScript =
     { nodes, ... }:
-    let
-      uid = toString nodes.machine.users.users.alice.uid;
-    in
     ''
       machine.wait_until_succeeds(
-          "swaymsg -s /run/user/${uid}/phoenix-test.sock -t get_tree "
+          "swaymsg -s /run/user/${toString nodes.machine.users.users.alice.uid}/phoenix-test.sock -t get_tree "
           "| jq -e 'any(.. | objects; .visible and .app_id == \"com.discord.libdiscord\")'",
           timeout=120,
       )

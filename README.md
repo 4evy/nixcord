@@ -61,12 +61,20 @@ messages. Enter starts a new line.
 <details>
 <summary>Try Phoenix without installing it (optional)</summary>
 
-This command launches plain Phoenix without Sunbird. Skip it when installing
-with Nixcord.
+Launch Phoenix with Sunbird and browse plugins in **User Settings → Sunbird
+Settings**. This command does not apply the Home Manager example above.
 
 ```sh
-nix run github:4evy/nixcord#discord-phoenix
+nix run github:4evy/nixcord#discord-phoenix-sunbird
 ```
+
+List the plugins Nixcord can bundle on your system, with descriptions:
+
+```sh
+nix eval --json github:4evy/nixcord#sunbird.pluginInfo
+```
+
+For plain Phoenix, run `nix run github:4evy/nixcord#discord-phoenix`.
 
 </details>
 </details>

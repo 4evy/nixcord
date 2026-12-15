@@ -21,7 +21,7 @@ stdenv.mkDerivation {
   buildInputs = runtime.linked ++ runtime.dlopen ++ [ stdenv.cc.cc.lib ];
   autoPatchelfFlags = [ "--preserve-origin" ];
   # dlopen can originate in a shared library, not just the executable
-  appendRunpaths = map (pkg: "${lib.getLib pkg}/lib") runtime.dlopen ++ [
+  appendRunpaths = map (pkg: "${lib.attrsets.getLib pkg}/lib") runtime.dlopen ++ [
     "${addDriverRunpath.driverLink}/lib"
   ];
   installPhase = ''

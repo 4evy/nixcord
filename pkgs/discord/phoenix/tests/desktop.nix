@@ -15,7 +15,7 @@ runCommand "${package.name}-test-desktop"
   }
   (
     ''
-      test -x ${lib.getExe package}
+      test -x ${lib.meta.getExe package}
     ''
     + (
       if isDarwin then
