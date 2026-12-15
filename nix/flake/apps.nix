@@ -1,48 +1,37 @@
 { pkgs, packages }:
 let
   inherit (pkgs) lib;
-  inherit (import ../../pkgs/discord/common.nix { inherit lib; }) releases;
-  discordPackages = map (release: release.pname) releases;
   pluginPackages = [
     "equicord"
     "vencord"
   ];
   mkApp = description: package: {
     type = "app";
-    program = lib.getExe package;
+    program = lib.meta.getExe package;
     meta = { inherit description; };
   };
-  directUpdates = [
-    "discord-phoenix"
-    "discord-phoenix-patched"
-    "sunbird"
-  ];
-  updatePackages = builtins.filter (name: packages ? ${name}) (
-    [ "discord-patch-tools" ]
-    ++ discordPackages
-    ++ directUpdates
-    ++ pluginPackages
-    ++ [
-      "goofcord"
-      "generate"
-    ]
+  updatable = lib.attrsets.filterAttrs (_: package: package ? updateScript) (
+    builtins.removeAttrs packages [ "openasar" ]
   );
-  updateFiles = lib.genAttrs discordPackages (_: "pkgs/discord/sources/sources.json") // {
-    discord-patch-tools = "pkgs/discord/patching/default.nix";
-    generate = "pkgs/generate-options/node-modules.nix";
-  };
+  # Update generator inputs before refreshing the generator's own lockfile hash
+  updatePackages = lib.trivial.pipe updatable [
+    builtins.attrNames
+    (lib.lists.remove "generate")
+    (names: names ++ lib.lists.optional (updatable ? generate) "generate")
+  ];
+  runUpdate =
+    script:
+    if builtins.isList script then
+      lib.strings.escapeShellArgs script
+    else
+      lib.strings.escapeShellArg script;
   update = pkgs.writeShellApplication {
     name = "update";
-    runtimeInputs = [
-      pkgs.nix-update
-      pkgs.nix
-      (pkgs.callPackage ../bun/bun.nix { })
-    ];
     # nix-update 1.16 resolves <nixpkgs> when running flake update hooks
     runtimeEnv.NIX_PATH = "nixpkgs=${pkgs.path}";
     text = ''
       if [[ $# -eq 0 ]]; then
-        set -- ${lib.escapeShellArgs updatePackages}
+        set -- ${lib.strings.escapeShellArgs updatePackages}
       fi
       # Shortcuts prepend package names, so help can follow a target
       for package in "$@"; do
@@ -50,37 +39,19 @@ let
           -h|--help)
             echo 'Usage: nix run .#update -- [PACKAGE ...]'
             echo 'With no arguments, update all local package pins and dependency hashes'
-            echo 'Targets: ${lib.concatStringsSep " " updatePackages}'
+            echo 'Targets: ${lib.strings.concatStringsSep " " updatePackages}'
             echo 'OpenASAR follows the nixpkgs-packages flake input'
             exit 0
             ;;
-          ${lib.concatStringsSep "|" updatePackages}) ;;
+          ${lib.strings.concatStringsSep "|" updatePackages}) ;;
           *) echo "Unknown update target: $package" >&2; exit 1 ;;
         esac
       done
       for package in "$@"; do
         case "$package" in
-          ${lib.concatMapStringsSep "\n" (name: ''
-            ${lib.escapeShellArg name})
-              ${
-                if lib.elem name directUpdates then
-                  lib.escapeShellArg packages.${name}.updateScript
-                else
-                  "nix-update --flake --use-update-script ${
-                    lib.escapeShellArgs [
-                      "--override-filename=${updateFiles.${name} or "pkgs/${name}/default.nix"}"
-                      name
-                    ]
-                  }"
-              }
-              ${lib.optionalString (lib.elem name pluginPackages) ''
-                dependency=$(nix eval --raw ${lib.escapeShellArg ".#${name}.src.urls"} --apply builtins.head)
-                source=$(nix build --no-link --print-out-paths ${lib.escapeShellArg ".#${name}.src"})
-                bun ${../../pkgs/build-client-mod/prepare-package.ts} "$source" package.json
-                bun add --dev --lockfile-only --ignore-scripts "${name}@$dependency"
-                bun ${../../pkgs/build-client-mod/normalize-lockfile.ts} ${lib.escapeShellArg name}
-                bun install --lockfile-only --ignore-scripts --save-text-lockfile
-              ''}
+          ${lib.strings.concatMapStringsSep "\n" (name: ''
+            ${lib.strings.escapeShellArg name})
+              ${runUpdate updatable.${name}.updateScript}
               ;;
           '') updatePackages}
         esac
@@ -91,9 +62,9 @@ let
     description: names:
     mkApp description (
       pkgs.writeShellApplication {
-        name = "update-${lib.concatStringsSep "-" names}";
+        name = "update-${lib.strings.concatStringsSep "-" names}";
         text = ''
-          exec ${lib.getExe update} ${lib.escapeShellArgs names} "$@"
+          exec ${lib.meta.getExe update} ${lib.strings.escapeShellArgs names} "$@"
         '';
       }
     );
@@ -103,7 +74,7 @@ in
   update-plugins = updateApp "Update Vencord and Equicord" pluginPackages;
   update-discord = updateApp "Update Discord packages available on this system" (
     builtins.filter (
-      name: lib.hasPrefix "discord" name && name != "discord-phoenix-patched"
+      name: lib.strings.hasPrefix "discord" name && name != "discord-phoenix-patched"
     ) updatePackages
   );
 
@@ -124,15 +95,15 @@ in
           }
           trap cleanup EXIT
 
-          ${lib.concatMapStringsSep "\n" (
+          ${lib.strings.concatMapStringsSep "\n" (
             name:
             let
-              src = packages.${name}.src;
+              inherit (packages.${name}) src;
             in
             ''
               git init --quiet "$generate_tmp/${name}"
-              git -C "$generate_tmp/${name}" remote add origin ${lib.escapeShellArg "https://github.com/${src.owner}/${src.repo}"}
-              git -C "$generate_tmp/${name}" fetch --no-tags --shallow-since="60 days ago" origin ${lib.escapeShellArg src.rev}
+              git -C "$generate_tmp/${name}" remote add origin ${lib.strings.escapeShellArg "https://github.com/${src.owner}/${src.repo}"}
+              git -C "$generate_tmp/${name}" fetch --no-tags --shallow-since="60 days ago" origin ${lib.strings.escapeShellArg src.rev}
               git -C "$generate_tmp/${name}" checkout --detach FETCH_HEAD
             ''
           ) pluginPackages}
@@ -140,7 +111,7 @@ in
           generated=$(nix build --impure --no-link --print-out-paths \
             --file ${../generate-with-git.nix} \
             --argstr root "$PWD" \
-            --argstr system ${lib.escapeShellArg pkgs.stdenv.hostPlatform.system} \
+            --argstr system ${lib.strings.escapeShellArg pkgs.stdenv.hostPlatform.system} \
             --argstr vencordSource "$generate_tmp/vencord" \
             --argstr equicordSource "$generate_tmp/equicord")
         else
