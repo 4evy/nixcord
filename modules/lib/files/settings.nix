@@ -40,8 +40,8 @@ let
     name: value:
     if
       builtins.isPath value
-      || lib.isStorePath value
-      || lib.hasPrefix "${builtins.storeDir}/" (toString value)
+      || lib.strings.isStorePath value
+      || lib.strings.hasPrefix "${builtins.storeDir}/" (toString value)
     then
       value
     else

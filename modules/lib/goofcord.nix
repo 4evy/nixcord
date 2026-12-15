@@ -17,17 +17,19 @@ let
   '';
   bootstrap = pkgs.writeText "goofcord-settings-bootstrap.js" goofcordSettingsBootstrapText;
 
-  enabledThemes = lib.pipe (fullConfig.enabledThemes or [ ]) [
-    (map (lib.removeSuffix ".css"))
-    (builtins.filter (name: themes ? ${name}))
-    (map (name: themes.${name}))
-  ];
+  enabledThemes = lib.lists.concatMap (
+    filename:
+    let
+      name = lib.strings.removeSuffix ".css" filename;
+    in
+    lib.lists.optional (themes ? ${name}) themes.${name}
+  ) (fullConfig.enabledThemes or [ ]);
   goofcordThemes =
     if enabledThemes == [ ] then
       pkgs.writeText "goofcord-themes.css" ""
     else
       pkgs.concatText "goofcord-themes.css" (
-        lib.intersperse (pkgs.writeText "goofcord-theme-separator" "\n") enabledThemes
+        lib.strings.intersperse (pkgs.writeText "goofcord-theme-separator" "\n") enabledThemes
       );
 
   unwrapped = goofcord.package;
@@ -65,9 +67,9 @@ let
     inherit key;
     name = "goofcord-${name}";
     src = "${goofcordSupport}/${file}";
-    target = "${key}.${lib.last (lib.splitString "." file)}";
+    target = "${key}.${lib.lists.last (lib.strings.splitString "." file)}";
   };
-  assets = lib.optionals enabled [
+  assets = lib.lists.optionals enabled [
     (asset "pre-vencord" "PreVencord" "preVencord.js")
     (asset "post-vencord" "PostVencord" "postVencord.js")
     (asset "client-mod-js" "ClientMod" "clientMod.js")
@@ -79,12 +81,12 @@ let
   settingsAssets = goofcord.settings.assets or { };
   goofcordAttrs =
     goofcord.settings
-    // lib.optionalAttrs goofcord.autoscroll.enable { autoscroll = true; }
+    // lib.attrsets.optionalAttrs goofcord.autoscroll.enable { autoscroll = true; }
     // {
       assets =
-        lib.optionalAttrs (builtins.isAttrs settingsAssets) settingsAssets
+        lib.attrsets.optionalAttrs (builtins.isAttrs settingsAssets) settingsAssets
         // goofcord.extraAssets
-        // lib.genAttrs' assets (item: lib.nameValuePair item.key item.src);
+        // lib.attrsets.genAttrs' assets (item: lib.attrsets.nameValuePair item.key item.src);
       # Let GoofCord remove obsolete copies before loading the new assets
       managedFiles =
         targets

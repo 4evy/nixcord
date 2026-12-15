@@ -18,7 +18,6 @@ let
     mkDorionConfigAttrs
     mkSettingsFiles
     mkThemeFile
-    mkConfigDirs
     mkInstalledPackages
     mkFileSpecs
     installFile
@@ -73,13 +72,13 @@ let
   dorionNeedsActivation = dorionVencord && (!cfg.dorion.installPackage || !patchDorion);
   dorionAttrs =
     dorionSettings
-    // lib.optionalAttrs patchDorion {
+    // lib.attrsets.optionalAttrs patchDorion {
       nixcord_vencord_settings = baseConfigs.vencord;
     };
 
   dorionConfig =
     if cfg.dorion.enable then
-      jsonFormat.generate "dorion-config${lib.optionalString patchDorion "-with-VencordSettings"}.json" dorionAttrs
+      jsonFormat.generate "dorion-config${lib.strings.optionalString patchDorion "-with-VencordSettings"}.json" dorionAttrs
     else
       null;
 
@@ -211,17 +210,23 @@ let
       ;
   };
 
-  mkActivationScripts =
-    wrapScript:
-    import ../activation.nix {
-      inherit
-        lib
-        pkgs
-        mkVencordCfg
-        wrapScript
-        ;
-      inherit cfg;
-      dorionVencordSettings = baseConfigs.vencord;
+  scripts = import ../activation.nix {
+    inherit
+      lib
+      pkgs
+      cfg
+      mkVencordCfg
+      ;
+    wrapScript = lib.trivial.id;
+    dorionVencordSettings = baseConfigs.vencord;
+  };
+
+  activationScripts =
+    lib.attrsets.optionalAttrs cfg.discord.enable {
+      inherit (scripts) disableDiscordUpdates fixDiscordModules;
+    }
+    // lib.attrsets.optionalAttrs dorionNeedsActivation {
+      inherit (scripts) setupDorionVencordSettings;
     };
 
   fileSpecs = mkFileSpecs {
@@ -233,52 +238,25 @@ let
   };
 
   fileCopyCommand = installFile pkgs;
-  fileCopyCommands = ''
-    set -o errexit
-    ${lib.concatMapStringsSep "\n" fileCopyCommand fileSpecs}
-  '';
-
-  mkUserConfig =
-    {
-      user,
-      homeDirectory,
-      xdgConfigHome,
-      xdgDataHome,
-    }:
-    let
-      basePath =
-        if pkgs.stdenvNoCC.hostPlatform.isDarwin then
-          "${cfg.homeDirectory}/Library/Application Support"
-        else
-          cfg.xdgConfigHome;
-    in
-    lib.modules.mkMerge [
-      (mkConfigDirs cfg basePath)
-      {
-        user = lib.modules.mkDefault user;
-        homeDirectory = lib.modules.mkDefault homeDirectory;
-        xdgConfigHome = lib.modules.mkDefault xdgConfigHome;
-        finalPackage = packages.final;
-        discord.phoenix.configDir = lib.modules.mkIf pkgs.stdenv.hostPlatform.isLinux (
-          lib.modules.mkDefault "${xdgDataHome}/discord-phoenix"
-        );
-      }
-    ];
+  systemActivationScripts =
+    activationScripts
+    // lib.attrsets.optionalAttrs (fileSpecs != [ ]) {
+      writeDiscordClientFiles = ''
+        set -o errexit
+        ${lib.strings.concatMapStringsSep "\n" fileCopyCommand fileSpecs}
+      '';
+    };
 in
 {
   inherit
-    cfg
     packages
     configs
     files
     mkVencordCfg
-    isQuickCssUsed
-    mkConfigDirs
-    mkUserConfig
-    dorionNeedsActivation
-    mkActivationScripts
+    pluginKit
+    activationScripts
+    systemActivationScripts
     fileSpecs
     fileCopyCommand
-    fileCopyCommands
     ;
 }

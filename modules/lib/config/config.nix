@@ -1,14 +1,13 @@
 { lib, ... }:
 let
-  inherit (import ../discord.nix { inherit lib; }) branchDirName getPrimaryDiscordBranch;
-
   hasNonDefaultDefinition = option: option.highestPrio < (lib.modules.mkOptionDefault null).priority;
 
   # Read only defined option values so absent upstream settings stay absent
   configFromOptions =
     include: opts:
-    builtins.listToAttrs (
-      lib.lists.concatMap (
+    lib.trivial.pipe opts [
+      builtins.attrNames
+      (lib.lists.concatMap (
         name:
         let
           option = opts.${name};
@@ -22,8 +21,9 @@ let
             children = configFromOptions include option;
           in
           lib.lists.optional (children != { }) (lib.attrsets.nameValuePair name children)
-      ) (builtins.attrNames opts)
-    );
+      ))
+      builtins.listToAttrs
+    ];
 
   mkIsQuickCssUsed =
     cfg: appConfig:
@@ -49,21 +49,6 @@ let
       (attrs: { autoupdate = false; } // attrs)
       (attrs: attrs // cfg.dorion.extraSettings)
     ];
-
-  mkConfigDirs = cfg: basePath: {
-    discord.configDir = lib.modules.mkDefault "${
-      lib.trivial.defaultTo basePath (cfg.discord.appDataDir or null)
-    }/${branchDirName.${getPrimaryDiscordBranch cfg}}";
-    configDir = lib.modules.mkDefault "${basePath}/${
-      if cfg.discord.equicord.enable then "Equicord" else "Vencord"
-    }";
-    vesktop.configDir = lib.modules.mkDefault "${basePath}/vesktop";
-    equibop.configDir = lib.modules.mkDefault "${basePath}/equibop";
-    goofcord.configDir = lib.modules.mkDefault "${basePath}/goofcord/GoofCord";
-    dorion.configDir = lib.modules.mkDefault "${basePath}/dorion";
-    legcord.configDir = lib.modules.mkDefault "${basePath}/legcord";
-  };
-
 in
 {
   inherit
@@ -72,6 +57,5 @@ in
     mkIsQuickCssUsed
     toSnakeCase
     mkDorionConfigAttrs
-    mkConfigDirs
     ;
 }

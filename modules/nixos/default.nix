@@ -1,70 +1,31 @@
 {
   config,
   lib,
-  options,
+  nixcordContext,
   pkgs,
   ...
 }:
+let
+  cfg = config.programs.nixcord;
+  userActivation = _: script: {
+    deps = [ "users" ];
+    # NixOS provides runuser on the activation PATH
+    text = ''
+      runuser --user ${lib.strings.escapeShellArg cfg.user} -- ${pkgs.runtimeShell} -c ${lib.strings.escapeShellArg script}
+    '';
+  };
+in
 {
   _class = "nixos";
+  imports = [ ../common.nix ];
 
-  imports = [
-    ../common.nix
-  ];
+  config = lib.modules.mkIf cfg.enable {
+    programs.nixcord = {
+      homeDirectory = lib.modules.mkDefault (config.users.users.${cfg.user}.home or "/home/${cfg.user}");
+      xdgConfigHome = lib.modules.mkDefault "${cfg.homeDirectory}/.config";
+    };
 
-  config = lib.modules.mkIf config.programs.nixcord.enable (
-    let
-      common = import ../lib/config/common.nix {
-        inherit
-          config
-          lib
-          options
-          pkgs
-          ;
-      };
-
-      inherit (common)
-        cfg
-        packages
-        mkConfigDirs
-        fileSpecs
-        fileCopyCommands
-        ;
-
-      homeDir = lib.attrsets.attrByPath [ cfg.user "home" ] "/home/${cfg.user}" config.users.users;
-
-      # NixOS provides runuser on the activation PATH
-      asUser = script: ''
-        runuser --user ${lib.escapeShellArg cfg.user} -- ${pkgs.runtimeShell} -c ${lib.escapeShellArg script}
-      '';
-      activationScripts = common.mkActivationScripts asUser;
-      userActivation = text: {
-        deps = [ "users" ];
-        inherit text;
-        supportsDryActivation = false;
-      };
-    in
-    lib.modules.mkMerge [
-      {
-        programs.nixcord = {
-          homeDirectory = lib.modules.mkDefault homeDir;
-          xdgConfigHome = lib.modules.mkDefault "${cfg.homeDirectory}/.config";
-          finalPackage = packages.final;
-        }
-        // mkConfigDirs cfg cfg.xdgConfigHome;
-
-        environment.systemPackages = packages.installed;
-      }
-      (lib.modules.mkIf cfg.discord.enable {
-        system.activationScripts.disableDiscordUpdates = userActivation activationScripts.disableDiscordUpdates;
-        system.activationScripts.fixDiscordModules = userActivation activationScripts.fixDiscordModules;
-      })
-      (lib.modules.mkIf common.dorionNeedsActivation {
-        system.activationScripts.setupDorionVencordSettings = userActivation activationScripts.setupDorionVencordSettings;
-      })
-      (lib.modules.mkIf (fileSpecs != [ ]) {
-        system.activationScripts.writeDiscordClientFiles = userActivation (asUser fileCopyCommands);
-      })
-    ]
-  );
+    environment.systemPackages = nixcordContext.packages.installed;
+    system.activationScripts = lib.attrsets.mapAttrs userActivation nixcordContext.systemActivationScripts;
+  };
 }

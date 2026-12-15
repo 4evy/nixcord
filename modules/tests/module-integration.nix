@@ -60,7 +60,7 @@ let
         system.stateVersion = if isDarwin then 6 else "26.05";
       }
     ]
-    ++ lib.optionals (!isDarwin) [
+    ++ lib.lists.optionals (!isDarwin) [
       {
         users.users.test.isNormalUser = true;
         boot.loader.grub.devices = [ "nodev" ];

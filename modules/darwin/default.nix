@@ -1,74 +1,38 @@
 {
   config,
   lib,
-  options,
+  nixcordContext,
   pkgs,
   ...
 }:
+let
+  cfg = config.programs.nixcord;
+  inherit (nixcordContext) systemActivationScripts;
+  asUser = script: ''
+    sudo --user=${lib.strings.escapeShellArg cfg.user} -- ${pkgs.runtimeShell} -c ${lib.strings.escapeShellArg script}
+  '';
+in
 {
   _class = "darwin";
+  imports = [ ../common.nix ];
 
-  imports = [
-    ../common.nix
-  ];
-
-  config = lib.modules.mkIf config.programs.nixcord.enable (
-    let
-      common = import ../lib/config/common.nix {
-        inherit
-          config
-          lib
-          options
-          pkgs
-          ;
-      };
-
-      inherit (common)
-        cfg
-        packages
-        mkConfigDirs
-        fileSpecs
-        fileCopyCommands
-        ;
-
-      homeDir = lib.trivial.defaultTo "/Users/${cfg.user}" (
-        lib.attrsets.attrByPath [ cfg.user "home" ] null config.users.users
+  config = lib.modules.mkIf cfg.enable {
+    programs.nixcord = {
+      homeDirectory = lib.modules.mkDefault (
+        lib.trivial.defaultTo "/Users/${cfg.user}" (config.users.users.${cfg.user}.home or null)
       );
-      # Derive defaults from the resolved option so user overrides propagate
-      basePath = "${cfg.homeDirectory}/Library/Application Support";
+      xdgConfigHome = lib.modules.mkDefault "${cfg.homeDirectory}/.config";
+    };
 
-      asUser = script: ''
-        sudo --user=${lib.escapeShellArg cfg.user} -- ${pkgs.runtimeShell} -c ${lib.escapeShellArg script}
-      '';
-      activationScripts = common.mkActivationScripts asUser;
+    environment.systemPackages = nixcordContext.packages.installed;
 
-    in
-    lib.modules.mkMerge [
-      {
-        programs.nixcord = (mkConfigDirs cfg basePath) // {
-          homeDirectory = lib.modules.mkDefault homeDir;
-          xdgConfigHome = lib.modules.mkDefault "${cfg.homeDirectory}/.config";
-        };
-      }
-      {
-        programs.nixcord.finalPackage = packages.final;
-
-        environment.systemPackages = packages.installed;
-      }
-      (lib.modules.mkIf cfg.discord.enable {
-        # nix-darwin executes a fixed set of activation stages; custom
-        # activation attribute names are not included in the final script.
-        system.activationScripts.applications.text = lib.modules.mkAfter ''
-          ${activationScripts.disableDiscordUpdates}
-          ${activationScripts.fixDiscordModules}
-        '';
-      })
-      (lib.modules.mkIf (fileSpecs != [ ]) {
-        system.activationScripts.applications.text = lib.modules.mkAfter (asUser fileCopyCommands);
-      })
-      (lib.modules.mkIf common.dorionNeedsActivation {
-        system.activationScripts.applications.text = lib.modules.mkAfter activationScripts.setupDorionVencordSettings;
-      })
-    ]
-  );
+    # nix-darwin only runs named stages, after creating the user
+    system.activationScripts = lib.modules.mkIf (systemActivationScripts != { }) {
+      applications.text = lib.trivial.pipe systemActivationScripts [
+        lib.attrsets.attrValues
+        (lib.strings.concatMapStringsSep "\n" asUser)
+        lib.modules.mkAfter
+      ];
+    };
+  };
 }

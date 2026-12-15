@@ -1,20 +1,12 @@
 {
   config,
   lib,
-  options,
+  nixcordContext,
   pkgs,
   ...
 }:
 let
-  common = import ../lib/config/common.nix {
-    inherit
-      config
-      lib
-      options
-      pkgs
-      ;
-  };
-  inherit (common) cfg;
+  inherit (nixcordContext) activationScripts fileSpecs packages;
 
   hjemFile =
     spec:
@@ -37,23 +29,26 @@ let
     );
 
   # Hjem has no activation hook for the fallback used by external clients
-  inherit (common.mkActivationScripts lib.id) setupDorionVencordSettings;
-  dorionSetup = pkgs.writeShellScriptBin "nixcord-setup-dorion" setupDorionVencordSettings;
+  dorionSetup = pkgs.writeShellScriptBin "nixcord-setup-dorion" activationScripts.setupDorionVencordSettings;
 in
 {
   _class = "hjem";
 
   imports = [ ../common.nix ];
 
-  config = lib.modules.mkIf cfg.enable {
-    programs.nixcord = common.mkUserConfig {
-      inherit (config) user;
-      homeDirectory = config.directory;
-      xdgConfigHome = config.xdg.config.directory;
-      xdgDataHome = config.xdg.data.directory;
+  config = lib.modules.mkIf config.programs.nixcord.enable {
+    programs.nixcord = {
+      user = lib.modules.mkDefault config.user;
+      homeDirectory = lib.modules.mkDefault config.directory;
+      xdgConfigHome = lib.modules.mkDefault config.xdg.config.directory;
+      discord.phoenix.configDir = lib.modules.mkIf pkgs.stdenv.hostPlatform.isLinux (
+        lib.modules.mkDefault "${config.xdg.data.directory}/discord-phoenix"
+      );
     };
 
-    packages = common.packages.installed ++ lib.lists.optional common.dorionNeedsActivation dorionSetup;
-    files = lib.attrsets.genAttrs' common.fileSpecs hjemFile;
+    packages =
+      packages.installed
+      ++ lib.lists.optional (activationScripts ? setupDorionVencordSettings) dorionSetup;
+    files = lib.attrsets.genAttrs' fileSpecs hjemFile;
   };
 }

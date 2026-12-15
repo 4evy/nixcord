@@ -1,85 +1,56 @@
 {
   config,
   lib,
-  options,
+  nixcordContext,
   pkgs,
   ...
 }:
+let
+  inherit (nixcordContext)
+    activationScripts
+    fileCopyCommand
+    fileSpecs
+    packages
+    ;
+  files = lib.lists.partition (spec: spec.writable) fileSpecs;
+
+  # Copy only after Home Manager has removed links from older generations
+  copyFile =
+    spec:
+    lib.attrsets.nameValuePair spec.name (
+      lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+        run ${fileCopyCommand spec}
+      ''
+    );
+  activate =
+    name: script:
+    lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      run ${pkgs.writeShellScript "nixcord-${name}" script}
+    '';
+in
 {
   _class = "homeManager";
+  imports = [ ../common.nix ];
 
-  imports = [
-    ../common.nix
-  ];
-
-  config = lib.modules.mkIf config.programs.nixcord.enable (
-    let
-      common = import ../lib/config/common.nix {
-        inherit
-          config
-          lib
-          options
-          pkgs
-          ;
-      };
-
-      inherit (common)
-        cfg
-        packages
-        fileSpecs
-        ;
-
-      fileSpecsByWritable = lib.lists.partition (spec: spec.writable) fileSpecs;
-
-      homeFiles = lib.attrsets.genAttrs' fileSpecsByWritable.wrong (
-        spec:
-        lib.attrsets.nameValuePair spec.dest {
-          source = spec.src;
-        }
+  config = lib.modules.mkIf config.programs.nixcord.enable {
+    programs.nixcord = {
+      user = lib.modules.mkDefault config.home.username;
+      homeDirectory = lib.modules.mkDefault config.home.homeDirectory;
+      xdgConfigHome = lib.modules.mkDefault config.xdg.configHome;
+      discord.phoenix.configDir = lib.modules.mkIf pkgs.stdenv.hostPlatform.isLinux (
+        lib.modules.mkDefault "${config.xdg.dataHome}/discord-phoenix"
       );
-      writableHomeActivations = lib.attrsets.genAttrs' fileSpecsByWritable.right (
-        spec:
-        lib.attrsets.nameValuePair spec.name (
-          lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-            run ${common.fileCopyCommand spec}
-          ''
-        )
+    };
+
+    home = {
+      packages = packages.installed;
+      file = lib.attrsets.genAttrs' files.wrong (
+        spec: lib.attrsets.nameValuePair spec.dest { source = spec.src; }
       );
-
-      activationScripts = common.mkActivationScripts (
-        script:
-        lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-          if [[ ! -v DRY_RUN ]]; then
-            (
-              ${script}
-            )
-          fi
-        ''
-      );
-
-    in
-    lib.modules.mkMerge [
-      {
-        programs.nixcord = common.mkUserConfig {
-          user = config.home.username;
-          inherit (config.home) homeDirectory;
-          xdgConfigHome = config.xdg.configHome;
-          xdgDataHome = config.xdg.dataHome;
-        };
-
-        home = {
-          packages = packages.installed;
-          file = homeFiles;
-          activation = writableHomeActivations;
-        };
-      }
-      (lib.modules.mkIf cfg.discord.enable {
-        home.activation.disableDiscordUpdates = activationScripts.disableDiscordUpdates;
-        home.activation.fixDiscordModules = activationScripts.fixDiscordModules;
-      })
-      (lib.modules.mkIf common.dorionNeedsActivation {
-        home.activation.setupDorionVencordSettings = activationScripts.setupDorionVencordSettings;
-      })
-    ]
-  );
+      activation = lib.modules.mkMerge [
+        (lib.attrsets.mapAttrs activate activationScripts)
+        (lib.attrsets.genAttrs' files.right copyFile)
+      ];
+    };
+  };
 }

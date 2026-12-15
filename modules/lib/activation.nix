@@ -3,7 +3,7 @@
   pkgs,
   cfg,
   mkVencordCfg,
-  dorionVencordSettings ? mkVencordCfg (lib.recursiveUpdate cfg.config cfg.extraConfig),
+  dorionVencordSettings ? mkVencordCfg (lib.attrsets.recursiveUpdate cfg.config cfg.extraConfig),
   wrapScript,
 }:
 let
@@ -16,8 +16,8 @@ let
 
   inherit (cfg) homeDirectory xdgConfigHome;
   disabledUpdateSettingsJson = builtins.toJSON disabledUpdateSettings;
-  coreutils = lib.getExe' pkgs.coreutils;
-  disabledUpdateSettingsJq = lib.escapeShellArg ''
+  coreutils = lib.meta.getExe' pkgs.coreutils;
+  disabledUpdateSettingsJq = lib.strings.escapeShellArg ''
     if length == 1 and (.[0] | type) == "object" then
       .[0] + ${disabledUpdateSettingsJson}
     else
@@ -42,19 +42,24 @@ let
       builtins.dirOf (toString cfg.discord.configDir)
     else
       "${homeDirectory}/Library/Application Support";
-  discordModuleConfigDirs = map (
-    branch:
-    "${if pkgs.stdenvNoCC.hostPlatform.isDarwin then discordConfigBase else xdgConfigHome}/${branch}"
-  ) (builtins.attrValues branchDirName);
+  discordModuleConfigDirs = lib.trivial.pipe branchDirName [
+    builtins.attrValues
+    (map (
+      branch:
+      "${if pkgs.stdenvNoCC.hostPlatform.isDarwin then discordConfigBase else xdgConfigHome}/${branch}"
+    ))
+  ];
   discordConfigDirs = getDiscordConfigDirs cfg;
 in
 {
   disableDiscordUpdates = wrapScript ''
     set -o errexit -o nounset -o pipefail
-    ${coreutils "mkdir"} --parents -- ${lib.escapeShellArgs ([ cfg.configDir ] ++ discordConfigDirs)}
+    ${coreutils "mkdir"} --parents -- ${
+      lib.strings.escapeShellArgs ([ cfg.configDir ] ++ discordConfigDirs)
+    }
     # Declarative settings already include the update flags
-    ${lib.optionalString ((cfg.discord.settings or { }) == { }) ''
-      for config_dir in ${lib.escapeShellArgs discordConfigDirs}; do
+    ${lib.strings.optionalString ((cfg.discord.settings or { }) == { }) ''
+      for config_dir in ${lib.strings.escapeShellArgs discordConfigDirs}; do
         settings="$config_dir/settings.json"
         [[ ! -L "$settings" ]] || continue
         [[ ! -e "$settings" || ( -f "$settings" && -w "$settings" ) ]] || continue
@@ -62,7 +67,7 @@ in
           tmp=$(${coreutils "mktemp"} "$settings.XXXXXX")
           trap '${coreutils "rm"} --force -- "$tmp"' EXIT
           if [[ -f "$settings" ]]; then
-            if ! ${lib.getExe pkgs.jq} --slurp ${disabledUpdateSettingsJq} "$settings" > "$tmp"; then
+            if ! ${lib.meta.getExe pkgs.jq} --slurp ${disabledUpdateSettingsJq} "$settings" > "$tmp"; then
               echo "Nixcord: leaving malformed settings unchanged at $settings" >&2
               exit 0
             fi
@@ -79,7 +84,7 @@ in
   fixDiscordModules = wrapScript ''
     set -o errexit -o nounset -o pipefail
 
-    for config_dir in ${lib.escapeShellArgs discordModuleConfigDirs}; do
+    for config_dir in ${lib.strings.escapeShellArgs discordModuleConfigDirs}; do
       [[ -d "$config_dir" ]] || continue
       (
         cd "$config_dir" || exit 0
