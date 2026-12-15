@@ -1,7 +1,10 @@
 {
   lib,
+  stdenv,
+  bun,
   callPackage,
   nix-update-script,
+  writeShellApplication,
 }:
 let
   src = lib.fileset.toSource {
@@ -11,42 +14,82 @@ let
       ./bun.lock
     ];
   };
-  buildBunPackage = callPackage ../../bun/build-package.nix { };
 in
-buildBunPackage {
-  pname = "discord-patch-tools";
-  version = "1.0.0";
-  inherit src;
-  bunDeps = (callPackage ../../bun/fetch-deps.nix { }) {
-    name = "discord-patch-tools-bun-deps";
+(callPackage ../../bun/build-package.nix { }) (
+  finalAttrs:
+  let
+    tools = finalAttrs.finalPackage;
+    mkPatcher =
+      {
+        name,
+        script,
+        extraArgs ? [ ],
+      }:
+      writeShellApplication {
+        inherit name;
+        text = ''
+          exec ${lib.meta.getExe bun} ${finalAttrs.passthru.scriptSource}/${script} \
+            ${tools}/node_modules/typescript/dist/api/async/api.js${
+              lib.strings.optionalString (extraArgs != [ ]) " ${lib.strings.escapeShellArgs extraArgs}"
+            } "$@"
+        '';
+      };
+  in
+  {
+    pname = "discord-patch-tools";
+    version = "1.0.0";
     inherit src;
-    hash = "sha256-t1CHxnPsjbyEtXo/umHP7fwrEgZ8sNXSOOEeKjLdMkk=";
-  };
-  dontBuild = true;
-  # Keep source scripts independent of local node_modules installations
-  passthru.scriptSource = lib.fileset.toSource {
-    root = ./.;
-    fileset = lib.fileset.unions [
-      ./bundle.ts
-      ./updater/main.ts
-      ./launcher/main.ts
-      ./krisp/main.ts
-    ];
-  };
-  passthru.updateScript = nix-update-script {
-    attrPath = "discord-patch-tools";
-    extraArgs = [
-      "--flake"
-      "--version=skip"
-      "--no-src"
-      "--custom-dep=bunDeps"
-      "--override-filename=pkgs/discord/patching/default.nix"
-    ];
-  };
-  installPhase = ''
-    runHook preInstall
-    mkdir --parents "$out"
-    cp --recursive node_modules "$out/"
-    runHook postInstall
-  '';
-}
+    bunDeps = (callPackage ../../bun/fetch-deps.nix { }) {
+      name = "discord-patch-tools-bun-deps";
+      inherit src;
+      hash = "sha256-t1CHxnPsjbyEtXo/umHP7fwrEgZ8sNXSOOEeKjLdMkk=";
+    };
+    dontBuild = true;
+    installPhase = ''
+      runHook preInstall
+      mkdir --parents "$out"
+      cp --recursive node_modules "$out/"
+      runHook postInstall
+    '';
+
+    passthru = {
+      # Keep source scripts independent of local node_modules installations
+      scriptSource = lib.fileset.toSource {
+        root = ./.;
+        fileset = lib.fileset.unions [
+          ./bundle.ts
+          ./updater/main.ts
+          ./launcher/main.ts
+          ./krisp/main.ts
+        ];
+      };
+      updater = mkPatcher {
+        name = "patch-discord-updater";
+        script = "updater/main.ts";
+      };
+      launcher = mkPatcher {
+        name = "patch-discord-launcher";
+        script = "launcher/main.ts";
+        extraArgs = [ stdenv.hostPlatform.parsed.kernel.name ];
+      };
+      krisp = lib.attrsets.genAttrs [ "voice" "index" ] (
+        mode:
+        mkPatcher {
+          name = "patch-krisp-${mode}";
+          script = "krisp/main.ts";
+          extraArgs = [ mode ];
+        }
+      );
+      updateScript = nix-update-script {
+        attrPath = "discord-patch-tools";
+        extraArgs = [
+          "--flake"
+          "--version=skip"
+          "--no-src"
+          "--custom-dep=bunDeps"
+          "--override-filename=pkgs/discord/patching/default.nix"
+        ];
+      };
+    };
+  }
+)

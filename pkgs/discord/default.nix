@@ -1,6 +1,7 @@
 {
   stdenv,
   fetchurl,
+  brotli,
   lib,
   callPackage,
 
@@ -25,6 +26,7 @@
   modDataDir ? null,
 }:
 let
+  inherit (stdenv.hostPlatform) isLinux isDarwin;
   metadata = callPackage ./metadata.nix { inherit branch; };
   inherit (metadata)
     pname
@@ -38,25 +40,33 @@ let
   mod =
     if withVencord then
       {
-        patcher = "${vencord}/patcher.js";
+        patcher = "${vencord}/${vencord.patcherPath or "patcher.js"}";
         dataDirEnv = "VENCORD_USER_DATA_DIR";
         dataDirSuffix = "/Library/Application Support/Vencord";
       }
     else if withEquicord then
       {
-        patcher = "${equicord}/desktop/patcher.js";
+        patcher = "${equicord}/${equicord.patcherPath or "desktop/patcher.js"}";
         dataDirEnv = "EQUICORD_USER_DATA_DIR";
         dataDirSuffix = "/Library/Application Support/Equicord";
       }
     else
       null;
 
-  sourceSet = callPackage ./sources { inherit branch withKrisp source; };
-  inherit (sourceSet)
-    moduleSrcs
-    moduleVersions
-    krispSrc
-    ;
+  sourceSet = callPackage ./sources {
+    inherit
+      branch
+      withKrisp
+      source
+      fetchurl
+      ;
+  };
+  inherit (sourceSet) moduleSrcs moduleVersions;
+  hasKrispModule = moduleSrcs ? discord_krisp;
+  # The installer copies the separately prepared Krisp module
+  unpackedModules = builtins.removeAttrs moduleSrcs [ "discord_krisp" ];
+  hostDir = if isLinux then layout.appDir else builtins.dirOf layout.appDir;
+  patchTools = callPackage ./patching { };
 
   patchedOpenasar = openasar.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [ ./patching/openasar.patch ];
@@ -81,14 +91,13 @@ assert lib.asserts.assertMsg (
   !withEquicord || equicord != null
 ) "Discord: withEquicord requires an equicord package";
 assert lib.asserts.assertMsg (
-  !stdenv.hostPlatform.isDarwin
-  || (builtins.isList commandLineArgs && builtins.all builtins.isString commandLineArgs)
+  !isDarwin || (builtins.isList commandLineArgs && builtins.all builtins.isString commandLineArgs)
 ) "Discord: commandLineArgs must be a list of strings on Darwin";
 assert lib.asserts.assertMsg (
-  appDataDir == null || (stdenv.hostPlatform.isDarwin && lib.strings.hasPrefix "/" appDataDir)
+  appDataDir == null || (isDarwin && lib.strings.hasPrefix "/" appDataDir)
 ) "Discord: appDataDir must be an absolute Darwin path";
 assert lib.asserts.assertMsg (
-  modDataDir == null || (stdenv.hostPlatform.isDarwin && lib.strings.hasPrefix "/" modDataDir)
+  modDataDir == null || (isDarwin && lib.strings.hasPrefix "/" modDataDir)
 ) "Discord: modDataDir must be an absolute Darwin path";
 assert lib.asserts.assertMsg (
   !withOpenASAR || openasar != null
@@ -98,86 +107,103 @@ stdenv.mkDerivation (
   let
     inherit (finalAttrs) version;
     krisp = callPackage ./krisp {
-      inherit
-        withKrisp
-        version
-        configDirName
-        krispSrc
-        ;
+      inherit withKrisp version configDirName;
+      krispPatchers = patchTools.krisp;
+      krispSrc = moduleSrcs.discord_krisp or null;
     };
-    inherit (krisp) krispModule deployKrisp patchVoiceKrisp;
-    hasKrispModule = withKrisp && krispModule != null;
-    hasDeployKrisp = withKrisp && deployKrisp != null;
-
-    krispRuntimePath =
-      if stdenv.hostPlatform.isLinux then
-        "require('path').join(process.env.DISCORD_USER_DATA_DIR || process.env.XDG_CONFIG_HOME || require('path').join(require('os').homedir(), '.config'), '${configDirName}', '${version}', 'modules', 'discord_krisp')"
+    krispDataDir =
+      if isLinux then
+        "process.env.XDG_CONFIG_HOME || require('path').join(require('os').homedir(), '.config')"
       else
-        "require('path').join(process.env.DISCORD_USER_DATA_DIR || require('path').join(require('os').userInfo().homedir, 'Library', 'Application Support'), '${configDirName}', '${version}', 'modules', 'discord_krisp')";
+        "require('path').join(require('os').userInfo().homedir, 'Library', 'Application Support')";
 
-    platformAttrs =
-      callPackage (if stdenv.hostPlatform.isLinux then ./platforms/linux else ./platforms/darwin)
-        (
-          {
-            inherit
-              binaryName
-              layout
-              commandLineArgs
-              hasDeployKrisp
-              deployKrisp
-              ;
-            # The installer copies the separately prepared Krisp module
-            moduleSrcs = builtins.removeAttrs moduleSrcs [ "discord_krisp" ];
-          }
-          // (
-            if stdenv.hostPlatform.isLinux then
-              { inherit desktopName withTTS enableAutoscroll; }
-            else
-              { inherit appDataDir modDataDir mod; }
-          )
-        )
-        finalAttrs;
+    platformArgs = {
+      inherit
+        binaryName
+        layout
+        moduleSrcs
+        commandLineArgs
+        ;
+      deployKrisp = if hasKrispModule then lib.meta.getExe krisp.deployKrisp else null;
+    };
+    platform =
+      if isLinux then
+        callPackage ./platforms/linux (platformArgs // { inherit desktopName withTTS enableAutoscroll; })
+      else
+        callPackage ./platforms/darwin (platformArgs // { inherit appDataDir modDataDir mod; });
+    platformAttrs = platform finalAttrs;
   in
   platformAttrs
   // {
     inherit pname meta;
-    inherit (sourceSet) version;
-    src = fetchurl { inherit (sourceSet.source.distro) url hash; };
+    inherit (sourceSet) version src;
+    nativeBuildInputs = [ brotli ] ++ platformAttrs.nativeBuildInputs;
     dontUnpack = true;
-    stageModules = lib.getExe (
+    stageModules = lib.meta.getExe (
       callPackage ./modules {
         inherit version configDirName;
         stagedModuleVersions = moduleVersions;
       }
     );
 
+    installPhase = ''
+      runHook preInstall
+
+      # Both host and module archives have a single files/ prefix
+      extractDistro() {
+        mkdir --parents "$2"
+        brotli --decompress < "$1" | tar --extract --file=- --strip-components=1 --directory="$2"
+      }
+
+      extractDistro "$src" "$out/${hostDir}"
+      ${lib.strings.concatMapAttrsStringSep "\n" (name: src: ''
+        extractDistro ${src} "$out/${layout.modulesDir}/${name}"
+      '') unpackedModules}
+
+      ${lib.strings.optionalString isDarwin ''
+        # The host archive includes a separate launcher bundle with mode-000 links
+        find "$out/${hostDir}" -type l -exec chmod --no-dereference 777 {} +
+      ''}
+
+      mkdir --parents "$out/bin"
+      ln --symbolic "$out/${layout.executable}" "$out/bin/${binaryName}"
+
+      runHook postInstall
+    '';
+
     postInstall =
       callPackage ./install.nix {
-        inherit
-          mod
-          withOpenASAR
-          hasKrispModule
-          krispModule
-          patchVoiceKrisp
-          krispRuntimePath
-          ;
-        patchStockUpdater = callPackage ./patching/updater { };
-        patchLauncher = callPackage ./patching/launcher { };
+        inherit mod withOpenASAR hasKrispModule;
+        inherit (krisp) krispModule;
+        patchStockUpdater = patchTools.updater;
+        patchLauncher = patchTools.launcher;
+        patchVoiceKrisp = patchTools.krisp.voice;
+        krispRuntimePath = "require('path').join(process.env.DISCORD_USER_DATA_DIR || ${krispDataDir}, '${configDirName}', '${version}', 'modules', 'discord_krisp')";
         launcherPath = "$out/${layout.executable}";
         openasar = patchedOpenasar;
         resourcesDir = "$out/${layout.resourcesDir}";
         modulesDir = "$out/${layout.modulesDir}";
       }
-      + (platformAttrs.postInstall or "");
+      + platformAttrs.postInstall;
 
     passthru = {
       inherit (sourceSet) source;
-      inherit moduleSrcs moduleVersions;
-      updateScript = lib.getExe (callPackage ./sources/update { inherit branch; });
+      inherit
+        branch
+        binaryName
+        desktopName
+        configDirName
+        moduleSrcs
+        moduleVersions
+        ;
       inherit (finalAttrs) stageModules;
+      updateScript = lib.meta.getExe (callPackage ./sources/update { inherit branch; });
       tests = import ./tests { inherit lib stdenv callPackage; };
       commandLineArgsAsList = true;
       krispPatched = hasKrispModule;
+    }
+    // lib.attrsets.optionalAttrs hasKrispModule {
+      inherit (krisp) krispModule deployKrisp;
     };
   }
 )

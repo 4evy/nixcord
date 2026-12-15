@@ -31,10 +31,10 @@ let
               suffix = "Library/Application Support/nixcord";
             }
           ]
-          ++ lib.optional (modDataEnv != "") {
+          ++ lib.lists.optional (modDataEnv != "") {
             name = modDataEnv;
             configured = modDataDir;
-            suffix = lib.removePrefix "/" modDataSuffix;
+            suffix = lib.strings.removePrefix "/" modDataSuffix;
           };
           stage_modules = stageModules;
           modules_dir = "modules";
@@ -53,7 +53,7 @@ let
       EOF
       chmod +x ${name}-target
 
-      cp ${lib.getExe launcher} ${name}
+      cp ${lib.meta.getExe launcher} ${name}
       mkdir --parents bin
       ln --symbolic "$PWD/${name}" "bin/${name}"
       ${

@@ -1,7 +1,6 @@
 {
   lib,
   callPackage,
-  brotli,
   cctools,
   darwin,
   ffmpeg_7-headless,
@@ -11,7 +10,6 @@
   layout,
   moduleSrcs,
   commandLineArgs,
-  hasDeployKrisp,
   deployKrisp,
   appDataDir,
   modDataDir,
@@ -19,17 +17,6 @@
 }:
 finalAttrs:
 let
-  fixDistroSymlinks = directory: ''
-    # Restore Discord's mode-000 symlinks without following their targets
-    find "$out/${directory}" -type l -exec chmod --no-dereference 777 {} +
-  '';
-  unpackDistro = src: directory: ''
-    mkdir --parents "$out/${directory}"
-    # Stream the archive to avoid a second, decompressed copy during builds
-    brotli --decompress < ${src} | tar --extract --file=- --strip-components=1 --directory="$out/${directory}"
-    ${fixDistroSymlinks directory}
-  '';
-
   launcher = callPackage ./launcher {
     configuration = {
       directories = [
@@ -39,13 +26,13 @@ let
           suffix = "Library/Application Support/nixcord";
         }
       ]
-      ++ lib.optional (mod != null) {
+      ++ lib.lists.optional (mod != null) {
         name = mod.dataDirEnv;
         configured = modDataDir;
-        suffix = lib.removePrefix "/" mod.dataDirSuffix;
+        suffix = lib.strings.removePrefix "/" mod.dataDirSuffix;
       };
       stage_modules = finalAttrs.stageModules;
-      deploy_krisp = if hasDeployKrisp then lib.getExe deployKrisp else null;
+      deploy_krisp = deployKrisp;
       command_line_args = commandLineArgs;
       modules_dir = "../Resources/modules";
       target = "${binaryName}.unwrapped";
@@ -54,30 +41,14 @@ let
 in
 {
   nativeBuildInputs = [
-    brotli
     (python3.withPackages (ps: [ ps.pyyaml ]))
     rcodesign
   ]
-  ++ lib.optional (moduleSrcs ? discord_ndi) cctools;
+  ++ lib.lists.optional (moduleSrcs ? discord_ndi) cctools;
   dontStrip = true;
 
-  installPhase = ''
-    runHook preInstall
-
-    ${unpackDistro finalAttrs.src (builtins.dirOf layout.appDir)}
-    ${lib.strings.concatMapAttrsStringSep "\n" (
-      name: src: unpackDistro src "${layout.modulesDir}/${name}"
-    ) moduleSrcs}
-
-    # Finder and the CLI enter the native launcher installed during fixup
-    mkdir --parents "$out/bin"
-    ln --symbolic "$out/${layout.executable}" "$out/bin/${binaryName}"
-
-    runHook postInstall
-  '';
-
   postInstall =
-    lib.optionalString (moduleSrcs ? discord_ndi) ''
+    lib.strings.optionalString (moduleSrcs ? discord_ndi) ''
       # NDI dlopens the FFmpeg 7 ABI by dylib name rather than linking it
       install_name_tool -add_rpath "${ffmpeg_7-headless.lib}/lib" \
         "$out/${layout.modulesDir}/discord_ndi/libndi.dylib"
@@ -86,10 +57,10 @@ in
     ''
     # Redirect module data APIs only for modules shipped by the selected source
     +
-      lib.concatMapStrings
+      lib.strings.concatMapStrings
         (
           module:
-          lib.optionalString (builtins.hasAttr module moduleSrcs) ''
+          lib.strings.optionalString (builtins.hasAttr module moduleSrcs) ''
             printf '\n%s\n' "require('${./modules/redirect.cjs}')(module.exports, '${module}');" \
               >> "$out/${layout.modulesDir}/${module}/index.js"
           ''
@@ -101,7 +72,7 @@ in
 
   postFixup = ''
     mv "$out/${layout.executable}" "$out/${layout.executable}.unwrapped"
-    install --mode=755 ${lib.getExe launcher} "$out/${layout.executable}"
-    python3 ${./launcher/signing.py} rcodesign "$out/${layout.appDir}" ${lib.escapeShellArg binaryName}
+    install --mode=755 ${lib.meta.getExe launcher} "$out/${layout.executable}"
+    python3 ${./launcher/signing.py} rcodesign "$out/${layout.appDir}" ${lib.strings.escapeShellArg binaryName}
   '';
 }

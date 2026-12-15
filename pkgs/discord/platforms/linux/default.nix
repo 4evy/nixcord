@@ -4,7 +4,6 @@
   layout,
   moduleSrcs,
   commandLineArgs,
-  hasDeployKrisp,
   deployKrisp,
   withTTS ? true,
   enableAutoscroll ? false,
@@ -12,7 +11,6 @@
   stdenv,
   makeShellWrapper,
   gtk3,
-  brotli,
   addDriverRunpath,
   makeDesktopItem,
   autoPatchelfHook,
@@ -66,15 +64,7 @@
   speechd-minimal,
   xdg-utils,
 }:
-finalAttrs:
-let
-  commandLineArgsString =
-    if builtins.isList commandLineArgs then
-      lib.strings.escapeShellArgs commandLineArgs
-    else
-      commandLineArgs;
-in
-{
+finalAttrs: {
   runtimeLibraries = [
     libcxx
     systemdLibs
@@ -115,7 +105,7 @@ in
     libappindicator
     libdbusmenu
     wayland
-    (lib.getLib stdenv.cc.cc)
+    (lib.attrsets.getLib stdenv.cc.cc)
     # Electron dlopens these for keyring storage, GPU discovery and Crashpad
     libsecret
     pciutils
@@ -123,19 +113,18 @@ in
     # Chromium dlopens GSSAPI for HTTP Negotiate authentication
     krb5.lib
   ]
-  ++ lib.optionals withTTS [ speechd-minimal ];
+  ++ lib.lists.optionals withTTS [ speechd-minimal ];
 
   # Keep NSS out of LD_LIBRARY_PATH so xdg-open cannot leak an incompatible
   # version into Firefox children; autoPatchelf finds it through buildInputs
-  libPath = lib.makeLibraryPath finalAttrs.runtimeLibraries;
+  libPath = lib.strings.makeLibraryPath finalAttrs.runtimeLibraries;
 
   nativeBuildInputs = [
     makeShellWrapper
-    brotli
     autoPatchelfHook
     wrapGAppsHook3
   ]
-  ++ lib.optionals (moduleSrcs ? discord_ndi) [ patchelf ];
+  ++ lib.lists.optionals (moduleSrcs ? discord_ndi) [ patchelf ];
 
   buildInputs = finalAttrs.runtimeLibraries ++ [
     nss
@@ -151,40 +140,31 @@ in
     "libcrypto.so.1.1"
   ];
 
-  installPhase = ''
-    runHook preInstall
-
-    mkdir --parents "$out/bin" "$out/${layout.appDir}" "$out/share/icons/hicolor/256x256/apps"
-
-    brotli --decompress < $src | tar --extract --file=- --strip-components=1 --directory "$out/${layout.appDir}"
+  postInstall = ''
     chmod +x "$out/${layout.executable}"
-
-    ${lib.strings.concatMapAttrsStringSep "\n" (name: src: ''
-      mkdir --parents "$out/${layout.modulesDir}/${name}"
-      brotli --decompress < ${src} | tar --extract --file=- --strip-components=1 --directory "$out/${layout.modulesDir}/${name}"
-    '') moduleSrcs}
-
-    ln --symbolic "$out/${layout.executable}" $out/bin/
     # Keep the lowercase alias and expose the command from Discord's desktop file
     for alias in ${
-      lib.escapeShellArgs (
-        lib.unique [
-          (lib.toLower binaryName)
+      lib.trivial.pipe
+        [
+          (lib.strings.toLower binaryName)
           finalAttrs.pname
         ]
-      )
+        [
+          lib.lists.unique
+          lib.strings.escapeShellArgs
+        ]
     }; do
       if [[ ! -e "$out/bin/$alias" ]]; then
         ln --symbolic "$out/${layout.executable}" "$out/bin/$alias"
       fi
     done
+
+    mkdir --parents "$out/share/icons/hicolor/256x256/apps"
     ln --symbolic "$out/${layout.appDir}/discord.png" $out/share/icons/hicolor/256x256/apps/${finalAttrs.pname}.png
     ln --symbolic "$desktopItem/share/applications" $out/share/
-
-    runHook postInstall
   '';
 
-  preFixup = lib.optionalString (moduleSrcs ? discord_ndi) ''
+  preFixup = lib.strings.optionalString (moduleSrcs ? discord_ndi) ''
     addNdiCodecRunpath() {
       # NDI dlopens the FFmpeg 7 ABI; keep it out of other processes' search paths
       patchelf --add-rpath "${ffmpeg_7-headless.lib}/lib" \
@@ -209,18 +189,25 @@ in
       ''} \
       ${lib.strings.optionalString enableAutoscroll "--add-flags \"--enable-blink-features=MiddleClickAutoscroll\""} \
       --prefix XDG_DATA_DIRS : "${gtk3}/share/gsettings-schemas/${gtk3.name}/" \
-      --prefix PATH : ${lib.makeBinPath [ xdg-utils ]} \
+      --prefix PATH : ${lib.strings.makeBinPath [ xdg-utils ]} \
       --prefix LD_LIBRARY_PATH : "$out/${layout.appDir}:${addDriverRunpath.driverLink}/lib" \
       --prefix LD_LIBRARY_PATH : ${finalAttrs.libPath} \
       --suffix VK_ADD_DRIVER_FILES : "${addDriverRunpath.driverLink}/share/vulkan/icd.d" \
       --run "${finalAttrs.stageModules} $out/${layout.modulesDir}" \
-      --add-flags ${lib.escapeShellArg commandLineArgsString}
+      --add-flags ${
+        lib.strings.escapeShellArg (
+          if builtins.isList commandLineArgs then
+            lib.strings.escapeShellArgs commandLineArgs
+          else
+            commandLineArgs
+        )
+      }
   ''
-  + lib.strings.optionalString hasDeployKrisp ''
+  + lib.strings.optionalString (deployKrisp != null) ''
     # Deploy before staging, outside the launcher's library environment
     wrapProgramShell "$out/${layout.executable}" \
       --run '[ -t 1 ] || exec > /dev/null 2>&1' \
-      --run ${lib.strings.escapeShellArg (lib.meta.getExe deployKrisp)}
+      --run ${lib.strings.escapeShellArg deployKrisp}
   '';
 
   desktopItem = makeDesktopItem {

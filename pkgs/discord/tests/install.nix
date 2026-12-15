@@ -2,7 +2,7 @@
 
 let
   inherit (pkgs) lib;
-  patchStockUpdater = pkgs.callPackage ../patching/updater/default.nix { };
+  patchTools = pkgs.callPackage ../patching { };
   vencord = pkgs.writeTextDir "patcher.js" ''
     require('node:fs').writeFileSync(process.env.MOD_MARKER, __filename);
   '';
@@ -26,7 +26,6 @@ let
       installer = import ../install.nix {
         inherit
           lib
-          patchStockUpdater
           resourcesDir
           modulesDir
           withOpenASAR
@@ -34,6 +33,8 @@ let
           hasKrispModule
           krispModule
           ;
+        patchStockUpdater = patchTools.updater;
+        patchVoiceKrisp = patchTools.krisp.voice;
         inherit (pkgs) python3 asar;
         openasar = "./openasar.asar";
         krispRuntimePath = "require('path').join(process.env.TEST_MODULES, 'discord_krisp')";

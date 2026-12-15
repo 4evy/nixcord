@@ -2,7 +2,6 @@
   lib,
   stdenvNoCC,
   brotli,
-  callPackage,
   python314,
   replaceVarsWith,
   runCommand,
@@ -11,6 +10,7 @@
   version,
   configDirName,
   krispSrc,
+  krispPatchers,
 }:
 let
   hasKrispSrc = withKrisp && krispSrc != null;
@@ -19,8 +19,6 @@ let
     ps.capstone
   ]);
   deployPython = python314.withPackages (ps: [ ps.watchdog ]);
-  javascript = callPackage ../patching/krisp { };
-  patchVoiceKrisp = javascript.voice;
 
   # Bypass Discord's signature check and ad-hoc sign the Darwin module with
   # nixpkgs' signingUtils
@@ -30,7 +28,7 @@ let
         {
           nativeBuildInputs = [
             brotli
-            javascript.index
+            krispPatchers.index
           ];
         }
         ''
@@ -70,5 +68,5 @@ let
       null;
 in
 {
-  inherit patchVoiceKrisp krispModule deployKrisp;
+  inherit krispModule deployKrisp;
 }

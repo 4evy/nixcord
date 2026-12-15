@@ -12,7 +12,7 @@ in
   discord-launcher = check ./launcher.nix;
   discord-package-arguments = check ./arguments.nix;
 }
-// lib.optionalAttrs stdenv.hostPlatform.isLinux {
+// lib.attrsets.optionalAttrs stdenv.hostPlatform.isLinux {
   discord-linux-scripts = check ./staging.nix;
   discord-update-sources = check ./sources.nix;
 }

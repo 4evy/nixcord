@@ -3,7 +3,10 @@ let
   release = branch: desktopName: {
     inherit branch desktopName;
     pname = if branch == "stable" then "discord" else "discord-${branch}";
-    configDirName = lib.toLower (lib.replaceString " " "" desktopName);
+    configDirName = lib.trivial.pipe desktopName [
+      (lib.strings.replaceString " " "")
+      lib.strings.toLower
+    ];
   };
   # Preserve the order used in the option documentation and update commands
   releases = [
@@ -15,7 +18,7 @@ let
 in
 {
   inherit releases;
-  byBranch = lib.genAttrs' releases (item: lib.nameValuePair item.branch item);
+  byBranch = lib.attrsets.genAttrs' releases (item: lib.attrsets.nameValuePair item.branch item);
 
   # Activation and the launcher's staging step must write the same flags
   disabledUpdateSettings = {
