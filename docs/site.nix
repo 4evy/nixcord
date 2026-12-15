@@ -2,11 +2,10 @@
   lib,
   nixcord-options,
   callPackage,
+  generate,
   revision,
-  ...
 }:
 let
-  buildBunPackage = callPackage ../pkgs/bun/build-package.nix { };
   siteSources =
     lib.trivial.pipe
       [
@@ -24,7 +23,7 @@ let
         (lib.fileset.difference ./site)
       ];
 in
-buildBunPackage (finalAttrs: {
+(callPackage ../pkgs/bun/build-package.nix { }) (finalAttrs: {
   pname = "nixcord-docs";
   version = revision;
 
@@ -35,12 +34,12 @@ buildBunPackage (finalAttrs: {
       ../modules/plugins/schema/converter.json
       ../pkgs/sunbird/plugins/catalog.json
       # The generator project already includes workspace manifests and TS config
-      (import ../pkgs/generate-options/filesets.nix { inherit lib; }).project
+      generate.filesets.project
       siteSources
     ];
   };
 
-  bunDeps = callPackage ../pkgs/generate-options/node-modules.nix { };
+  inherit (generate) bunDeps;
   buildPhase = ''
     runHook preBuild
     bun run --bun docs:build
@@ -56,4 +55,11 @@ buildBunPackage (finalAttrs: {
     cp ${nixcord-options}/share/doc/nixos/options.json "$dest/options.json"
     runHook postInstall
   '';
+
+  passthru.json = nixcord-options;
+
+  meta.platforms = [
+    "x86_64-linux"
+    "aarch64-darwin"
+  ];
 })

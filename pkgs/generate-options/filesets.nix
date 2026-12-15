@@ -1,39 +1,44 @@
 { lib }:
 let
-  root = ../..;
-  inherit (lib.fileset) unions;
-  inherit (lib.importJSON ../../package.json) workspaces;
-  manifests = unions (
+  manifests = lib.fileset.unions (
     [
       ../../bunfig.toml
       ../../package.json
       ../../bun.lock
     ]
-    ++ map (workspace: lib.path.append root "${workspace}/package.json") workspaces
+    ++ map (
+      workspace: lib.path.append ../.. "${workspace}/package.json"
+    ) (lib.trivial.importJSON ../../package.json).workspaces
   );
-  generatedPackageDirectories = [
-    "build"
-    "coverage"
-    "dist"
-    "node_modules"
+  packageSources = lib.trivial.pipe ../../packages [
+    lib.sources.cleanSource
+    (
+      src:
+      lib.sources.cleanSourceWith {
+        inherit src;
+        filter =
+          path: type:
+          let
+            name = baseNameOf path;
+          in
+          !(
+            type == "directory"
+            && builtins.elem name [
+              "build"
+              "coverage"
+              "dist"
+              "node_modules"
+            ]
+          )
+          && !(lib.strings.hasSuffix ".tsbuildinfo" name);
+      }
+    )
+    lib.fileset.fromSource
   ];
-  packageSources = lib.fileset.fromSource (
-    lib.sources.cleanSourceWith {
-      src = ../../packages;
-      filter =
-        path: type:
-        let
-          name = baseNameOf path;
-        in
-        lib.sources.cleanSourceFilter path type
-        && !(type == "directory" && builtins.elem name generatedPackageDirectories)
-        && !(lib.strings.hasSuffix ".tsbuildinfo" name);
-    }
-  );
 in
 {
   inherit manifests;
-  project = unions [
+  project = lib.fileset.unions [
     manifests
     ../../tsconfig.json
     ../../tsconfig.base.json

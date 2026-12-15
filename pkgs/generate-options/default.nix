@@ -10,19 +10,17 @@
   skipGitMigrations ? true,
 }:
 let
-  bun = callPackage ../../nix/bun/bun.nix { };
-  buildBunPackage = callPackage ../bun/build-package.nix { };
+  bun = lib.meta.getExe (callPackage ../../nix/bun/bun.nix { });
 in
-buildBunPackage {
+(callPackage ../bun/build-package.nix { }) (finalAttrs: {
   pname = "plugin-options";
   version = "generated";
 
   __structuredAttrs = true;
-  strictDeps = true;
 
   src = lib.fileset.toSource {
     root = ../..;
-    fileset = (import ./filesets.nix { inherit lib; }).project;
+    fileset = finalAttrs.passthru.filesets.project;
   };
 
   bunDeps = callPackage ./node-modules.nix { };
@@ -32,18 +30,21 @@ buildBunPackage {
     equicordSource = "${equicordSource}";
   };
 
-  passthru.updateScript = nix-update-script {
-    attrPath = "generate";
-    extraArgs = [
-      "--flake"
-      "--version=skip"
-      "--no-src"
-      "--custom-dep=bunDeps"
-      "--override-filename=pkgs/generate-options/node-modules.nix"
-    ];
+  passthru = {
+    filesets = import ./filesets.nix { inherit lib; };
+    updateScript = nix-update-script {
+      attrPath = "generate";
+      extraArgs = [
+        "--flake"
+        "--version=skip"
+        "--no-src"
+        "--custom-dep=bunDeps"
+        "--override-filename=pkgs/generate-options/node-modules.nix"
+      ];
+    };
   };
 
-  nativeBuildInputs = [ nixfmt ] ++ lib.optional (!skipGitMigrations) git;
+  nativeBuildInputs = [ nixfmt ] ++ lib.lists.optional (!skipGitMigrations) git;
 
   nativeCheckInputs = [ git ];
 
@@ -86,7 +87,7 @@ buildBunPackage {
       git config --global --add safe.directory "$equicordSource"
     ''}
 
-    ${lib.meta.getExe bun} packages/cli/dist/index.js \
+    ${bun} packages/cli/dist/index.js \
       --vencord "$vencordSource" \
       --vencord-plugins src/plugins \
       --equicord "$equicordSource" \
@@ -114,7 +115,7 @@ buildBunPackage {
     done < <(find "$out/plugins" -type f -name '*.nix' -print0)
 
     while IFS= read -r -d "" jsonFile; do
-      ${lib.meta.getExe bun} --eval \
+      ${bun} --eval \
         'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' \
         "$jsonFile"
     done < <(find "$out/plugins" -type f -name '*.json' -print0)
@@ -128,4 +129,4 @@ buildBunPackage {
     license = lib.licenses.mit;
     platforms = lib.platforms.unix;
   };
-}
+})

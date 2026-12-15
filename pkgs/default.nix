@@ -14,19 +14,18 @@ let
     "ptb"
     "stable"
   ];
-  docsArtifacts = import ../docs {
-    inherit pkgs revision;
-  };
+  generate = callPackage ./generate-options { };
+  docs = callPackage ../docs { inherit generate revision; };
 in
 {
   inherit (pkgs) openasar;
+  inherit generate;
 
   discord-patch-tools = callPackage ./discord/patching { };
 
   vencord = callPackage ./vencord { };
   equicord = callPackage ./equicord { };
-  generate = callPackage ./generate-options { };
-  docs-json = docsArtifacts.json;
+  docs-json = docs.json;
 }
 // lib.optionalAttrs (availableOnHost (callPackage ./discord/metadata.nix { })) (
   lib.genAttrs' releases (
@@ -41,6 +40,7 @@ in
 )
 // lib.attrsets.filterAttrs (_: availableOnHost) (
   {
+    inherit docs;
     discord-phoenix = phoenix;
     discord-phoenix-patched = phoenix.override { withPatches = true; };
     sunbird = callPackage ./sunbird { };
@@ -55,15 +55,6 @@ in
     }) phoenixChannels
   )
 )
-//
-  lib.optionalAttrs
-    (lib.elem pkgs.stdenv.hostPlatform.system [
-      "x86_64-linux"
-      "aarch64-darwin"
-    ])
-    {
-      docs = docsArtifacts.html;
-    }
 // lib.optionalAttrs (pkgs ? goofcord) {
   goofcord = callPackage ./goofcord { };
 }

@@ -1,15 +1,9 @@
 {
-  pkgs,
+  callPackage,
+  generate ? callPackage ../pkgs/generate-options { },
   revision ? "main",
-  ...
 }:
-let
-  inherit (pkgs.callPackage ./options-doc.nix { inherit revision; }) optionsJSON;
-in
-{
-  html = pkgs.callPackage ./site.nix {
-    nixcord-options = optionsJSON;
-    inherit revision;
-  };
-  json = optionsJSON;
+callPackage ./site.nix {
+  inherit generate revision;
+  nixcord-options = (callPackage ./options-doc.nix { inherit revision; }).optionsJSON;
 }
