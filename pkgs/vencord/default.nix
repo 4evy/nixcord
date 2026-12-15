@@ -5,12 +5,12 @@
 }:
 (callPackage ../build-client-mod/build-client-mod.nix { }) {
   pname = "vencord";
-  version = "1.15.22-unstable-2026-12-12";
+  version = "1.15.22-unstable-2026-12-13";
   src = fetchFromGitHub {
     owner = "Vendicated";
     repo = "Vencord";
-    rev = "7d6d15f29979cd557232362909290060dbc22cdc";
-    hash = "sha256-3A1aV/3CHvabRc8+z43cW4NPAMoY4Dau30YxEg7zKHg=";
+    rev = "a27255465f7c22389c6347a666dce4d70153e520";
+    hash = "sha256-4y7Mm00mZXm76rScR35XFLNsfYLvIoBkrUn4H13Hq/8=";
   };
   bunDepsHash = "sha256-yFwPl8fcKGfSKGKehIpyYyG8dB+Uwys7bag/2JCgjJU=";
   inherit buildWebExtension;

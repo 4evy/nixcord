@@ -257,7 +257,7 @@
   "reactionTimestamps": {"settings":{}},
   "readAllNotificationsButton": {"settings":{"compact":{"type":"types.bool","default":false}}},
   "recentDmSwitcher": {"settings":{"visualStyle":{"type":"types.enum","default":"overlay"},"overlayMode":{"type":"types.enum","default":"row"},"amountOfUsers":{"type":"types.float","default":{"__nixRaw":"20.0"}},"overlayRowLength":{"type":"types.float","default":{"__nixRaw":"5.0"}},"overlayShowAvatars":{"type":"types.bool","default":true},"toastDurationMs":{"type":"types.float","default":{"__nixRaw":"600.0"}}}},
-  "relationshipNotifier": {"settings":{"notices":{"type":"types.bool","default":false},"offlineRemovals":{"type":"types.bool","default":true},"friends":{"type":"types.bool","default":true},"friendRequestCancels":{"type":"types.bool","default":true},"servers":{"type":"types.bool","default":true},"groups":{"type":"types.bool","default":true}}},
+  "relationshipNotifier": {"settings":{"friendRequestCancels":{"type":"types.bool","default":true},"friends":{"type":"types.bool","default":true},"groups":{"type":"types.bool","default":true},"notices":{"type":"types.bool","default":false},"offlineRemovals":{"type":"types.bool","default":true},"roles":{"type":"types.bool","default":true},"servers":{"type":"types.bool","default":true}}},
   "remixRevived": {"settings":{}},
   "repeatMessages": {"settings":{}},
   "replaceGoogleSearch": {"settings":{"customEngineName":{"type":"types.nullOr types.str","default":null},"customEngineUrl":{"type":"types.nullOr types.str","default":null},"replacementEngine":{"type":"types.enum","default":"off"}}},

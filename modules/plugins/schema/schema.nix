@@ -716,28 +716,6 @@
     "reactErrorDecoder" = {
       "settings" = { };
     };
-    "relationshipNotifier" = {
-      "settings" = {
-        "notices" = {
-          "type" = "types.bool";
-        };
-        "offlineRemovals" = {
-          "type" = "types.bool";
-        };
-        "friends" = {
-          "type" = "types.bool";
-        };
-        "friendRequestCancels" = {
-          "type" = "types.bool";
-        };
-        "servers" = {
-          "type" = "types.bool";
-        };
-        "groups" = {
-          "type" = "types.bool";
-        };
-      };
-    };
     "replaceGoogleSearch" = {
       "settings" = {
         "customEngineName" = {
@@ -1503,6 +1481,28 @@
     };
     "readAllNotificationsButton" = {
       "settings" = { };
+    };
+    "relationshipNotifier" = {
+      "settings" = {
+        "notices" = {
+          "type" = "types.bool";
+        };
+        "offlineRemovals" = {
+          "type" = "types.bool";
+        };
+        "friends" = {
+          "type" = "types.bool";
+        };
+        "friendRequestCancels" = {
+          "type" = "types.bool";
+        };
+        "servers" = {
+          "type" = "types.bool";
+        };
+        "groups" = {
+          "type" = "types.bool";
+        };
+      };
     };
     "reviewDb" = {
       "settings" = {
@@ -4970,6 +4970,31 @@
         };
         "toastDurationMs" = {
           "type" = "types.float";
+        };
+      };
+    };
+    "relationshipNotifier" = {
+      "settings" = {
+        "notices" = {
+          "type" = "types.bool";
+        };
+        "offlineRemovals" = {
+          "type" = "types.bool";
+        };
+        "friends" = {
+          "type" = "types.bool";
+        };
+        "friendRequestCancels" = {
+          "type" = "types.bool";
+        };
+        "servers" = {
+          "type" = "types.bool";
+        };
+        "groups" = {
+          "type" = "types.bool";
+        };
+        "roles" = {
+          "type" = "types.bool";
         };
       };
     };

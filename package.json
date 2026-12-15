@@ -41,11 +41,11 @@
     "@types/bun": "1.4.5",
     "@types/fs-extra": "11.0.4",
     "@types/node": "26.6.12",
-    "equicord": "https://github.com/Equicord/Equicord/archive/09159f4389993358e59238000783df574d0d1f45.tar.gz",
+    "equicord": "https://github.com/Equicord/Equicord/archive/19ca8f72b5b98bec4d420d86c77a00f497afc5ff.tar.gz",
     "fallow": "3.57.0",
     "svelte": "^5.60.2",
     "typescript": "7.1.0-beta",
-    "vencord": "https://github.com/Vendicated/Vencord/archive/7d6d15f29979cd557232362909290060dbc22cdc.tar.gz",
+    "vencord": "https://github.com/Vendicated/Vencord/archive/a27255465f7c22389c6347a666dce4d70153e520.tar.gz",
     "vite": "8.4.2",
     "vitest": "5.1.2"
   },

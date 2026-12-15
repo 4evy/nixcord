@@ -6493,7 +6493,22 @@ in
     };
   };
   "relationshipNotifier" = {
-    enable = lib.options.mkEnableOption "Notifies you when a friend, group chat, or server removes you. (Shared between Vencord and Equicord)";
+    enable = lib.options.mkEnableOption "Notifies you when a friend, group chat, or server removes you. (Equicord-only)";
+    "friendRequestCancels" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Notify when a friend request is cancelled";
+      default = true;
+    };
+    "friends" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Notify when a friend removes you";
+      default = true;
+    };
+    "groups" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Notify when removed from a group chat";
+      default = true;
+    };
     "notices" = lib.options.mkOption {
       type = lib.types.bool;
       description = "Also show a notice at the top of your screen when removed (use this if you don't want to miss any notifications).";
@@ -6504,24 +6519,14 @@ in
       description = "Notify you when starting discord if you were removed while offline.";
       default = true;
     };
-    "friends" = lib.options.mkOption {
+    "roles" = lib.options.mkOption {
       type = lib.types.bool;
-      description = "Notify when a friend removes you";
-      default = true;
-    };
-    "friendRequestCancels" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Notify when a friend request is cancelled";
+      description = "Notify when a role is removed from you";
       default = true;
     };
     "servers" = lib.options.mkOption {
       type = lib.types.bool;
       description = "Notify when removed from a server";
-      default = true;
-    };
-    "groups" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Notify when removed from a group chat";
       default = true;
     };
   };
