@@ -1,5 +1,5 @@
 {
-  "hash": "sha256-Zo/cga2MVW9Fvvu2OdgzFe11mpOUXhrBqStfZoDU8uQ=",
+  "hash": "sha256-MN6t8Nd8hZN2SdoVxlOTET18wyrqcxzPReAawQYGoSo=",
   "plugins": {
     "always-expand-roles": {
       "description": "Always expands the role list in profile popouts (Desktop)",
@@ -413,6 +413,13 @@
         "desktop"
       ]
     },
+    "stream-codec-selector": {
+      "description": "Choose preferred video and audio codecs and a fallback video codec for streams",
+      "format": "wasm",
+      "platforms": [
+        "desktop"
+      ]
+    },
     "taptap": {
       "description": "Double-tap a message to reply, or your own to edit",
       "format": "wasm",
@@ -456,5 +463,5 @@
       "platforms": []
     }
   },
-  "version": "0.8.3"
+  "version": "0.8.4"
 }
