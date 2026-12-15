@@ -454,7 +454,17 @@ describe.skipIf(!existsSync(VENCORD_PATH) || !existsSync(EQUICORD_PATH))(
       const [vencord, equicord] = await Promise.all([parseVencord(), parseEquicord()]);
       const categorized = categorizePlugins(vencord, equicord);
 
-      expect(categorized.generic.RelationshipNotifier).toBeDefined();
+      // Either client can add settings and turn a shared plugin into two variants
+      const shared = Object.entries(categorized.generic);
+      expect(shared.some(([, plugin]) => Object.keys(plugin.settings).length > 0)).toBe(true);
+      for (const [name, plugin] of shared) {
+        const upstream =
+          equicord.vencordPlugins[plugin.name] ?? equicord.equicordPlugins[plugin.name];
+        const keys = Object.keys(plugin.settings).sort();
+        expect(keys, name).toEqual(Object.keys(vencord.vencordPlugins[name].settings).sort());
+        expect(keys, name).toEqual(Object.keys(upstream.settings).sort());
+      }
+
       expect(categorized.equicordOnly.Questify).toBeDefined();
       expect(categorized.generic.Settings).toBeUndefined();
       expect(categorized.vencordOnly.Settings?.settings.settingsLocation).toMatchObject({
