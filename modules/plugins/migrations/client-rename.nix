@@ -27,13 +27,9 @@ let
     ;
 
   # Dorion also consumes Vencord settings through its browser bootstrap.
-  migrationClients = getEnabledClients cfg ++ lib.lists.optional cfg.dorion.enable "vencord";
-  targetIsAvailable = lib.lists.any (
-    client: clientHasOptionPath client migration.to
-  ) migrationClients;
-
-  oldOptionHasNonDefaultDefinition =
-    lib.options.isOption oldOption && hasNonDefaultDefinition oldOption;
+  targetIsAvailable = lib.lists.any (client: clientHasOptionPath client migration.to) (
+    getEnabledClients cfg ++ lib.lists.optional cfg.dorion.enable "vencord"
+  );
 in
 {
   options = lib.attrsets.optionalAttrs migration.declare (
@@ -47,7 +43,7 @@ in
     )
   );
 
-  config = lib.modules.mkIf (oldOptionHasNonDefaultDefinition && targetIsAvailable) (
-    lib.modules.mkAliasAndWrapDefsWithPriority (lib.attrsets.setAttrByPath newPath) oldOption
-  );
+  config = lib.modules.mkIf (
+    lib.options.isOption oldOption && hasNonDefaultDefinition oldOption && targetIsAvailable
+  ) (lib.modules.mkAliasAndWrapDefsWithPriority (lib.attrsets.setAttrByPath newPath) oldOption);
 }

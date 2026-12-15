@@ -18,7 +18,7 @@ let
     let
       declStr = toString decl;
     in
-    if lib.hasPrefix nixcordRootPrefix declStr then
+    if lib.strings.hasPrefix nixcordRootPrefix declStr then
       mkGitHubDeclaration (lib.strings.removePrefix nixcordRootPrefix declStr) null
     else
       decl;
@@ -26,43 +26,28 @@ let
   pluginPaths = import ../modules/plugins/schema/schema.nix;
   pluginOptionsFile = "modules/plugins/options/options.nix";
 
-  isNixcordOption = opt: lib.lists.hasPrefix [ "programs" "nixcord" ] opt.loc;
-
-  isPluginOption =
-    opt:
-    lib.lists.hasPrefix [
-      "programs"
-      "nixcord"
-      "config"
-      "plugins"
-    ] opt.loc
-    && lib.lists.length opt.loc >= 5;
+  inherit (import ../modules/lib/plugins/schema.nix { inherit lib; }) settingsPath;
+  nixcordPrefix = [
+    "programs"
+    "nixcord"
+  ];
+  pluginPrefix = nixcordPrefix ++ [
+    "config"
+    "plugins"
+  ];
+  isPluginOption = opt: lib.lists.hasPrefix pluginPrefix opt.loc && opt.loc != pluginPrefix;
 
   pluginDeclaration =
     opt:
     let
-      pluginName = lib.lists.elemAt opt.loc 4;
-      schemaPath = lib.trivial.pipe opt.loc [
-        (lib.lists.drop 5)
+      pluginPath = lib.lists.removePrefix pluginPrefix opt.loc;
+      schemaPath = lib.trivial.pipe (builtins.tail pluginPath) [
         (path: if path != [ ] && lib.lists.last path == "enable" then lib.lists.init path else path)
-        (lib.lists.concatMap (name: [
-          "settings"
-          name
-        ]))
+        settingsPath
+        (rest: [ (builtins.head pluginPath) ] ++ rest)
       ];
       category =
-        lib.findFirst
-          (
-            category:
-            lib.hasAttrByPath (
-              [
-                category
-                pluginName
-              ]
-              ++ schemaPath
-            ) pluginPaths
-          )
-          null
+        lib.lists.findFirst (name: lib.attrsets.hasAttrByPath schemaPath pluginPaths.${name}) null
           [
             "equicord"
             "vencord"
@@ -70,13 +55,14 @@ let
           ];
       # nixosOptionsDoc omits positions from transformOptions; get them from
       # the evaluated option rather than scanning the generated Nix source
-      option = lib.attrByPath opt.loc { } evaluatedModules.options;
-      position = lib.findFirst (pos: toString pos.file == nixcordRootPrefix + pluginOptionsFile) { } (
-        option.declarationPositions or [ ]
-      );
+      position = lib.trivial.pipe evaluatedModules.options [
+        (lib.attrsets.attrByPath opt.loc { })
+        (option: option.declarationPositions or [ ])
+        (lib.lists.findFirst (pos: toString pos.file == nixcordRootPrefix + pluginOptionsFile) { })
+      ];
     in
     mkGitHubDeclaration pluginOptionsFile (position.line or null)
-    // lib.optionalAttrs (category != null) {
+    // lib.attrsets.optionalAttrs (category != null) {
       name = "${category} plugin option";
     };
 
@@ -87,7 +73,7 @@ let
       declarations =
         if isPluginOption opt then
           [ (pluginDeclaration opt) ]
-        else if isNixcordOption opt && opt.declarations == [ ] then
+        else if lib.lists.hasPrefix nixcordPrefix opt.loc && opt.declarations == [ ] then
           [ (mkGitHubDeclaration "modules/options" null) ]
         else
           map declarationToGitHub opt.declarations;

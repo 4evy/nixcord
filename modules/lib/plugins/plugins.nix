@@ -20,8 +20,8 @@ let
     }:
     let
       # Theme contents are files, not part of the upstream settings format
-      configuredConfig = configFromOptions include (removeAttrs configOptions [ "themes" ]);
-      normalizers = lib.genAttrs [ "vencord" "equicord" ] (
+      configuredConfig = configFromOptions include (builtins.removeAttrs configOptions [ "themes" ]);
+      normalizers = lib.attrsets.genAttrs [ "vencord" "equicord" ] (
         client:
         import ../normalization/normalization.nix {
           inherit lib client;
@@ -37,10 +37,9 @@ let
       deprecated = lib.trivial.importJSON ../../plugins/deprecated.json;
       migrations = lib.trivial.importJSON ../../plugins/migrations.json;
 
-      activePluginNames = sharedPluginNames ++ vencordPluginNames ++ equicordPluginNames;
-      activePluginNamesByLowercase = lib.attrsets.genAttrs' activePluginNames (
-        name: lib.attrsets.nameValuePair (lib.strings.toLower name) name
-      );
+      activePluginNamesByLowercase = lib.attrsets.genAttrs' (
+        sharedPluginNames ++ vencordPluginNames ++ equicordPluginNames
+      ) (name: lib.attrsets.nameValuePair (lib.strings.toLower name) name);
       allDeprecatedPluginNameMigrations = lib.attrsets.mapAttrs (
         _: value: activePluginNamesByLowercase.${lib.strings.toLower value.to} or value.to
       ) deprecated.renames;
@@ -70,16 +69,18 @@ let
         baseConfig:
         let
           normalizePlugins = attrs: (mkVencordCfg { plugins = pluginsOf attrs; }).plugins;
-          shared = lib.recursiveUpdate (normalizePlugins baseConfig) (normalizePlugins cfg.extraConfig);
+          shared = lib.attrsets.recursiveUpdate (normalizePlugins baseConfig) (
+            normalizePlugins cfg.extraConfig
+          );
         in
-        map (overrides: { plugins = lib.recursiveUpdate shared (normalizePlugins overrides); }) (
-          lib.optional (cfg.discord.enable && cfg.discord.vencord.enable) cfg.vencordConfig
-          ++ lib.optional (cfg.discord.enable && cfg.discord.equicord.enable) cfg.equicordConfig
-          ++ lib.optional cfg.vesktop.enable cfg.vesktopConfig
-          ++ lib.optional cfg.equibop.enable cfg.equibopConfig
-          ++ lib.optional cfg.goofcord.enable cfg.goofcordConfig
-          ++ lib.optional (cfg.legcord.enable || cfg.dorion.enable) { }
-          ++ lib.optional cfg.browser.enable cfg.browser.extraConfig
+        map (overrides: { plugins = lib.attrsets.recursiveUpdate shared (normalizePlugins overrides); }) (
+          lib.lists.optional (cfg.discord.enable && cfg.discord.vencord.enable) cfg.vencordConfig
+          ++ lib.lists.optional (cfg.discord.enable && cfg.discord.equicord.enable) cfg.equicordConfig
+          ++ lib.lists.optional cfg.vesktop.enable cfg.vesktopConfig
+          ++ lib.lists.optional cfg.equibop.enable cfg.equibopConfig
+          ++ lib.lists.optional cfg.goofcord.enable cfg.goofcordConfig
+          ++ lib.lists.optional (cfg.legcord.enable || cfg.dorion.enable) { }
+          ++ lib.lists.optional cfg.browser.enable cfg.browser.extraConfig
         );
 
       clientConfigs = clientConfigsFor configuredConfig;
@@ -92,24 +93,27 @@ let
         schema: attrs:
         let
           settingSchemas = schema.settings or { };
-          filtered = builtins.intersectAttrs (settingSchemas // { enable = null; }) attrs;
         in
-        lib.attrsets.mapAttrs (
-          name: value:
-          if
-            name != "enable"
-            && builtins.isAttrs value
-            && builtins.hasAttr name settingSchemas
-            && settingSchemas.${name} ? settings
-          then
-            filterPluginAttrs settingSchemas.${name} value
-          else
-            value
-        ) filtered;
+        lib.trivial.pipe attrs [
+          (builtins.intersectAttrs (settingSchemas // { enable = null; }))
+          (lib.attrsets.mapAttrs (
+            name: value:
+            if
+              name != "enable"
+              && builtins.isAttrs value
+              && builtins.hasAttr name settingSchemas
+              && settingSchemas.${name} ? settings
+            then
+              filterPluginAttrs settingSchemas.${name} value
+            else
+              value
+          ))
+        ];
 
       # A value already set under the new key wins over its legacy alias
       mergeRenamed =
-        old: new: if builtins.isAttrs old && builtins.isAttrs new then lib.recursiveUpdate old new else new;
+        old: new:
+        if builtins.isAttrs old && builtins.isAttrs new then lib.attrsets.recursiveUpdate old new else new;
 
       migrateAttrByPath =
         from: to: attrs:
@@ -123,8 +127,8 @@ let
           ] attrs;
           oldValue = lib.attrsets.getAttrFromPath from attrs;
           mergedValue =
-            if lib.hasAttrByPath to attrs then
-              mergeRenamed oldValue (lib.getAttrFromPath to attrs)
+            if lib.attrsets.hasAttrByPath to attrs then
+              mergeRenamed oldValue (lib.attrsets.getAttrFromPath to attrs)
             else
               oldValue;
         in
@@ -239,14 +243,16 @@ let
       # aliases resolve to one key, with the most specific definition winning
       freeform =
         client: attrs: normalizers.${client}.mkVencordCfg (migrateFreeformConfigFor client attrs);
-      baseConfigs = lib.genAttrs [ "vencord" "equicord" ] (
+      baseConfigs = lib.attrsets.genAttrs [ "vencord" "equicord" ] (
         client:
-        lib.recursiveUpdate (normalizers.${client}.mkVencordCfg (
-          filterPluginsFor client configuredConfig
-        )) (freeform client cfg.extraConfig)
+        lib.trivial.pipe configuredConfig [
+          (filterPluginsFor client)
+          normalizers.${client}.mkVencordCfg
+          (base: lib.attrsets.recursiveUpdate base (freeform client cfg.extraConfig))
+        ]
       );
       mkFullConfig =
-        client: overrides: lib.recursiveUpdate baseConfigs.${client} (freeform client overrides);
+        client: overrides: lib.attrsets.recursiveUpdate baseConfigs.${client} (freeform client overrides);
     in
     {
       enabledClients = getEnabledClients cfg;

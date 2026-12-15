@@ -1,7 +1,6 @@
 { lib, pkgs, ... }:
 let
-  jsonFormat = pkgs.formats.json { };
-  jsonAttrs = lib.types.attrsOf jsonFormat.type;
+  jsonAttrs = lib.types.attrsOf (pkgs.formats.json { }).type;
   configOptions =
     lib.attrsets.mapAttrs
       (
@@ -23,31 +22,29 @@ let
 in
 {
   options.programs.nixcord = configOptions // {
-    userPlugins =
-      let
-        coerce = import ../lib/plugins/user.nix { inherit lib; };
-      in
-      lib.options.mkOption {
-        type = lib.types.attrsOf (lib.types.coercedTo lib.types.str coerce lib.types.path);
-        description = ''
-          Plugin sources to include in the Vencord or Equicord build. Enable each
-          plugin in `extraConfig.plugins` using its declared name. Remote sources
-          require a full 40-character commit hash; branches and tags are rejected.
+    userPlugins = lib.options.mkOption {
+      type = lib.types.attrsOf (
+        lib.types.coercedTo lib.types.str (import ../lib/plugins/user.nix { inherit lib; }) lib.types.path
+      );
+      description = ''
+        Plugin sources to include in the Vencord or Equicord build. Enable each
+        plugin in `extraConfig.plugins` using its declared name. Remote sources
+        require a full 40-character commit hash; branches and tags are rejected.
 
-          Accepts:
-          - Generic Git URLs for any forge: `git+https://forge.example/owner/repo.git?rev=commitHash`
-          - Popular forge shorthands: `github:`, `gitlab:`, `codeberg:`, `sourcehut:`, and `bitbucket:`
-          - Absolute local paths: `/path/to/plugin` (requires `--impure` with flakes)
-          - Nix path literals: `./relative/path` or `/absolute/path`
-          - Packages/derivations
-        '';
-        default = { };
-        example = {
-          githubPlugin = "github:someUser/githubPlugin/someHashHere";
-          codebergPlugin = "codeberg:someUser/codebergPlugin/someHashHere";
-          localPlugin = "/home/user/projects/myPlugin";
-        };
+        Accepts:
+        - Generic Git URLs for any forge: `git+https://forge.example/owner/repo.git?rev=commitHash`
+        - Popular forge shorthands: `github:`, `gitlab:`, `codeberg:`, `sourcehut:`, and `bitbucket:`
+        - Absolute local paths: `/path/to/plugin` (requires `--impure` with flakes)
+        - Nix path literals: `./relative/path` or `/absolute/path`
+        - Packages/derivations
+      '';
+      default = { };
+      example = {
+        githubPlugin = "github:someUser/githubPlugin/someHashHere";
+        codebergPlugin = "codeberg:someUser/codebergPlugin/someHashHere";
+        localPlugin = "/home/user/projects/myPlugin";
       };
+    };
     parseRules = {
       upperNames = lib.options.mkOption {
         type = lib.types.listOf lib.types.str;

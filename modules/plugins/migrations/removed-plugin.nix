@@ -7,9 +7,6 @@
 { config, lib, ... }:
 let
   inherit (import ../../lib/plugins/plugins.nix { inherit lib; }) isPluginEnabled;
-
-  pluginConfig = config.programs.nixcord.config.plugins.${pluginName};
-  pluginEnabled = isPluginEnabled pluginConfig;
 in
 {
   options.programs.nixcord.config.plugins.${pluginName} = lib.options.mkOption {
@@ -18,5 +15,7 @@ in
     visible = false;
     description = "REMOVED: Plugin '${pluginName}' was removed upstream.";
   };
-  config.warnings = lib.lists.optional pluginEnabled "Plugin '${pluginName}' has been removed upstream. Please remove it from your configuration. This shim will be removed soon.";
+  config.warnings =
+    lib.lists.optional (isPluginEnabled config.programs.nixcord.config.plugins.${pluginName})
+      "Plugin '${pluginName}' has been removed upstream. Please remove it from your configuration. This shim will be removed soon.";
 }

@@ -11,10 +11,8 @@ let
     gitlab = "https://gitlab.com";
     sourcehut = "https://git.sr.ht";
   };
-  forgeRegex = "([[:alpha:]]+):([^/]+/.+)/([0-9a-f]{40})";
-  genericGitRegex = "git[+]([^?]+)[?]rev=([0-9a-f]{40})";
-  forgeMatches = builtins.match forgeRegex value;
-  genericGitMatches = builtins.match genericGitRegex value;
+  forgeMatches = builtins.match "([[:alpha:]]+):([^/]+/.+)/([0-9a-f]{40})" value;
+  genericGitMatches = builtins.match "git[+]([^?]+)[?]rev=([0-9a-f]{40})" value;
   forge = if forgeMatches == null then null else builtins.elemAt forgeMatches 0;
 in
 if forge != null && builtins.hasAttr forge forgeUrls then

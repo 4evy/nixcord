@@ -4,20 +4,21 @@ let
     pluginConfig:
     builtins.isAttrs pluginConfig && (pluginConfig.enable or pluginConfig.enabled or false) == true;
 
+  settingsPath = lib.lists.concatMap (name: [
+    "settings"
+    name
+  ]);
+
   schemaHasOptionPath =
     schema: path:
     let
       plugin = schema.${builtins.head path} or null;
       settingPath = builtins.tail path;
-      schemaPath = lib.lists.concatMap (name: [
-        "settings"
-        name
-      ]) settingPath;
     in
     plugin != null
     && (
       settingPath == [ "enable" ]
-      || (settingPath != [ ] && lib.attrsets.attrByPath schemaPath null plugin != null)
+      || (settingPath != [ ] && lib.attrsets.attrByPath (settingsPath settingPath) null plugin != null)
     );
 
   # Filtering and migration checks only need names and nesting, not defaults
@@ -28,8 +29,8 @@ let
 
   # Filtering and migration must agree on which settings belong to a client
   clientSchemas = {
-    vencord = lib.recursiveUpdate sharedPlugins vencordPlugins;
-    equicord = lib.recursiveUpdate sharedPlugins equicordPlugins;
+    vencord = lib.attrsets.recursiveUpdate sharedPlugins vencordPlugins;
+    equicord = lib.attrsets.recursiveUpdate sharedPlugins equicordPlugins;
   };
   clientSchemaFor = client: clientSchemas.${client} or sharedPlugins;
   clientHasOptionPath = client: schemaHasOptionPath (clientSchemaFor client);
@@ -38,26 +39,28 @@ let
   # Dorion's browser bootstrap is handled separately by migration callers
   getEnabledClients =
     cfg:
-    lib.attrsets.attrNames (
-      lib.attrsets.filterAttrs
-        (
+    lib.trivial.pipe
+      {
+        vencord = cfg.vesktop.enable;
+        equicord = cfg.equibop.enable;
+      }
+      [
+        (lib.attrsets.filterAttrs (
           client: standaloneEnabled:
           (cfg.discord.enable && cfg.discord.${client}.enable)
           || (cfg.legcord.enable && cfg.legcord.${client}.enable)
           || standaloneEnabled
           || (cfg.goofcord.enable && cfg.goofcord.clientMod == client)
           || (cfg.browser.enable && cfg.browser.client == client)
-        )
-        {
-          vencord = cfg.vesktop.enable;
-          equicord = cfg.equibop.enable;
-        }
-    );
+        ))
+        lib.attrsets.attrNames
+      ];
 
 in
 {
   inherit
     isPluginEnabled
+    settingsPath
     schemaHasOptionPath
     sharedPlugins
     vencordPlugins

@@ -10,12 +10,14 @@ let
         collectEnabledVencordOnlyPlugins
         ;
       goofcordAssets = cfg.goofcord.settings.assets or { };
-      wrongEquicordPlugins = lib.lists.unique (
-        lib.lists.concatMap collectEnabledEquicordOnlyPlugins clientConfigs
-      );
-      wrongVencordPlugins = lib.lists.unique (
-        lib.lists.concatMap collectEnabledVencordOnlyPlugins clientConfigs
-      );
+      wrongPlugins =
+        collect:
+        lib.trivial.pipe clientConfigs [
+          (lib.lists.concatMap collect)
+          lib.lists.unique
+        ];
+      wrongEquicordPlugins = wrongPlugins collectEnabledEquicordOnlyPlugins;
+      wrongVencordPlugins = wrongPlugins collectEnabledVencordOnlyPlugins;
     in
     [
       {
