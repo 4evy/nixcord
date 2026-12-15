@@ -10,9 +10,10 @@
 }:
 let
   bun = callPackage ../../nix/bun/bun.nix { };
-  incompatibleLibc = if stdenvNoCC.hostPlatform.isMusl then "gnu" else "musl";
+  inherit (stdenvNoCC.hostPlatform) isLinux isMusl;
+  incompatibleLibc = if isMusl then "gnu" else "musl";
 in
-lib.extendMkDerivation {
+lib.customisation.extendMkDerivation {
   constructDrv = stdenvNoCC.mkDerivation;
   extendDrvArgs = finalAttrs: args: {
     strictDeps = args.strictDeps or true;
@@ -23,10 +24,10 @@ lib.extendMkDerivation {
         nodejs
         writableTmpDirAsHomeHook
       ]
-      ++ lib.optional stdenvNoCC.hostPlatform.isLinux autoPatchelfHook;
+      ++ lib.lists.optional isLinux autoPatchelfHook;
     buildInputs =
       (args.buildInputs or [ ])
-      ++ lib.optionals stdenvNoCC.hostPlatform.isLinux [
+      ++ lib.lists.optionals isLinux [
         stdenv.cc.cc.lib
         zlib
       ];
@@ -37,7 +38,7 @@ lib.extendMkDerivation {
         cp --recursive "${finalAttrs.bunDeps}" "$BUN_INSTALL_CACHE_DIR"
         chmod --recursive u+w "$BUN_INSTALL_CACHE_DIR"
         bun install --offline --frozen-lockfile --ignore-scripts --linker hoisted
-        ${lib.optionalString stdenvNoCC.hostPlatform.isLinux ''
+        ${lib.strings.optionalString isLinux ''
           # Bun installs both libc variants; discard binaries for the other libc
           find node_modules -type f -name '*-${incompatibleLibc}.node' -delete
           find node_modules -depth -type d -name '*-${incompatibleLibc}' -exec rm --recursive --force {} \;

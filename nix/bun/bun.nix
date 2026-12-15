@@ -8,7 +8,7 @@ let
   version = "1.4.5";
 in
 # Bun 1.4.3 supports the scoped overrides needed by upstream catalog dependencies
-if lib.versionAtLeast bun.version version then
+if lib.strings.versionAtLeast bun.version version then
   bun
 else
   bun.overrideAttrs (
