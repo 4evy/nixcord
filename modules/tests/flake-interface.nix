@@ -16,7 +16,7 @@ let
   };
   eval =
     flake: family: extraModules:
-    lib.evalModules {
+    lib.modules.evalModules {
       class = specs.${family}.class;
       modules = [
         stubFor.${family}
@@ -42,14 +42,14 @@ let
     };
   };
   unavailable = withPackages (throw "The flake package outputs must remain lazy");
-  moduleTests = lib.concatMapAttrs (
+  moduleTests = lib.attrsets.concatMapAttrs (
     family: spec:
     let
       pinned = {
         programs.nixcord.useGlobalPkgs = false;
       };
       consumerPackages = {
-        _module.args.pkgs = lib.mkForce (
+        _module.args.pkgs = lib.modules.mkForce (
           pkgs
           // {
             callPackage =
@@ -89,12 +89,12 @@ let
       "${family}: the stable module key supports disabledModules" =
         !(disabled.options ? programs.nixcord);
       "${family}: rejects the wrong module class" =
-        !(builtins.tryEval (
-          (lib.evalModules {
+        !(builtins.tryEval
+          (lib.modules.evalModules {
             class = "wrongClass";
             modules = [ self.${family}.default ];
           }).config
-        )).success;
+        ).success;
       "${family}: disabled configuration does not force flake packages" =
         !(eval unavailable family [ pinned ]).config.programs.nixcord.enable;
       "${family}: useGlobalPkgs does not force flake packages" =
@@ -156,10 +156,11 @@ testLib.run.tests "flake-interface" (
       systemConfig.config.programs.nixcord.discord.vencord.package.drvPath
       == self.packages.${system}.vencord.drvPath;
     "unsupported systems fail when pinned packages are requested" =
-      !(builtins.tryEval (
-        (eval self "homeModules" [ { _module.args.system = "unsupported-system"; } ])
-        ._module.args.clientPackages
-      )).success;
+      !(builtins.tryEval
+        (eval self "homeModules" [
+          { _module.args.system = "unsupported-system"; }
+        ])._module.args.clientPackages
+      ).success;
     "unsupported systems can use the consuming package set" =
       (eval self "homeModules" [
         {
@@ -175,5 +176,31 @@ testLib.run.tests "flake-interface" (
           openasar = marker;
         }
       )).nixcord.openasar.drvPath == marker.drvPath;
+    "package passthru exposes patchers, client mod metadata, docs json, and composable sunbird plugins" =
+      let
+        hostPackages = self.packages.${system};
+        samplePlugin = builtins.head (builtins.attrNames hostPackages.sunbird.plugins);
+        bundledSunbird = hostPackages.sunbird.withPlugins (p: {
+          ${samplePlugin} = p.${samplePlugin};
+        });
+      in
+      hostPackages.discord-patch-tools ? updater
+      && hostPackages.discord-patch-tools ? launcher
+      && hostPackages.discord-patch-tools.krisp ? voice
+      && hostPackages.discord-patch-tools.krisp ? index
+      && hostPackages.vencord.browserDir == "dist"
+      && hostPackages.vencord.patcherPath == "patcher.js"
+      && hostPackages.equicord.browserDir == "dist/browser"
+      && hostPackages.equicord.patcherPath == "desktop/patcher.js"
+      &&
+        hostPackages.vencord.webExtension.drvPath
+        == (hostPackages.vencord.override { buildWebExtension = true; }).drvPath
+      && (!(hostPackages ? docs) || hostPackages.docs.json.drvPath == hostPackages.docs-json.drvPath)
+      && hostPackages.discord-phoenix ? updateScript
+      && hostPackages.discord-phoenix-patched ? updateScript
+      && !(hostPackages.discord-phoenix-development ? updateScript)
+      && hostPackages.sunbird.withPlugins { } == hostPackages.sunbird
+      && bundledSunbird.bundledPlugins ? ${samplePlugin}
+      && bundledSunbird ? withPlugins;
   }
 )
