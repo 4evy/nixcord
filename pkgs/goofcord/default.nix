@@ -16,7 +16,8 @@
 (goofcord.override { inherit electron; }).overrideAttrs (
   finalAttrs: old:
   let
-    bunDepsHash = "sha256-Ti4r85p1NPZRC4gPJRXDZwcHloBOberISBGe4bMiJiE=";
+    inherit (stdenv.hostPlatform) isDarwin isLinux;
+    entitlements = "${finalAttrs.src}/build/entitlements.mac.plist";
     dependencyPatches = [ ./dependencies.patch ];
   in
   {
@@ -36,9 +37,9 @@
       bunDeps = (callPackage ../bun/fetch-deps.nix { }) {
         name = "${finalAttrs.pname}-bun-deps";
         inherit (modules) src patches postPatch;
-        hash = bunDepsHash;
+        hash = "sha256-Ti4r85p1NPZRC4gPJRXDZwcHloBOberISBGe4bMiJiE=";
       };
-      buildInputs = lib.optionals stdenv.hostPlatform.isLinux [
+      buildInputs = lib.lists.optionals isLinux [
         libx11
         libxtst
       ];
@@ -55,16 +56,16 @@
         "GOOFCORD_PATCHCORD_PATH"
         "GOOFCORD_VENBIND_PATH"
       ]
-      // lib.attrsets.optionalAttrs stdenv.hostPlatform.isDarwin {
+      // lib.attrsets.optionalAttrs isDarwin {
         CSC_IDENTITY_AUTO_DISCOVERY = "false";
       };
     nativeBuildInputs =
-      lib.lists.subtractLists (lib.lists.optionals stdenv.hostPlatform.isDarwin [
+      lib.lists.subtractLists (lib.lists.optionals isDarwin [
         copyDesktopItems
         makeShellWrapper
       ]) (old.nativeBuildInputs or [ ])
-      ++ lib.lists.optional stdenv.hostPlatform.isLinux autoPatchelfHook
-      ++ lib.lists.optionals stdenv.hostPlatform.isDarwin [
+      ++ lib.lists.optional isLinux autoPatchelfHook
+      ++ lib.lists.optionals isDarwin [
         makeBinaryWrapper
         rcodesign
       ];
@@ -81,7 +82,7 @@
 
       bun run --bun build --skipTypecheck
 
-      cp -r${lib.optionalString stdenv.hostPlatform.isLinux "L"} ${electron.dist} electron-dist
+      cp -r${lib.strings.optionalString isLinux "L"} ${electron.dist} electron-dist
       chmod -R u+w electron-dist
 
       bun --bun node_modules/electron-builder/cli.js \
@@ -111,7 +112,7 @@
       bunDeps = finalAttrs.node-modules.bunDeps;
     };
   }
-  // lib.attrsets.optionalAttrs stdenv.hostPlatform.isDarwin {
+  // lib.attrsets.optionalAttrs isDarwin {
     desktopItems = [ ];
 
     installPhase = ''
@@ -131,12 +132,12 @@
     postFixup = (old.postFixup or "") + ''
       ${lib.meta.getExe rcodesign} sign \
         --code-signature-flags runtime \
-        --entitlements-xml-file ${finalAttrs.src}/build/entitlements.mac.plist \
+        --entitlements-xml-file ${entitlements} \
         ${
           lib.trivial.pipe
             [ "" " (Renderer)" " (GPU)" " (Plugin)" ]
             [
-              (lib.concatMap (
+              (lib.lists.concatMap (
                 suffix:
                 let
                   helper = "Contents/Frameworks/GoofCord Helper${suffix}.app";
@@ -145,10 +146,10 @@
                   "--code-signature-flags"
                   "${helper}:runtime"
                   "--entitlements-xml-file"
-                  "${helper}:${finalAttrs.src}/build/entitlements.mac.plist"
+                  "${helper}:${entitlements}"
                 ]
               ))
-              lib.escapeShellArgs
+              lib.strings.escapeShellArgs
             ]
         } \
         "$out/Applications/GoofCord.app"
