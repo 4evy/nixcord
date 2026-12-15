@@ -3,7 +3,7 @@ native hooks use MAP_JIT separately from Wasmtime's executable memory
 
 --- a/crates/runtime/src/wasm/mod.rs
 +++ b/crates/runtime/src/wasm/mod.rs
-@@ -371,11 +371,11 @@
+@@ -445,11 +445,11 @@
     if cfg!(target_pointer_width = "64") {
        config.memory_reservation(128 << 20);
     }

@@ -16,43 +16,44 @@
   wayland,
   darwinMinVersionHook,
   fixDarwinDylibNames,
+  rcodesign,
 }:
 let
-  phoenixSources = lib.importJSON ./phoenix-sources.json;
+  inherit (stdenv.hostPlatform) isDarwin isLinux system;
+  phoenixSources = lib.trivial.importJSON ./phoenix-sources.json;
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "sunbird";
-  version = "0.8.2-unstable-2026-12-13";
+  version = "0.8.3";
 
   src = fetchFromGitHub {
     owner = "sunbird-tools";
     repo = "sunbird";
-    rev = "45cdc6a2ecb9e0adf4d773c2c0f8f97695983559";
-    hash = "sha256-Zfa2l3tXM3YGjErsV29sbkLfK+Zkj6C5N18GxClRKEk=";
+    rev = "30a86732d1f58966e95ba1271f45be67318b2ec3";
+    hash = "sha256-7NZJU2GFtFGIq56ByBAR5Gu79iFdvxniOyWSuYGTlBw=";
   };
-  cargoHash = "sha256-4dwvQ1y17t2+SIbpTcVTWgOGe89g+xvbsAQ+YAPwhEM=";
+  cargoHash = "sha256-3bT92to9gJ5tlIy6UXzgHbJr9Zqan9+efhuBym07kpg=";
 
   patches = [
     ./external-launcher.patch
     ./expiry-locator.patch
   ]
-  ++ lib.optional stdenv.hostPlatform.isDarwin ./darwin-pulley.patch;
+  ++ lib.lists.optional isDarwin ./darwin-pulley.patch;
   patchFlags = [
     "-p1"
     "--fuzz=0"
   ];
-  postPatch = ''
-    # The vendored sunhook-sys crate expects C sources from its git workspace
-    ln -s ${finalAttrs.cargoDeps.vendorStaging}/git/*/shadowhook "$cargoDepsCopy/shadowhook"
-  '';
 
   nativeBuildInputs = [
     pkg-config
   ]
-  ++ lib.optional stdenv.hostPlatform.isLinux clang
-  ++ lib.optional stdenv.hostPlatform.isDarwin fixDarwinDylibNames;
-  buildInputs = [ sqlite ] ++ lib.optional stdenv.hostPlatform.isDarwin (darwinMinVersionHook "13.0");
-  env.SUNBIRD_VERSION = lib.fileContents ./runtime-version;
+  ++ lib.lists.optional isLinux clang
+  ++ lib.lists.optionals isDarwin [
+    fixDarwinDylibNames
+    rcodesign
+  ];
+  buildInputs = [ sqlite ] ++ lib.lists.optional isDarwin (darwinMinVersionHook "13.0");
+  env.SUNBIRD_VERSION = lib.strings.fileContents ./runtime-version;
   cargoBuildFlags = [
     "--locked"
     "-p"
@@ -68,19 +69,24 @@ rustPlatform.buildRustPackage (finalAttrs: {
     runHook postInstall
   '';
 
-  postFixup = lib.optionalString stdenv.hostPlatform.isLinux ''
-    # Sunbird calls dlopen from libphoenix, so the host's RUNPATH is not enough
-    patchelf --add-rpath "${
-      lib.makeLibraryPath [
-        curl
-        fontconfig
-        glib
-        gst_all_1.gstreamer
-        libxcb
-        wayland
-      ]
-    }" "$out/lib/libphoenix.so"
-  '';
+  postFixup =
+    lib.strings.optionalString isLinux ''
+      # Sunbird calls dlopen from libphoenix, so the host's RUNPATH is not enough
+      patchelf --add-rpath "${
+        lib.strings.makeLibraryPath [
+          curl
+          fontconfig
+          glib
+          gst_all_1.gstreamer
+          libxcb
+          wayland
+        ]
+      }" "$out/lib/libphoenix.so"
+    ''
+    + lib.strings.optionalString isDarwin ''
+      # Re-sign after fixDarwinDylibNames updates the dylib's install name
+      rcodesign sign --config-file /dev/null "$out/lib/libphoenix.dylib"
+    '';
 
   passthru = {
     # Share the source and vendored crates without shipping the plugin runtime
@@ -93,8 +99,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
         patchFlags
         ;
       patches = [ ./expiry-locator.patch ];
-      nativeBuildInputs = lib.optional stdenv.hostPlatform.isLinux clang;
-      postPatch = finalAttrs.postPatch + ''
+      nativeBuildInputs = lib.lists.optional isLinux clang;
+      postPatch = ''
         install -Dm644 ${./patch-expiry.rs} crates/sigs/src/bin/phoenix-patch-expiry.rs
       '';
       cargoBuildFlags = [
@@ -106,8 +112,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
       buildFeatures = [ "file" ];
       doCheck = false;
     };
-    phoenixSource = phoenixSources.${stdenv.hostPlatform.system};
-    updateScript = lib.getExe (
+    phoenixSource = phoenixSources.${system};
+    updateScript = lib.meta.getExe (
       callPackage ./update.nix {
         updateSource = nix-update-script {
           attrPath = "sunbird";

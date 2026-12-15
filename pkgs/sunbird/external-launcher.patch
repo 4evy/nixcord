@@ -1,5 +1,7 @@
 Nix provides both the loader and the desktop entry. Do not hand links,
-autostart, or updates over to a separately installed Sunbird launcher.
+autostart, or updates over to a separately installed Sunbird launcher,
+while still allowing an explicit Nix-provided SUNBIRD launcher to restart
+Discord (for example for Safe Mode or restart-required plugins).
 
 --- a/crates/runtime-desktop/src/managed.rs
 +++ b/crates/runtime-desktop/src/managed.rs
@@ -12,12 +14,21 @@ autostart, or updates over to a separately installed Sunbird launcher.
           log::info!(
 --- a/crates/ui-desktop/src/lib.rs
 +++ b/crates/ui-desktop/src/lib.rs
-@@ -437,22 +437,22 @@ fn in_app(title: &str, body: Option<&str>) -> bool {
+@@ -446,22 +446,31 @@
  /// The installed Sunbird launcher, when there is one.
  #[must_use]
  pub fn launcher() -> Option<PathBuf> {
 -   Os::launcher()
-+   None
++   std::env::var_os("SUNBIRD")
++      .map(PathBuf::from)
++      .filter(|path| path.starts_with(env!("NIX_STORE")))
++      .filter(|path| {
++         if cfg!(target_os = "macos") {
++            path.join("Contents/Info.plist").is_file()
++         } else {
++            path.is_file()
++         }
++      })
  }
  
  /// Adds or removes the OS entry that starts Sunbird's launcher at login.
@@ -40,3 +51,13 @@ autostart, or updates over to a separately installed Sunbird launcher.
  }
  
  static NOTIFICATION_HANDLER: OnceLock<fn(&str, &str)> = OnceLock::new();
+--- a/crates/ui-desktop/src/linux.rs
++++ b/crates/ui-desktop/src/linux.rs
+@@ -509,5 +509,6 @@
+ fn start_indicator() -> Result<(), Error> {
+-   let mut python = Command::new("python3");
++   let interpreter = env::var_os("SUNBIRD_TRAY_PYTHON").unwrap_or_else(|| "python3".into());
++   let mut python = Command::new(interpreter);
+    python
+       .args(["-I", "-c", TRAY_PY])
+       .arg(icon())

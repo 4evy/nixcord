@@ -36,7 +36,7 @@ writeShellApplication {
       rm -rf -- "$work"
     }
     trap cleanup EXIT
-    ${lib.escapeShellArgs updateSource}
+    ${lib.strings.escapeShellArgs updateSource}
 
     # Keep the optional host paired with the build this Sunbird revision tested
     src=$(nix build --no-link --print-out-paths .#sunbird.src)
@@ -95,7 +95,7 @@ writeShellApplication {
     fi
 
     # Official plugins are published independently of the site release
-    for origin in ${lib.escapeShellArgs (import ./plugins/origins.nix)}; do
+    for origin in ${lib.strings.escapeShellArgs (import ./plugins/origins.nix)}; do
       if curl --disable --fail --silent --show-error --location --max-time 30 \
         --output "$work/registry.json" "$origin/index.json"; then
         break

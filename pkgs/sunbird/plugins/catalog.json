@@ -1,5 +1,5 @@
 {
-  "hash": "sha256-80d1kNrEPnkdSy4c2mRa9HghiZMNerZZJNnQf0jepxY=",
+  "hash": "sha256-Zo/cga2MVW9Fvvu2OdgzFe11mpOUXhrBqStfZoDU8uQ=",
   "plugins": {
     "always-expand-roles": {
       "description": "Always expands the role list in profile popouts (Desktop)",
@@ -197,6 +197,11 @@
         "hash": "sha256:453de3198afd32448eb8d9ae64fd4bc7761c99ac559c8942c25e9a85c391e790",
         "version": "0.4.16"
       }
+    },
+    "message-tags": {
+      "description": "Saves text as tags that /name sends or a shortcut types, managed with /tags",
+      "format": "wasm",
+      "platforms": []
     },
     "more-quick-reactions": {
       "description": "Shows more quick reactions in the message hover bar",
@@ -451,5 +456,5 @@
       "platforms": []
     }
   },
-  "version": "0.8.2"
+  "version": "0.8.3"
 }
