@@ -1,10 +1,11 @@
 { pkgs }:
 let
+  inherit (pkgs) lib;
   sccache = pkgs.writeShellScriptBin "sccache" ''
     # The server outlives the shell, so keep scratch files off temporary tmpfs
     export TMPDIR="''${XDG_CACHE_HOME:-$HOME/.cache}/nixcord/tmp"
-    ${pkgs.coreutils}/bin/mkdir --parents "$TMPDIR"
-    exec ${pkgs.lib.getExe pkgs.sccache} "$@"
+    ${lib.meta.getExe' pkgs.coreutils "mkdir"} --parents "$TMPDIR"
+    exec ${lib.meta.getExe pkgs.sccache} "$@"
   '';
 in
 pkgs.mkShell {
@@ -14,7 +15,7 @@ pkgs.mkShell {
   ];
 
   # Cache dependencies while Cargo incrementally rebuilds workspace binaries
-  RUSTC_WRAPPER = pkgs.lib.getExe sccache;
+  RUSTC_WRAPPER = lib.meta.getExe sccache;
   SCCACHE_CACHE_SIZE = "5G";
 
   shellHook = ''

@@ -1,13 +1,16 @@
 { lib, rustPlatform }:
 { pname, crate, ... }@args:
 let
-  workspace = lib.importTOML ../Cargo.toml;
-  members = workspace.workspace.members;
+  inherit (lib.trivial.importTOML ../Cargo.toml) workspace;
+  inherit (workspace) members;
+  packageFlags = [
+    "--package"
+    pname
+  ];
 in
 rustPlatform.buildRustPackage (
   {
-    inherit pname;
-    inherit (workspace.workspace.package) version;
+    inherit (workspace.package) version;
     # Cargo resolves every workspace manifest, even for a single selected binary
     src = lib.fileset.toSource {
       root = ./..;
@@ -22,7 +25,7 @@ rustPlatform.buildRustPackage (
     };
     # Unbuilt members need targets, but their sources need not affect this build
     postPatch = ''
-      for member in ${lib.escapeShellArgs members}; do
+      for member in ${lib.strings.escapeShellArgs members}; do
         if [[ ! -d "$member/src" ]]; then
           mkdir --parents "$member/src"
           printf 'fn main() {}\n' > "$member/src/main.rs"
@@ -30,18 +33,12 @@ rustPlatform.buildRustPackage (
       done
     '';
     cargoLock.lockFile = ../Cargo.lock;
-    cargoBuildFlags = [
-      "--package"
-      pname
-    ];
-    cargoTestFlags = [
-      "--package"
-      pname
-    ];
+    cargoBuildFlags = packageFlags;
+    cargoTestFlags = packageFlags;
     meta = {
       mainProgram = pname;
       platforms = lib.platforms.linux ++ lib.platforms.darwin;
     };
   }
-  // removeAttrs args [ "crate" ]
+  // builtins.removeAttrs args [ "crate" ]
 )
