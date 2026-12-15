@@ -113,6 +113,21 @@ rustPlatform.buildRustPackage (finalAttrs: {
       doCheck = false;
     };
     phoenixSource = phoenixSources.${system};
+    pluginCatalog = callPackage ./plugins/catalog.nix { };
+    inherit (finalAttrs.passthru.pluginCatalog) pluginInfo plugins;
+    withPlugins =
+      selection:
+      let
+        selected =
+          if lib.trivial.isFunction selection then selection finalAttrs.passthru.plugins else selection;
+      in
+      if selected == { } then
+        finalAttrs.finalPackage
+      else
+        callPackage ./plugins/bundle.nix {
+          sunbird = finalAttrs.finalPackage;
+          plugins = selected;
+        };
     updateScript = lib.meta.getExe (
       callPackage ./update.nix {
         updateSource = nix-update-script {
@@ -128,7 +143,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
       }
     );
     tests = {
-      plugin-catalog = callPackage ./plugins/catalog.nix { };
+      plugin-catalog = finalAttrs.passthru.pluginCatalog;
       library = callPackage ./test-library.nix {
         package = finalAttrs.finalPackage;
         runtimeVersion = finalAttrs.env.SUNBIRD_VERSION;

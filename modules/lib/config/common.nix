@@ -150,43 +150,49 @@ let
   configs = fullConfigs // goofcord.configs // { inherit dorionAttrs legcordAttrs; };
 
   inherit (cfg.discord.phoenix) sunbird;
+  sunbirdPlugins = sunbird.config.plugins;
+  # An unset enable flag leaves the plugin's upstream state alone
+  selectedPlugins = lib.trivial.pipe sunbirdPlugins [
+    builtins.attrNames
+    (builtins.filter (name: sunbirdPlugins.${name}.enable != null))
+    (lib.lists.partition (name: sunbirdPlugins.${name}.enable))
+  ];
   sunbirdRuntime =
     let
-      catalog = (lib.importJSON ../../../pkgs/sunbird/plugins/catalog.json).plugins;
-      bundles = pkgs.callPackage ../../../pkgs/sunbird/plugins/catalog.nix { };
-      plugins =
-        lib.mapAttrs
-          (
-            name: _:
-            if catalog ? ${name} then
-              "${bundles}/plugins/${name}.${catalog.${name}.format}"
-            else
-              throw "Unknown Sunbird plugin '${name}': use a catalog ID or provide a bundle in discord.phoenix.sunbird.userPlugins"
-          )
-          (
-            lib.filterAttrs (
-              name: plugin: plugin.enable == true && !(sunbird.userPlugins ? ${name})
-            ) sunbird.config.plugins
-          )
+      # User bundles override catalog entries without forcing the catalog lookup
+      selectPlugins =
+        catalog:
+        lib.attrsets.genAttrs selectedPlugins.right (
+          name:
+          catalog.${name}
+            or (throw "Sunbird plugin '${name}' is unavailable on ${pkgs.stdenv.hostPlatform.system}: use a supported catalog ID or provide a bundle in discord.phoenix.sunbird.userPlugins")
+        )
         // sunbird.userPlugins;
     in
-    if plugins == { } then
-      sunbird.package
+    if sunbird.package ? withPlugins then
+      sunbird.package.withPlugins selectPlugins
     else
-      pkgs.callPackage ../../../pkgs/sunbird/plugins/bundle.nix {
-        inherit plugins;
-        sunbird = sunbird.package;
-      };
+      let
+        plugins = selectPlugins (
+          sunbird.package.plugins or (pkgs.callPackage ../../../pkgs/sunbird/plugins/catalog.nix { }).plugins
+        );
+      in
+      if plugins == { } then
+        sunbird.package
+      else
+        pkgs.callPackage ../../../pkgs/sunbird/plugins/bundle.nix {
+          inherit plugins;
+          sunbird = sunbird.package;
+        };
 
   sunbirdSettings =
     let
-      plugins = sunbird.config.plugins;
-      namesWith = value: builtins.attrNames (lib.filterAttrs (_: plugin: plugin.enable == value) plugins);
-      settings = lib.filterAttrs (_: prefs: prefs != { }) (
-        lib.mapAttrs (_: plugin: removeAttrs plugin [ "enable" ]) plugins
-      );
-      enabled = namesWith true;
-      disabled = namesWith false;
+      settings = lib.trivial.pipe sunbirdPlugins [
+        (lib.attrsets.mapAttrs (_: plugin: builtins.removeAttrs plugin [ "enable" ]))
+        (lib.attrsets.filterAttrs (_: prefs: prefs != { }))
+      ];
+      enabled = selectedPlugins.right;
+      disabled = selectedPlugins.wrong;
     in
     if enabled == [ ] && disabled == [ ] && settings == { } then
       null

@@ -4,39 +4,73 @@
   gnutar,
   gzip,
   runCommandLocal,
+  linkFarm,
+  stdenvNoCC,
 }:
 let
-  catalog = lib.importJSON ./catalog.json;
+  catalog = lib.trivial.importJSON ./catalog.json;
   origins = import ./origins.nix;
   archive = fetchurl {
     url = "https://github.com/sunbird-tools/sunbird/releases/download/v${catalog.version}/site.tar.gz";
     inherit (catalog) hash;
   };
-  site = lib.filterAttrs (_: plugin: !(plugin ? registry)) catalog.plugins;
-  external = lib.filterAttrs (_: plugin: plugin ? registry) catalog.plugins;
-  files = lib.mapAttrsToList (name: plugin: "plugins/${name}.${plugin.format}") site;
-  installPlugin =
+  inherit (stdenvNoCC.hostPlatform) isDarwin isAarch64;
+  os = if isDarwin then "macos" else "linux";
+  # Match Sunbird's PluginPlatform CPU families and aliases
+  targets = [
+    "desktop"
+    os
+  ]
+  ++ map (cpu: "${os}-${cpu}") (
+    if isAarch64 then
+      [
+        "arm"
+        "arm64"
+        "aarch64"
+      ]
+    else
+      [
+        "x86"
+        "x86_64"
+      ]
+  );
+  pluginInfo = lib.attrsets.filterAttrs (
+    _: plugin:
+    plugin.platforms == [ ] || lib.lists.any (target: builtins.elem target targets) plugin.platforms
+  ) catalog.plugins;
+
+  # A selection from one source should not fetch the other or unrelated releases
+  file = name: plugin: "plugins/${name}.${plugin.format}";
+  siteFiles = lib.attrsets.mapAttrsToList file (
+    lib.attrsets.filterAttrs (_: plugin: !(plugin ? registry)) pluginInfo
+  );
+  site =
+    runCommandLocal "sunbird-site-plugins-${catalog.version}"
+      {
+        nativeBuildInputs = [
+          gnutar
+          gzip
+        ];
+      }
+      ''
+        mkdir -p "$out"
+        tar -xzf ${archive} -C "$out" -- ${lib.strings.escapeShellArgs siteFiles}
+      '';
+  plugins = lib.attrsets.mapAttrs (
     name: plugin:
-    let
-      src = fetchurl {
+    if plugin ? registry then
+      toString (fetchurl {
         name = "${name}-${plugin.registry.version}.wasm";
         urls = map (origin: "${origin}/${name}/${plugin.registry.version}/plugin.wasm") origins;
         inherit (plugin.registry) hash;
-      };
-    in
-    ''install -m444 ${src} "$out/plugins/${name}.wasm"'';
+      })
+    else
+      "${site}/${file name plugin}"
+  ) pluginInfo;
+  entries = lib.attrsets.mapAttrs' (
+    name: plugin: lib.attrsets.nameValuePair (file name plugin) plugins.${name}
+  ) pluginInfo;
 in
-runCommandLocal "sunbird-plugin-catalog-${catalog.version}"
-  {
-    nativeBuildInputs = [
-      gnutar
-      gzip
-    ];
-  }
-  ''
-    mkdir -p "$out/plugins"
-    ${lib.optionalString (files != [ ]) ''
-      tar -xzf ${archive} -C "$out" -- ${lib.escapeShellArgs files}
-    ''}
-    ${lib.concatMapAttrsStringSep "\n" installPlugin external}
-  ''
+(linkFarm "sunbird-plugin-catalog-${catalog.version}" entries).overrideAttrs {
+  passthru = { inherit pluginInfo plugins; };
+}
