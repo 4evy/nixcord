@@ -15,6 +15,27 @@ let
   appId = "com.discord.libdiscord";
   runtimeFor = import ./runtime.nix;
 
+  # Only the tray process needs GTK's Python bindings and GI search paths
+  trayPython = pkgs.stdenvNoCC.mkDerivation {
+    name = "sunbird-tray-python";
+    dontUnpack = true;
+    nativeBuildInputs = [
+      pkgs.gobject-introspection
+      pkgs.wrapGAppsHook3
+    ];
+    buildInputs = [
+      pkgs.gtk3
+      pkgs.libayatana-appindicator
+    ];
+    dontWrapGApps = true;
+    installPhase = ''mkdir -p "$out/bin"'';
+    # Python -I locates gi relative to argv[0], not a wrapped symlink
+    preFixup = ''
+      makeWrapper ${(pkgs.python3.withPackages (ps: [ ps.pygobject3 ])).interpreter} \
+        "$out/bin/python3" "''${gappsWrapperArgs[@]}"
+    '';
+  };
+
   # Pin the official distro that includes icons independently of client updates
   iconArchive = fetchurl {
     name = "discord-phoenix-2.0.2-aarch64-linux.distro";
@@ -95,10 +116,19 @@ in
         "--ro-bind-try /usr/lib/os-release /usr/lib64/os-release"
       ];
       runScript =
-        lib.optionalString (
-          sunbird != null
-        ) ''env LD_PRELOAD="${sunbird}/lib/libphoenix.so''${LD_PRELOAD:+:$LD_PRELOAD}" ''
-        + lib.escapeShellArgs ([ (lib.getExe unwrapped) ] ++ commandLineArgs);
+        let
+          command = lib.strings.escapeShellArgs ([ (lib.meta.getExe unwrapped) ] ++ commandLineArgs);
+        in
+        if sunbird == null then
+          command
+        else
+          # The restart waiter stays inside the FHS namespace; don't nest bwrap
+          pkgs.writeShellScript "discord-phoenix-sunbird" ''
+            export SUNBIRD="$0"
+            export SUNBIRD_TRAY_PYTHON=${trayPython}/bin/python3
+            export LD_PRELOAD="${sunbird}/lib/libphoenix.so''${LD_PRELOAD:+:$LD_PRELOAD}"
+            exec ${command} "$@"
+          '';
       targetPkgs =
         p:
         let
@@ -121,6 +151,7 @@ in
         wrapperArgs
         installDesktop
         sunbird
+        trayPython
         unwrapped
         ;
       runtime = runtimeFor pkgs;

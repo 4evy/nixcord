@@ -8,6 +8,7 @@
   installDesktop,
   unwrapped,
   sunbird,
+  trayPython,
   wrapperArgs,
 }:
 finalAttrs: {
@@ -28,7 +29,7 @@ finalAttrs: {
   '';
   preFixup = ''
     # Host drivers may depend on libraries outside the Nix closure
-    makeShellWrapper "${lib.getExe unwrapped}" "$out/bin/${finalAttrs.pname}" \
+    makeShellWrapper "${lib.meta.getExe unwrapped}" "$out/bin/${finalAttrs.pname}" \
       --run '
         if [[ ! -d ${addDriverRunpath.driverLink}/share/vulkan/icd.d &&
               ! -v VK_DRIVER_FILES && ! -v VK_ICD_FILENAMES && ! -v VK_ADD_DRIVER_FILES ]]; then
@@ -46,8 +47,14 @@ finalAttrs: {
         fi
       ' \
       "''${gappsWrapperArgs[@]}" \
-      ${lib.optionalString (sunbird != null) "--prefix LD_PRELOAD : ${sunbird}/lib/libphoenix.so"} \
+      ${
+        lib.strings.optionalString (sunbird != null) ''
+          --set SUNBIRD "$out/bin/${finalAttrs.pname}" \
+          --set SUNBIRD_TRAY_PYTHON ${trayPython}/bin/python3 \
+          --prefix LD_PRELOAD : ${sunbird}/lib/libphoenix.so \
+        ''
+      }\
       ${wrapperArgs} \
-      --suffix PATH : ${lib.makeBinPath runtime.tools}
+      --suffix PATH : ${lib.strings.makeBinPath runtime.tools}
   '';
 }

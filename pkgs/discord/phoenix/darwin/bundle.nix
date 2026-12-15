@@ -19,8 +19,7 @@
 let
   withSunbird = sunbird != null;
   signPatchedApp = patchStandalone || withSunbird;
-  buildPackage = callPackage ../../../../nix/rust-package.nix { };
-  daveKeychain = buildPackage {
+  daveKeychain = (callPackage ../../../../nix/rust-package.nix { }) {
     pname = "phoenix-dave-keychain";
     crate = ../patch/dave-keychain.rs;
     nativeBuildInputs = [
@@ -48,7 +47,7 @@ in
 stdenvNoCC.mkDerivation {
   pname = "discord-phoenix-unwrapped";
   inherit src version meta;
-  passthru = lib.optionalAttrs signPatchedApp { inherit daveKeychain; };
+  passthru = lib.attrsets.optionalAttrs signPatchedApp { inherit daveKeychain; };
   strictDeps = true;
   nativeBuildInputs = [
     brotli
@@ -62,11 +61,11 @@ stdenvNoCC.mkDerivation {
         python3
     )
   ]
-  ++ lib.optionals signPatchedApp [
+  ++ lib.lists.optionals signPatchedApp [
     insert-dylib
     rcodesign
   ]
-  ++ lib.optionals patchStandalone [
+  ++ lib.lists.optionals patchStandalone [
     bun
     expiryPatcher
   ];
@@ -81,7 +80,7 @@ stdenvNoCC.mkDerivation {
     brotli -dc "$src" | tar -xf - -C "$app" --strip-components=2 \
       --wildcards 'files/*.app/*'
     # Direct execs need the same executable and environment as Launch Services
-    binaryName=$(python3 - "$app/Contents/Info.plist" <<'PY'
+    binaryName=$(python3 - "$app/Contents/Info.plist" ${lib.strings.optionalString withSunbird ''"$app"''} <<'PY'
     import plistlib
     import sys
 
@@ -91,24 +90,31 @@ stdenvNoCC.mkDerivation {
     with open("wrapper-args", "wb") as args:
         for key, value in info.get("LSEnvironment", {}).items():
             args.write(b"--set-default\0" + key.encode() + b"\0" + value.encode() + b"\0")
+        if len(sys.argv) > 2:
+            # Both restart paths use open(1), so pass the bundle, not its binary
+            app = sys.argv[2]
+            info.setdefault("LSEnvironment", {})["SUNBIRD"] = app
+            with open(sys.argv[1], "wb") as plist:
+                plistlib.dump(info, plist, sort_keys=False)
+            args.write(b"--set\0SUNBIRD\0" + app.encode() + b"\0")
     PY
     )
     executable="$app/Contents/MacOS/$binaryName"
     test -x "$executable"
-    ${lib.optionalString patchStandalone ''
+    ${lib.strings.optionalString patchStandalone ''
       bun ${../patch/patch.ts} ${patcher} "$executable" arm64-v8a
       phoenix-patch-expiry "$executable"
     ''}
     ${
       # A fixed dependency needs no DYLD environment entitlement. Keep the
       # signature metadata for signing.py to read before it re-signs the host
-      lib.optionalString withSunbird
+      lib.strings.optionalString withSunbird
         ''insert_dylib --inplace --no-strip-codesig ${sunbird}/lib/libphoenix.dylib "$executable"''
     }
-    ${lib.optionalString signPatchedApp ''
+    ${lib.strings.optionalString signPatchedApp ''
       insert_dylib --inplace --no-strip-codesig \
         "${daveKeychain}/lib/libnixcord-dave-keychain.dylib" "$executable"
-      python3 ${../patch/signing.py} rcodesign "$app" "$executable" ${lib.optionalString withSunbird "--sunbird"}
+      python3 ${../patch/signing.py} rcodesign "$app" "$executable" ${lib.strings.optionalString withSunbird "--sunbird"}
     ''}
     ln -s "$executable" "$out/bin/discord-phoenix"
     mkdir -p "$out/nix-support"
