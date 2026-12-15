@@ -15,9 +15,11 @@ let
     # Leave existing browser preferences alone unless explicitly configured
     include = hasNonDefaultDefinition;
   };
-  settings = removeAttrs (pluginKit.mkFullConfig cfg.browser.client cfg.browser.extraConfig) [
-    "themes"
-  ];
+  settings =
+    builtins.removeAttrs (pluginKit.mkFullConfig cfg.browser.client cfg.browser.extraConfig)
+      [
+        "themes"
+      ];
 in
 {
   options.programs.nixcord.browser = {
@@ -32,7 +34,11 @@ in
     };
     package = lib.options.mkOption {
       type = lib.types.package;
-      default = cfg.discord.${cfg.browser.client}.package.override { buildWebExtension = true; };
+      default =
+        let
+          pkg = cfg.discord.${cfg.browser.client}.package;
+        in
+        pkg.webExtension or (pkg.override { buildWebExtension = true; });
       defaultText = lib.options.literalExpression "programs.nixcord.discord.<client>.package.override { buildWebExtension = true; }";
       description = "Browser extension package to configure with settings, CSS, and user plugins.";
     };

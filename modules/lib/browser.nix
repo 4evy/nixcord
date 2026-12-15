@@ -8,12 +8,19 @@
 let
   inherit (import ./patching.nix { inherit lib; }) applyPostPatch;
   inherit (import ./files/files.nix { inherit lib; }) mkThemeFile;
-  themes = lib.lists.imap0 (index: name: {
-    inherit index name;
-    path = mkThemeFile { inherit pkgs; } name cfg.config.themes.${name};
-  }) (builtins.attrNames cfg.config.themes);
+  themes = lib.trivial.pipe cfg.config.themes [
+    builtins.attrNames
+    (lib.lists.imap0 (
+      index: name: {
+        inherit index name;
+        path = mkThemeFile { inherit pkgs; } name cfg.config.themes.${name};
+      }
+    ))
+  ];
   renderThemes = render: lib.strings.concatMapStringsSep "\n" render themes;
-  browserDir = if cfg.browser.client == "equicord" then "dist/browser" else "dist";
+  browserDir =
+    cfg.browser.package.browserDir
+      or (if cfg.browser.client == "equicord" then "dist/browser" else "dist");
   browserConfig = pkgs.writeText "nixcord-browser.ts" ''
     ${renderThemes (
       theme:
@@ -86,7 +93,7 @@ in
       runHook preInstall
       cp -r ${browserDir}/chromium-unpacked "$out"
       # Static rules require writing _metadata inside the extension directory
-      ${lib.getExe pkgs.jq} 'del(.declarative_net_request)' "$out/manifest.json" > "$out/manifest.json.tmp"
+      ${lib.meta.getExe pkgs.jq} 'del(.declarative_net_request)' "$out/manifest.json" > "$out/manifest.json.tmp"
       mv "$out/manifest.json.tmp" "$out/manifest.json"
       cat ${browserNetworkRules} >> "$out/service-worker.js"
       runHook postInstall

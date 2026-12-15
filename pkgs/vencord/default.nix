@@ -1,13 +1,9 @@
 {
-  lib,
   callPackage,
   fetchFromGitHub,
   buildWebExtension ? false,
 }:
-let
-  buildClientMod = callPackage ../build-client-mod/build-client-mod.nix { };
-in
-buildClientMod (finalAttrs: {
+(callPackage ../build-client-mod/build-client-mod.nix { }) {
   pname = "vencord";
   version = "1.15.22-unstable-2026-12-12";
   src = fetchFromGitHub {
@@ -19,14 +15,5 @@ buildClientMod (finalAttrs: {
   bunDepsHash = "sha256-yFwPl8fcKGfSKGKehIpyYyG8dB+Uwys7bag/2JCgjJU=";
   inherit buildWebExtension;
   bunLock = ./bun.lock;
-  env = {
-    VENCORD_REMOTE = "${finalAttrs.src.owner}/${finalAttrs.src.repo}";
-    VENCORD_HASH = finalAttrs.src.rev;
-  };
-  meta = {
-    description = if buildWebExtension then "Vencord web extension" else "Vencord Discord client mod";
-    homepage = "https://github.com/Vendicated/Vencord";
-    license = lib.licenses.gpl3Only;
-    platforms = lib.platforms.unix;
-  };
-})
+  meta.homepage = "https://github.com/Vendicated/Vencord";
+}

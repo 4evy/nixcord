@@ -1,13 +1,9 @@
 {
-  lib,
   callPackage,
   fetchFromGitHub,
   buildWebExtension ? false,
 }:
-let
-  buildClientMod = callPackage ../build-client-mod/build-client-mod.nix { };
-in
-buildClientMod (finalAttrs: {
+(callPackage ../build-client-mod/build-client-mod.nix { }) {
   pname = "equicord";
   version = "2026-12-05-unstable-2026-12-12";
   src = fetchFromGitHub {
@@ -20,16 +16,8 @@ buildClientMod (finalAttrs: {
   bunDepsHash = "sha256-hJ6DkXB47rtWxuGFz57ZzL+jjaET6wktZhfRQ8+g95I=";
   inherit buildWebExtension;
   bunLock = ./bun.lock;
-  # Upstream nests browser artifacts alongside the desktop build
+  # Upstream nests desktop and browser artifacts inside dist/
   browserDir = "dist/browser";
-  env = {
-    EQUICORD_REMOTE = "${finalAttrs.src.owner}/${finalAttrs.src.repo}";
-    EQUICORD_HASH = finalAttrs.src.rev;
-  };
-  meta = {
-    description = if buildWebExtension then "Equicord web extension" else "Equicord Discord client mod";
-    homepage = "https://github.com/Equicord/Equicord";
-    license = lib.licenses.gpl3Only;
-    platforms = lib.platforms.unix;
-  };
-})
+  patcherPath = "desktop/patcher.js";
+  meta.homepage = "https://github.com/Equicord/Equicord";
+}

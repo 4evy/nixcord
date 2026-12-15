@@ -31,33 +31,25 @@ let
   mkBrowserBuild =
     { cfg, client }:
     let
-      browserDir =
-        {
-          vencord = "dist";
-          equicord = "dist/browser";
-        }
-        .${client};
-    in
-    (applyPostPatch {
-      inherit cfg;
       pkg = cfg.discord.${client}.package;
-    }).overrideAttrs
-      (_old: {
-        buildPhase = ''
-          runHook preBuild
-          flagsArray=()
-          concatTo flagsArray buildFlags
-          bun run --bun buildWeb "''${flagsArray[@]}"
-          runHook postBuild
-        '';
-        installPhase = ''
-          runHook preInstall
-          mkdir --parents "$out"
-          cp ${browserDir}/browser.js "$out/browser.js"
-          cp ${browserDir}/browser.css "$out/browser.css"
-          runHook postInstall
-        '';
-      });
+      browserDir = pkg.browserDir or (if client == "equicord" then "dist/browser" else "dist");
+    in
+    (applyPostPatch { inherit cfg pkg; }).overrideAttrs (_old: {
+      buildPhase = ''
+        runHook preBuild
+        flagsArray=()
+        concatTo flagsArray buildFlags
+        bun run --bun buildWeb "''${flagsArray[@]}"
+        runHook postBuild
+      '';
+      installPhase = ''
+        runHook preInstall
+        mkdir --parents "$out"
+        cp ${browserDir}/browser.js "$out/browser.js"
+        cp ${browserDir}/browser.css "$out/browser.css"
+        runHook postInstall
+      '';
+    });
 
 in
 {

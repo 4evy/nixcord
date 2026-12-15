@@ -44,7 +44,9 @@ let
   # replace installPhase and still need the post-install hook
   desktopMod =
     pkg:
-    if cfg.userPlugins == { } && (pkg.passthru.installsPackageJson or false) then
+    if
+      cfg.userPlugins == { } && (pkg.installsPackageJson or pkg.passthru.installsPackageJson or false)
+    then
       pkg
     else
       applyPostPatch { inherit cfg pkg; };
