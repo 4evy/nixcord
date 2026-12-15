@@ -1,7 +1,4 @@
 { lib, pkgs, ... }:
-let
-  jsonFormat = pkgs.formats.json { };
-in
 {
   options.programs.nixcord.legcord = {
     enable = lib.options.mkEnableOption "Legcord";
@@ -22,7 +19,7 @@ in
       enable = lib.options.mkEnableOption "an Equicord bundle for Legcord, including `userPlugins`";
     };
     settings = lib.options.mkOption {
-      type = lib.types.attrsOf jsonFormat.type;
+      type = lib.types.attrsOf (pkgs.formats.json { }).type;
       default = { };
       description = "Native Legcord preferences written to `storage/settings.json`. Nixcord selects the mod and disables bundle updates when you enable a bundled mod.";
       example = {

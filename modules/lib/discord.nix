@@ -5,13 +5,13 @@ let
     releases
     disabledUpdateSettings
     ;
-  branchDirName = lib.mapAttrs (_: release: release.configDirName) byBranch;
+  branchDirName = lib.attrsets.mapAttrs (_: release: release.configDirName) byBranch;
 
   # functionArgs values describe defaults. Required arguments are supported too
   packageSupportsOverride =
     package: argument:
-    lib.isFunction (package.override or null)
-    && builtins.hasAttr argument (lib.functionArgs package.override);
+    lib.trivial.isFunction (package.override or null)
+    && builtins.hasAttr argument (lib.trivial.functionArgs package.override);
 
   getDiscordBranches = cfg: cfg.discord.branches;
 

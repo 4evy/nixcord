@@ -36,23 +36,25 @@ let
         withEquicord = discord.equicord.enable;
         withOpenASAR = discord.openASAR.enable;
         commandLineArgs =
-          if discord.package.passthru.commandLineArgsAsList or false then
+          if
+            discord.package.commandLineArgsAsList or discord.package.passthru.commandLineArgsAsList or false
+          then
             discord.commandLineArgs
           else
-            lib.escapeShellArgs discord.commandLineArgs;
+            lib.strings.escapeShellArgs discord.commandLineArgs;
         vencord = if discord.vencord.enable then vencord else null;
         equicord = if discord.equicord.enable then equicord else null;
       }
-      // lib.optionalAttrs (discord.krisp.enable && supports "withKrisp") {
+      // lib.attrsets.optionalAttrs (discord.krisp.enable && supports "withKrisp") {
         withKrisp = true;
       }
-      // lib.optionalAttrs (stdenv.hostPlatform.isDarwin && supports "appDataDir") {
+      // lib.attrsets.optionalAttrs (stdenv.hostPlatform.isDarwin && supports "appDataDir") {
         appDataDir = builtins.dirOf (toString discord.configDir);
       }
-      // lib.optionalAttrs (stdenv.hostPlatform.isDarwin && supports "modDataDir") {
+      // lib.attrsets.optionalAttrs (stdenv.hostPlatform.isDarwin && supports "modDataDir") {
         modDataDir = toString cfg.configDir;
       };
-      discordBranches = lib.genAttrs (getDiscordBranches cfg) (
+      discordBranches = lib.attrsets.genAttrs (getDiscordBranches cfg) (
         branch: discord.package.override (sharedArgs // branchArgs branch)
       );
     in
@@ -65,14 +67,17 @@ let
         let
           inherit (discord) phoenix;
           overrides =
-            lib.optionalAttrs phoenix.sunbird.enable { sunbird = sunbirdRuntime; }
-            // lib.optionalAttrs (phoenix.patch.enable && !phoenix.sunbird.enable) { withPatches = true; }
-            // lib.optionalAttrs (phoenix.commandLineArgs != [ ]) {
+            lib.attrsets.optionalAttrs phoenix.sunbird.enable { sunbird = sunbirdRuntime; }
+            // lib.attrsets.optionalAttrs (phoenix.patch.enable && !phoenix.sunbird.enable) {
+              withPatches = true;
+            }
+            // lib.attrsets.optionalAttrs (phoenix.commandLineArgs != [ ]) {
               inherit (phoenix) commandLineArgs;
             };
-          unsupported = builtins.filter (arg: !packageSupportsOverride phoenix.package arg) (
-            builtins.attrNames overrides
-          );
+          unsupported = lib.trivial.pipe overrides [
+            builtins.attrNames
+            (builtins.filter (arg: !packageSupportsOverride phoenix.package arg))
+          ];
         in
         if !phoenix.enable then
           null
@@ -81,7 +86,7 @@ let
         else if unsupported == [ ] then
           phoenix.package.override overrides
         else
-          throw "discord.phoenix.package does not support overrides for: ${lib.concatStringsSep ", " unsupported}";
+          throw "discord.phoenix.package does not support overrides for: ${lib.strings.concatStringsSep ", " unsupported}";
 
       vesktop = cfg.vesktop.package.override {
         withSystemVencord = cfg.vesktop.useSystemVencord;

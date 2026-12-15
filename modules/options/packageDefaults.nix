@@ -1,0 +1,18 @@
+{
+  pkgs,
+  clientPackages,
+  useGlobalPkgs,
+}:
+let
+  pinned = if useGlobalPkgs then { } else clientPackages;
+in
+# A pinned set may omit clients that are unavailable on its platform
+{
+  discord = pkgs.callPackage ../../pkgs/discord { openasar = pinned.openasar or pkgs.openasar; };
+  discord-phoenix = pkgs.callPackage ../../pkgs/discord/phoenix { sunbird = null; };
+  sunbird = pkgs.callPackage ../../pkgs/sunbird { };
+  vencord = pkgs.callPackage ../../pkgs/vencord { };
+  equicord = pkgs.callPackage ../../pkgs/equicord { };
+  goofcord = if pkgs ? goofcord then pkgs.callPackage ../../pkgs/goofcord { } else null;
+}
+// pinned

@@ -1,8 +1,6 @@
 {
   moduleName,
-  displayName,
   modName,
-  useSystemOption,
   nullPackageOnDarwin ? false,
 }:
 {
@@ -11,18 +9,8 @@
   ...
 }:
 let
-
-  jsonFormat = pkgs.formats.json { };
-
-  packageOption =
-    lib.options.mkPackageOption pkgs displayName {
-      default = moduleName;
-      nullable = nullPackageOnDarwin;
-    }
-    // lib.attrsets.optionalAttrs nullPackageOnDarwin {
-      default = if pkgs.stdenvNoCC.hostPlatform.isDarwin then null else pkgs.${moduleName} or null;
-      defaultText = lib.options.literalExpression "if pkgs.stdenvNoCC.hostPlatform.isDarwin then null else pkgs.${moduleName} or null";
-    };
+  displayName = lib.strings.toSentenceCase moduleName;
+  jsonAttrs = lib.types.attrsOf (pkgs.formats.json { }).type;
 in
 {
   options.programs.nixcord.${moduleName} = {
@@ -34,9 +22,17 @@ in
       description = "Whether to install the final ${displayName} package.";
     };
 
-    package = packageOption;
+    package =
+      lib.options.mkPackageOption pkgs displayName {
+        default = moduleName;
+        nullable = nullPackageOnDarwin;
+      }
+      // lib.attrsets.optionalAttrs nullPackageOnDarwin {
+        default = if pkgs.stdenvNoCC.hostPlatform.isDarwin then null else pkgs.${moduleName} or null;
+        defaultText = lib.options.literalExpression "if pkgs.stdenvNoCC.hostPlatform.isDarwin then null else pkgs.${moduleName} or null";
+      };
 
-    ${useSystemOption} = lib.options.mkOption {
+    "useSystem${modName}" = lib.options.mkOption {
       type = lib.types.bool;
       default = true;
       description = "Whether to load Nixcord's ${modName} package in place of the client's bundled mod.";
@@ -48,13 +44,13 @@ in
     };
 
     settings = lib.options.mkOption {
-      type = lib.types.attrsOf jsonFormat.type;
+      type = jsonAttrs;
       default = { };
       description = "Native ${displayName} preferences written to `settings.json`. Put plugin settings in `config.plugins` or `${moduleName}Config.plugins`.";
     };
 
     state = lib.options.mkOption {
-      type = lib.types.attrsOf jsonFormat.type;
+      type = jsonAttrs;
       default = { };
       description = "Client state written to ${displayName}'s `state.json`.";
     };

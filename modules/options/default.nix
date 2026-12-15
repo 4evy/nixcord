@@ -58,54 +58,27 @@
       description = "Settings directory for Discord's selected mod, Vencord or Equicord. Other clients have their own `configDir` options.";
     };
 
-    finalPackage = {
-      discord = lib.options.mkOption {
-        type = lib.types.package;
-        readOnly = true;
-        description = "The final Discord package for the first configured branch (read-only).";
+    finalPackage =
+      let
+        mkFinalOption =
+          type: description:
+          lib.options.mkOption {
+            inherit type;
+            readOnly = true;
+            description = "The final ${description} (read-only).";
+          };
+        package = mkFinalOption lib.types.package;
+        nullablePackage = mkFinalOption (lib.types.nullOr lib.types.package);
+      in
+      {
+        discord = package "Discord package for the first configured branch";
+        discordBranches = mkFinalOption (lib.types.attrsOf lib.types.package) "Discord packages keyed by configured branch";
+        phoenix = nullablePackage "Discord Phoenix package, or null if disabled";
+        vesktop = package "Vesktop package";
+        equibop = nullablePackage "Equibop package, or null if unavailable";
+        goofcord = nullablePackage "GoofCord package, or null if unavailable";
+        dorion = package "Dorion package";
+        legcord = package "Legcord package";
       };
-
-      discordBranches = lib.options.mkOption {
-        type = lib.types.attrsOf lib.types.package;
-        readOnly = true;
-        description = "The final Discord packages keyed by configured branch (read-only).";
-      };
-
-      phoenix = lib.options.mkOption {
-        type = lib.types.nullOr lib.types.package;
-        readOnly = true;
-        description = "The final Discord Phoenix package, or null if disabled (read-only).";
-      };
-
-      vesktop = lib.options.mkOption {
-        type = lib.types.package;
-        readOnly = true;
-        description = "The final Vesktop package (read-only).";
-      };
-
-      equibop = lib.options.mkOption {
-        type = lib.types.nullOr lib.types.package;
-        readOnly = true;
-        description = "The final Equibop package, or null if unavailable (read-only).";
-      };
-
-      goofcord = lib.options.mkOption {
-        type = lib.types.nullOr lib.types.package;
-        readOnly = true;
-        description = "The final GoofCord package, or null if unavailable (read-only).";
-      };
-
-      dorion = lib.options.mkOption {
-        type = lib.types.package;
-        readOnly = true;
-        description = "The final Dorion package (read-only).";
-      };
-
-      legcord = lib.options.mkOption {
-        type = lib.types.package;
-        readOnly = true;
-        description = "The final Legcord package (read-only).";
-      };
-    };
   };
 }

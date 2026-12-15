@@ -5,7 +5,7 @@ let
   mkInstalledPackages =
     cfg: finalPackages:
     lib.lists.optionals (cfg.discord.enable && cfg.discord.installPackage) (
-      map (branch: finalPackages.discordBranches.${branch}) (getDiscordBranches cfg)
+      lib.attrsets.attrVals (getDiscordBranches cfg) finalPackages.discordBranches
     )
     ++ lib.lists.optional (
       cfg.discord.phoenix.enable && cfg.discord.phoenix.installPackage

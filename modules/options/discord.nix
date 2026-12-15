@@ -7,35 +7,56 @@
 }:
 let
   inherit (import ../lib/discord.nix { inherit lib; }) packageSupportsOverride releases;
-  branchType = lib.types.enum (map (release: release.branch) releases);
-  jsonFormat = pkgs.formats.json { };
-  vencordPackage = pkgs.callPackage ../../pkgs/vencord { };
-  equicordPackage = pkgs.callPackage ../../pkgs/equicord { };
-  openasarPackage = pkgs.openasar;
-  selectedClientPackages = if config.programs.nixcord.useGlobalPkgs then { } else clientPackages;
+  packages = import ./packageDefaults.nix {
+    inherit pkgs clientPackages;
+    inherit (config.programs.nixcord) useGlobalPkgs;
+  };
 
-  inherit (lib) types;
-  checkSunbirdNames =
-    entries:
+  modOptions =
+    name:
     let
-      invalid = builtins.filter (name: builtins.match "[A-Za-z0-9_-]+" name == null) (
-        builtins.attrNames entries
-      );
+      displayName = lib.strings.toSentenceCase name;
     in
-    if invalid == [ ] then
-      entries
-    else
-      throw "Invalid Sunbird names (use letters, digits, hyphens, and underscores): ${builtins.toJSON invalid}";
+    {
+      enable = lib.options.mkEnableOption "${displayName} for Discord";
+      package = lib.options.mkPackageOption packages displayName { default = name; } // {
+        defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/${name} { }";
+      };
+    };
+
+  mkSunbirdEntriesOption =
+    {
+      elemType,
+      example,
+      description,
+    }:
+    lib.options.mkOption {
+      inherit example description;
+      type = lib.types.attrsOf elemType;
+      default = { };
+      apply =
+        entries:
+        let
+          invalid = lib.trivial.pipe entries [
+            builtins.attrNames
+            (builtins.filter (name: builtins.match "[A-Za-z0-9_-]+" name == null))
+          ];
+        in
+        if invalid == [ ] then
+          entries
+        else
+          throw "Invalid Sunbird names (use letters, digits, hyphens, and underscores): ${builtins.toJSON invalid}";
+    };
   sunbirdFile =
     suffixes:
-    types.addCheck types.path (
-      src: builtins.any (suffix: lib.hasSuffix suffix (toString src)) suffixes
+    lib.types.addCheck lib.types.path (
+      src: builtins.any (suffix: lib.strings.hasSuffix suffix (toString src)) suffixes
     );
-  sunbirdSetting = types.oneOf [
-    types.bool
-    types.number
-    types.str
-    (types.listOf types.str)
+  sunbirdSetting = lib.types.oneOf [
+    lib.types.bool
+    lib.types.number
+    lib.types.str
+    (lib.types.listOf lib.types.str)
   ];
 
 in
@@ -55,12 +76,12 @@ in
     phoenix = {
       enable = lib.options.mkEnableOption "Discord Phoenix, the standalone native client for eligible accounts";
       installPackage = lib.options.mkOption {
-        type = types.bool;
+        type = lib.types.bool;
         default = true;
         description = "Whether to install the final Phoenix package. When false, it remains available as `finalPackage.phoenix`.";
       };
       configDir = lib.options.mkOption {
-        type = types.path;
+        type = lib.types.path;
         default =
           if pkgs.stdenv.hostPlatform.isDarwin then
             "${config.programs.nixcord.homeDirectory}/Library/Application Support/libdiscord"
@@ -77,7 +98,7 @@ in
         '';
       };
       commandLineArgs = lib.options.mkOption {
-        type = types.listOf types.str;
+        type = lib.types.listOf lib.types.str;
         default = [ ];
         description = ''
           Extra arguments for the `discord-phoenix` launcher, one per list item.
@@ -91,11 +112,9 @@ in
         behind the unpatched client. This option has no effect when Sunbird
         is enabled
       '';
-      package = lib.options.mkPackageOption pkgs "discord-phoenix" { } // {
-        default =
-          selectedClientPackages.discord-phoenix or (pkgs.callPackage ../../pkgs/discord/phoenix {
-            sunbird = null;
-          });
+      package = lib.options.mkOption {
+        type = lib.types.package;
+        default = packages.discord-phoenix;
         defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/discord/phoenix { sunbird = null; }";
         description = ''
           The native Phoenix client does not load Discord's Electron mods or
@@ -108,13 +127,19 @@ in
       };
       sunbird = {
         enable = lib.options.mkEnableOption "the Sunbird plugin runtime for Discord Phoenix";
-        package = lib.options.mkPackageOption pkgs "sunbird" { } // {
-          default = selectedClientPackages.sunbird or (pkgs.callPackage ../../pkgs/sunbird { });
+        package = lib.options.mkOption {
+          type = lib.types.package;
+          default = packages.sunbird;
           defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/sunbird { }";
-          description = "Sunbird runtime library to load into Phoenix.";
+          description = ''
+            Sunbird runtime library to load into Phoenix. The default package
+            exposes supported plugin IDs and descriptions in `pluginInfo`.
+            To bundle plugins outside the module, use
+            `sunbird.withPlugins (p: { inherit (p) call-timer; })`.
+          '';
         };
         configDir = lib.options.mkOption {
-          type = types.path;
+          type = lib.types.path;
           default = "${config.programs.nixcord.discord.phoenix.configDir}/sunbird";
           defaultText = lib.options.literalExpression ''"''${discord.phoenix.configDir}/sunbird"'';
           description = ''
@@ -123,23 +148,19 @@ in
           '';
         };
         config = {
-          plugins = lib.options.mkOption {
-            type = types.attrsOf (
-              types.submodule {
-                freeformType = types.attrsOf sunbirdSetting;
-                options.enable = lib.options.mkOption {
-                  type = types.nullOr types.bool;
-                  default = null;
-                  description = ''
-                    Set to true to bundle and enable the named catalog or custom
-                    plugin, false to disable it, or null to leave its default
-                    alone. Custom bundles are included regardless of this switch.
-                  '';
-                };
-              }
-            );
-            apply = checkSunbirdNames;
-            default = { };
+          plugins = mkSunbirdEntriesOption {
+            elemType = lib.types.submodule {
+              freeformType = lib.types.attrsOf sunbirdSetting;
+              options.enable = lib.options.mkOption {
+                type = lib.types.nullOr lib.types.bool;
+                default = null;
+                description = ''
+                  Set to true to bundle and enable the named catalog or custom
+                  plugin, false to disable it, or null to leave its default
+                  alone. Custom bundles are included regardless of this switch.
+                '';
+              };
+            };
             example = {
               call-timer.enable = true;
               desktop-themes = {
@@ -153,15 +174,16 @@ in
               using their Sunbird keys. When choices are set here, activation
               replaces Sunbird's `plugins.json`; edits made in Sunbird last
               until the next activation. Some plugins are platform-specific.
+              [Browse the catalog](https://4evy.github.io/nixcord/?category=sunbird#sec-options)
+              or list the plugins for your system with
+              `nix eval --json github:4evy/nixcord#sunbird.pluginInfo`.
             '';
           };
-          themes = lib.options.mkOption {
-            type = types.attrsOf (sunbirdFile [
+          themes = mkSunbirdEntriesOption {
+            elemType = sunbirdFile [
               ".theme.css"
               ".theme.json"
-            ]);
-            apply = checkSunbirdNames;
-            default = { };
+            ];
             example = lib.options.literalExpression "{ my-theme = ./my-theme.theme.css; }";
             description = ''
               Native Phoenix themes to copy into Sunbird's themes directory.
@@ -172,13 +194,11 @@ in
             '';
           };
         };
-        userPlugins = lib.options.mkOption {
-          type = types.attrsOf (sunbirdFile [
+        userPlugins = mkSunbirdEntriesOption {
+          elemType = sunbirdFile [
             ".js"
             ".wasm"
-          ]);
-          apply = checkSunbirdNames;
-          default = { };
+          ];
           example = lib.options.literalExpression "{ my-plugin = ./my-plugin.wasm; }";
           description = ''
             Compiled JavaScript (`.js`) or WebAssembly (`.wasm`) Sunbird bundles
@@ -190,11 +210,9 @@ in
         };
       };
     };
-    package = lib.options.mkPackageOption pkgs "Discord" { default = "discord"; } // {
-      default =
-        selectedClientPackages.discord or (pkgs.callPackage ../../pkgs/discord {
-          openasar = selectedClientPackages.openasar or openasarPackage;
-        });
+    package = lib.options.mkOption {
+      type = lib.types.package;
+      default = packages.discord;
       defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/discord { }";
       description = ''
         The Discord package to install. By default, Nixcord packages the pinned
@@ -214,7 +232,7 @@ in
       '';
     };
     branches = lib.options.mkOption {
-      type = lib.types.nonEmptyListOf branchType;
+      type = lib.types.nonEmptyListOf (lib.types.enum (map (release: release.branch) releases));
       default = [ "stable" ];
       apply = lib.lists.unique;
       description = ''
@@ -260,20 +278,8 @@ in
         precedence and must end with the primary branch's directory name.
       '';
     };
-    vencord = {
-      enable = lib.options.mkEnableOption "Vencord for Discord";
-      package = lib.options.mkPackageOption pkgs "Vencord" { default = "vencord"; } // {
-        default = selectedClientPackages.vencord or vencordPackage;
-        defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/vencord { }";
-      };
-    };
-    equicord = {
-      enable = lib.options.mkEnableOption "Equicord for Discord";
-      package = lib.options.mkPackageOption pkgs "Equicord" { default = "equicord"; } // {
-        default = selectedClientPackages.equicord or equicordPackage;
-        defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/equicord { }";
-      };
-    };
+    vencord = modOptions "vencord";
+    equicord = modOptions "equicord";
     silenceNoModClientWarning = lib.options.mkOption {
       type = lib.types.bool;
       default = false;
@@ -307,7 +313,7 @@ in
       ];
     };
     settings = lib.options.mkOption {
-      type = lib.types.attrsOf jsonFormat.type;
+      type = lib.types.attrsOf (pkgs.formats.json { }).type;
       default = { };
       description = "Native Discord preferences written to `settings.json`. Put mod and plugin settings in `programs.nixcord.config`.";
       example = {
