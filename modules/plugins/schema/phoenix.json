@@ -1,0 +1,3007 @@
+{
+  "badgeApi": {
+    "upstreamName": "BadgeAPI",
+    "settings": {},
+    "required": true
+  },
+  "noBuildExpiry": {
+    "upstreamName": "NoBuildExpiry",
+    "settings": {},
+    "required": true
+  },
+  "devTools": {
+    "upstreamName": "DevTools",
+    "settings": {}
+  },
+  "noTrack": {
+    "upstreamName": "NoTrack",
+    "settings": {
+      "disableAnalytics": "disableAnalytics",
+      "allowBadgeTracking": "allowBadgeTracking"
+    },
+    "required": true
+  },
+  "settings": {
+    "upstreamName": "Settings",
+    "settings": {
+      "settingsLocation": "settingsLocation"
+    },
+    "required": true
+  },
+  "accountPanelServerProfile": {
+    "upstreamName": "AccountPanelServerProfile",
+    "settings": {
+      "prioritizeServerProfile": "prioritizeServerProfile"
+    }
+  },
+  "addAttachments": {
+    "upstreamName": "AddAttachments",
+    "settings": {}
+  },
+  "advancedPermissions": {
+    "upstreamName": "AdvancedPermissions",
+    "settings": {
+      "simplifiedCard": "simplifiedCard",
+      "collapsedByDefault": "collapsedByDefault"
+    }
+  },
+  "altKrispSwitch": {
+    "upstreamName": "AltKrispSwitch",
+    "settings": {}
+  },
+  "alwaysAnimate": {
+    "upstreamName": "AlwaysAnimate",
+    "settings": {
+      "icons": "icons",
+      "statusEmojis": "statusEmojis",
+      "serverBanners": "serverBanners",
+      "nameplates": "nameplates",
+      "roleGradients": "roleGradients"
+    }
+  },
+  "alwaysExpandProfiles": {
+    "upstreamName": "AlwaysExpandProfiles",
+    "settings": {}
+  },
+  "alwaysExpandRoles": {
+    "upstreamName": "AlwaysExpandRoles",
+    "settings": {
+      "hideArrow": "hideArrow"
+    }
+  },
+  "alwaysTrust": {
+    "upstreamName": "AlwaysTrust",
+    "settings": {
+      "domain": "domain",
+      "file": "file",
+      "noDeleteSafety": "noDeleteSafety",
+      "confirmModal": "confirmModal"
+    }
+  },
+  "animalese": {
+    "upstreamName": "Animalese",
+    "settings": {
+      "volume": "volume",
+      "speed": "speed",
+      "pitch": "pitch",
+      "messageLengthLimit": "messageLengthLimit",
+      "processOwnMessages": "processOwnMessages",
+      "soundQuality": "soundQuality"
+    }
+  },
+  "anonymiseFileNames": {
+    "upstreamName": "AnonymiseFileNames",
+    "settings": {
+      "anonymiseByDefault": "anonymiseByDefault",
+      "spoilerMessages": "spoilerMessages",
+      "method": "method",
+      "randomisedLength": "randomisedLength",
+      "consistent": "consistent",
+      "dateFormat": "dateFormat"
+    }
+  },
+  "atSomeone": {
+    "upstreamName": "AtSomeone",
+    "settings": {}
+  },
+  "autoDndWhilePlaying": {
+    "upstreamName": "AutoDNDWhilePlaying",
+    "settings": {
+      "statusToSet": "statusToSet"
+    }
+  },
+  "autoJumpToMessage": {
+    "upstreamName": "AutoJumpToMessage",
+    "settings": {
+      "onlyWhenUnfocused": "onlyWhenUnfocused"
+    }
+  },
+  "autoZipper": {
+    "upstreamName": "AutoZipper",
+    "settings": {
+      "extensions": "extensions"
+    }
+  },
+  "bannersEverywhere": {
+    "upstreamName": "BannersEverywhere",
+    "settings": {
+      "animate": "animate",
+      "preferNameplate": "preferNameplate"
+    }
+  },
+  "betterActivities": {
+    "upstreamName": "BetterActivities",
+    "settings": {
+      "memberList": "memberList",
+      "iconSize": "iconSize",
+      "specialFirst": "specialFirst",
+      "renderGifs": "renderGifs",
+      "removeGameActivityStatus": "removeGameActivityStatus",
+      "userPopout": "userPopout",
+      "hideTooltip": "hideTooltip",
+      "allActivitiesStyle": "allActivitiesStyle"
+    }
+  },
+  "betterAudioPlayer": {
+    "upstreamName": "BetterAudioPlayer",
+    "settings": {
+      "oscilloscope": "oscilloscope",
+      "spectrograph": "spectrograph",
+      "oscilloscopeSolidColor": "oscilloscopeSolidColor",
+      "oscilloscopeColor": "oscilloscopeColor",
+      "spectrographSolidColor": "spectrographSolidColor",
+      "spectrographColor": "spectrographColor"
+    }
+  },
+  "betterBackreading": {
+    "upstreamName": "BetterBackreading",
+    "settings": {
+      "imageScrollMargin": "imageScrollMargin",
+      "messageLoadBuffer": "messageLoadBuffer",
+      "useDiscordMessageCount": "useDiscordMessageCount",
+      "messageCount": "messageCount",
+      "channelOpenScrollMode": "channelOpenScrollMode",
+      "maximumLastReadAge": "maximumLastReadAge",
+      "showJumpToPresentSooner": "showJumpToPresentSooner",
+      "addChatbarButton": "addChatbarButton"
+    }
+  },
+  "betterBanReasons": {
+    "upstreamName": "BetterBanReasons",
+    "settings": {
+      "isTextInputDefault": "isTextInputDefault"
+    }
+  },
+  "betterBlockedUsers": {
+    "upstreamName": "BetterBlockedUsers",
+    "settings": {}
+  },
+  "betterCommands": {
+    "upstreamName": "BetterCommands",
+    "settings": {
+      "autoFillArguments": "autoFillArguments"
+    }
+  },
+  "betterFolders": {
+    "upstreamName": "BetterFolders",
+    "settings": {
+      "sidebar": "sidebar",
+      "sidebarAnim": "sidebarAnim",
+      "closeAllFolders": "closeAllFolders",
+      "closeAllHomeButton": "closeAllHomeButton",
+      "closeOthers": "closeOthers",
+      "closeServerFolder": "closeServerFolder",
+      "forceOpen": "forceOpen",
+      "keepIcons": "keepIcons",
+      "showFolderIcon": "showFolderIcon"
+    }
+  },
+  "betterForwards": {
+    "upstreamName": "BetterForwards",
+    "settings": {
+      "resendOnFail": "resendOnFail",
+      "forwardPreface": "forwardPreface",
+      "dontFollowForwards": "dontFollowForwards",
+      "selfForward": "selfForward"
+    }
+  },
+  "betterGifAltText": {
+    "upstreamName": "BetterGifAltText",
+    "settings": {}
+  },
+  "betterGifPicker": {
+    "upstreamName": "BetterGifPicker",
+    "settings": {}
+  },
+  "betterImageEditor": {
+    "upstreamName": "BetterImageEditor",
+    "settings": {
+      "librarySize": "librarySize",
+      "rememberCrop": "rememberCrop",
+      "saveCropped": "saveCropped",
+      "askBeforeSavingCropped": "askBeforeSavingCropped"
+    }
+  },
+  "betterInvites": {
+    "upstreamName": "BetterInvites",
+    "settings": {}
+  },
+  "betterMutualServers": {
+    "upstreamName": "BetterMutualServers",
+    "settings": {}
+  },
+  "betterPlusReacts": {
+    "upstreamName": "BetterPlusReacts",
+    "settings": {}
+  },
+  "betterPollDetails": {
+    "upstreamName": "BetterPollDetails",
+    "settings": {}
+  },
+  "betterRoleContext": {
+    "upstreamName": "BetterRoleContext",
+    "settings": {
+      "roleIconFileFormat": "roleIconFileFormat"
+    }
+  },
+  "betterRoleDot": {
+    "upstreamName": "BetterRoleDot",
+    "settings": {
+      "bothStyles": "bothStyles",
+      "copyRoleColorInProfilePopout": "copyRoleColorInProfilePopout"
+    }
+  },
+  "betterSearch": {
+    "upstreamName": "BetterSearch",
+    "settings": {}
+  },
+  "betterSessions": {
+    "upstreamName": "BetterSessions",
+    "settings": {
+      "backgroundCheck": "backgroundCheck",
+      "checkInterval": "checkInterval"
+    }
+  },
+  "betterSettings": {
+    "upstreamName": "BetterSettings",
+    "settings": {
+      "disableFade": "disableFade",
+      "organizeMenu": "organizeMenu",
+      "eagerLoad": "eagerLoad"
+    }
+  },
+  "betterTimeMention": {
+    "upstreamName": "BetterTimeMention",
+    "settings": {}
+  },
+  "betterUploadButton": {
+    "upstreamName": "BetterUploadButton",
+    "settings": {}
+  },
+  "betterYouTubeEmbeds": {
+    "upstreamName": "BetterYouTubeEmbeds",
+    "settings": {
+      "fixBlockedEmbeds": "fixBlockedEmbeds",
+      "blockAds": "blockAds",
+      "youtubeDescription": "youtubeDescription"
+    }
+  },
+  "biggerStreamPreview": {
+    "upstreamName": "BiggerStreamPreview",
+    "settings": {}
+  },
+  "blockKeywords": {
+    "upstreamName": "BlockKeywords",
+    "settings": {
+      "blockedWords": "blockedWords",
+      "useRegex": "useRegex",
+      "caseSensitive": "caseSensitive",
+      "ignoreBlockedMessages": "ignoreBlockedMessages"
+    }
+  },
+  "blockKrisp": {
+    "upstreamName": "BlockKrisp",
+    "settings": {}
+  },
+  "blurNsfw": {
+    "upstreamName": "BlurNSFW",
+    "settings": {
+      "blurAmount": "blurAmount",
+      "blurAllChannels": "blurAllChannels",
+      "ignoredChannels": "ignoredChannels"
+    }
+  },
+  "bypassPinPrompt": {
+    "upstreamName": "BypassPinPrompt",
+    "settings": {}
+  },
+  "bypassStatus": {
+    "upstreamName": "BypassStatus",
+    "settings": {
+      "guilds": "guilds",
+      "channels": "channels",
+      "users": "users",
+      "allowOutsideOfDms": "allowOutsideOfDms",
+      "notificationSound": "notificationSound",
+      "respectSilentPings": "respectSilentPings",
+      "statusToUse": "statusToUse"
+    }
+  },
+  "callTimer": {
+    "upstreamName": "CallTimer",
+    "settings": {
+      "format": "format",
+      "allCallTimers": "allCallTimers",
+      "showWithoutHover": "showWithoutHover",
+      "showRoleColor": "showRoleColor",
+      "trackSelf": "trackSelf",
+      "showSeconds": "showSeconds",
+      "watchLargeGuilds": "watchLargeGuilds",
+      "showInHoverCard": "showInHoverCard"
+    }
+  },
+  "cancelFriendRequest": {
+    "upstreamName": "CancelFriendRequest",
+    "settings": {}
+  },
+  "channelBadges": {
+    "upstreamName": "ChannelBadges",
+    "settings": {
+      "oneBadgePerChannel": "oneBadgePerChannel",
+      "showTextBadge": "showTextBadge",
+      "showVoiceBadge": "showVoiceBadge",
+      "showCategoryBadge": "showCategoryBadge",
+      "showDirectoryBadge": "showDirectoryBadge",
+      "showAnnouncementThreadBadge": "showAnnouncementThreadBadge",
+      "showPublicThreadBadge": "showPublicThreadBadge",
+      "showPrivateThreadBadge": "showPrivateThreadBadge",
+      "showStageBadge": "showStageBadge",
+      "showAnnouncementBadge": "showAnnouncementBadge",
+      "showForumBadge": "showForumBadge",
+      "showMediaBadge": "showMediaBadge",
+      "showNsfwBadge": "showNSFWBadge",
+      "showLockedBadge": "showLockedBadge",
+      "showRulesBadge": "showRulesBadge",
+      "showUnknownBadge": "showUnknownBadge",
+      "textBadgeLabel": "textBadgeLabel",
+      "voiceBadgeLabel": "voiceBadgeLabel",
+      "categoryBadgeLabel": "categoryBadgeLabel",
+      "announcementBadgeLabel": "announcementBadgeLabel",
+      "announcementThreadBadgeLabel": "announcementThreadBadgeLabel",
+      "publicThreadBadgeLabel": "publicThreadBadgeLabel",
+      "privateThreadBadgeLabel": "privateThreadBadgeLabel",
+      "stageBadgeLabel": "stageBadgeLabel",
+      "directoryBadgeLabel": "directoryBadgeLabel",
+      "forumBadgeLabel": "forumBadgeLabel",
+      "mediaBadgeLabel": "mediaBadgeLabel",
+      "nsfwBadgeLabel": "nsfwBadgeLabel",
+      "lockedBadgeLabel": "lockedBadgeLabel",
+      "rulesBadgeLabel": "rulesBadgeLabel",
+      "unknownBadgeLabel": "unknownBadgeLabel",
+      "textBadgeColor": "textBadgeColor",
+      "voiceBadgeColor": "voiceBadgeColor",
+      "categoryBadgeColor": "categoryBadgeColor",
+      "announcementBadgeColor": "announcementBadgeColor",
+      "announcementThreadBadgeColor": "announcementThreadBadgeColor",
+      "publicThreadBadgeColor": "publicThreadBadgeColor",
+      "privateThreadBadgeColor": "privateThreadBadgeColor",
+      "stageBadgeColor": "stageBadgeColor",
+      "directoryBadgeColor": "directoryBadgeColor",
+      "forumBadgeColor": "forumBadgeColor",
+      "mediaBadgeColor": "mediaBadgeColor",
+      "nsfwBadgeColor": "nsfwBadgeColor",
+      "lockedBadgeColor": "lockedBadgeColor",
+      "rulesBadgeColor": "rulesBadgeColor",
+      "unknownBadgeColor": "unknownBadgeColor"
+    }
+  },
+  "channelTabs": {
+    "upstreamName": "ChannelTabs",
+    "settings": {
+      "onStartup": "onStartup",
+      "bookmarks": "bookmarks",
+      "showStatusIndicators": "showStatusIndicators",
+      "showBookmarkBar": "showBookmarkBar",
+      "bookmarkNotificationDot": "bookmarkNotificationDot",
+      "persistUnreadCountFallback": "persistUnreadCountFallback",
+      "widerTabsAndBookmarks": "widerTabsAndBookmarks",
+      "tabWidthScale": "tabWidthScale",
+      "tabHeightScale": "tabHeightScale",
+      "renderAllTabs": "renderAllTabs",
+      "switchToExistingTab": "switchToExistingTab",
+      "createNewTabIfNotExists": "createNewTabIfNotExists",
+      "enableRapidNavigation": "enableRapidNavigation",
+      "rapidNavigationThreshold": "rapidNavigationThreshold",
+      "tabBarPosition": "tabBarPosition",
+      "enableNumberKeySwitching": "enableNumberKeySwitching",
+      "numberKeySwitchCount": "numberKeySwitchCount",
+      "enableCloseTabShortcut": "enableCloseTabShortcut",
+      "enableNewTabShortcut": "enableNewTabShortcut",
+      "enableTabCycleShortcut": "enableTabCycleShortcut",
+      "closeTabKeybind": "closeTabKeybind",
+      "newTabKeybind": "newTabKeybind",
+      "cycleTabForwardKeybind": "cycleTabForwardKeybind",
+      "cycleTabBackwardKeybind": "cycleTabBackwardKeybind",
+      "showTabNumbers": "showTabNumbers",
+      "tabNumberPosition": "tabNumberPosition",
+      "animationHover": "animationHover",
+      "animationSelection": "animationSelection",
+      "animationDragDrop": "animationDragDrop",
+      "animationEnterExit": "animationEnterExit",
+      "animationIconPop": "animationIconPop",
+      "animationCloseRotation": "animationCloseRotation",
+      "animationPlusPulse": "animationPlusPulse",
+      "animationMentionGlow": "animationMentionGlow",
+      "animationCompactExpand": "animationCompactExpand",
+      "animationSelectedBorder": "animationSelectedBorder",
+      "animationSelectedBackground": "animationSelectedBackground",
+      "animationTabShadows": "animationTabShadows",
+      "animationTabPositioning": "animationTabPositioning",
+      "animationResizeHandle": "animationResizeHandle",
+      "animationQuestsActive": "animationQuestsActive",
+      "compactAutoExpandSelected": "compactAutoExpandSelected",
+      "compactAutoExpandOnHover": "compactAutoExpandOnHover",
+      "openInNewTabAutoSwitch": "openInNewTabAutoSwitch",
+      "bookmarksIndependentFromTabs": "bookmarksIndependentFromTabs",
+      "showResizeHandle": "showResizeHandle",
+      "openNewTabsInCompactMode": "openNewTabsInCompactMode",
+      "newTabButtonBehavior": "newTabButtonBehavior",
+      "oneTabPerServer": "oneTabPerServer",
+      "maxOpenTabs": "maxOpenTabs"
+    }
+  },
+  "characterCounter": {
+    "upstreamName": "CharacterCounter",
+    "settings": {
+      "colorEffects": "colorEffects"
+    }
+  },
+  "cleanChannelName": {
+    "upstreamName": "CleanChannelName",
+    "settings": {
+      "ignoredChannels": "ignoredChannels"
+    }
+  },
+  "cleanerChannelGroups": {
+    "upstreamName": "CleanerChannelGroups",
+    "settings": {}
+  },
+  "clearUrls": {
+    "upstreamName": "ClearURLs",
+    "settings": {}
+  },
+  "clickableRoles": {
+    "upstreamName": "ClickableRoles",
+    "settings": {}
+  },
+  "clientSideBlock": {
+    "upstreamName": "ClientSideBlock",
+    "settings": {
+      "hideVc": "hideVc",
+      "usersToBlock": "usersToBlock",
+      "hideBlockedUsers": "hideBlockedUsers",
+      "hideBlockedMessages": "hideBlockedMessages",
+      "hideEmptyRoles": "hideEmptyRoles",
+      "blockedReplyDisplay": "blockedReplyDisplay",
+      "guildBlackList": "guildBlackList",
+      "guildWhiteList": "guildWhiteList"
+    }
+  },
+  "clientTheme": {
+    "upstreamName": "ClientTheme",
+    "settings": {}
+  },
+  "clipUpload": {
+    "upstreamName": "ClipUpload",
+    "settings": {}
+  },
+  "clipsEnhancements": {
+    "upstreamName": "ClipsEnhancements",
+    "settings": {
+      "richPresenceTagging": "richPresenceTagging"
+    }
+  },
+  "collapsibleUi": {
+    "upstreamName": "CollapsibleUI",
+    "settings": {
+      "detachUserArea": "detachUserArea",
+      "detachedUserAreaX": "detachedUserAreaX",
+      "detachedUserAreaY": "detachedUserAreaY",
+      "guildBarCollapsed": "guildBarCollapsed",
+      "channelListCollapsed": "channelListCollapsed",
+      "membersListCollapsed": "membersListCollapsed",
+      "chatButtonsCollapsed": "chatButtonsCollapsed",
+      "titleBarCollapsed": "titleBarCollapsed",
+      "headerBarCollapsed": "headerBarCollapsed",
+      "userAreaCollapsed": "userAreaCollapsed"
+    }
+  },
+  "colorSighted": {
+    "upstreamName": "ColorSighted",
+    "settings": {}
+  },
+  "commandPalette": {
+    "upstreamName": "CommandPalette",
+    "settings": {
+      "closeAfterExecute": "closeAfterExecute"
+    }
+  },
+  "consoleJanitor": {
+    "upstreamName": "ConsoleJanitor",
+    "settings": {
+      "disableLoggers": "disableLoggers",
+      "disableSpotifyLogger": "disableSpotifyLogger",
+      "whitelistedLoggers": "whitelistedLoggers"
+    }
+  },
+  "consoleShortcuts": {
+    "upstreamName": "ConsoleShortcuts",
+    "settings": {}
+  },
+  "contentWarning": {
+    "upstreamName": "ContentWarning",
+    "settings": {
+      "onClick": "onClick"
+    }
+  },
+  "contributorBadges": {
+    "upstreamName": "ContributorBadges",
+    "settings": {},
+    "required": true
+  },
+  "copyEmojiMarkdown": {
+    "upstreamName": "CopyEmojiMarkdown",
+    "settings": {
+      "copyUnicode": "copyUnicode"
+    }
+  },
+  "copyFileContents": {
+    "upstreamName": "CopyFileContents",
+    "settings": {}
+  },
+  "copyProfileColors": {
+    "upstreamName": "CopyProfileColors",
+    "settings": {}
+  },
+  "copyStatusUrls": {
+    "upstreamName": "CopyStatusUrls",
+    "settings": {}
+  },
+  "copyUserMention": {
+    "upstreamName": "CopyUserMention",
+    "settings": {}
+  },
+  "copyUserUrls": {
+    "upstreamName": "CopyUserURLs",
+    "settings": {}
+  },
+  "crashHandler": {
+    "upstreamName": "CrashHandler",
+    "settings": {
+      "attemptToPreventCrashes": "attemptToPreventCrashes",
+      "attemptToNavigateToHome": "attemptToNavigateToHome"
+    }
+  },
+  "cursorBuddy": {
+    "upstreamName": "CursorBuddy",
+    "settings": {
+      "buddy": "buddy",
+      "speed": "speed",
+      "fps": "fps",
+      "furColor": "furColor",
+      "outlineColor": "outlineColor",
+      "size": "size",
+      "fade": "fade",
+      "freeroam": "freeroam",
+      "shake": "shake"
+    }
+  },
+  "customCommands": {
+    "upstreamName": "CustomCommands",
+    "settings": {
+      "tagsList": "tagsList"
+    }
+  },
+  "customFolderIcons": {
+    "upstreamName": "CustomFolderIcons",
+    "settings": {
+      "solidIcon": "solidIcon"
+    }
+  },
+  "customIdle": {
+    "upstreamName": "CustomIdle",
+    "settings": {
+      "idleTimeout": "idleTimeout",
+      "remainInIdle": "remainInIdle"
+    }
+  },
+  "customRpc": {
+    "upstreamName": "CustomRPC",
+    "settings": {
+      "enablePresence": "enablePresence"
+    }
+  },
+  "customSounds": {
+    "upstreamName": "CustomSounds",
+    "settings": {
+      "activityEnd": "activity_end",
+      "activityLaunch": "activity_launch",
+      "activityUserJoin": "activity_user_join",
+      "activityUserLeft": "activity_user_left",
+      "asmrMessage1": "asmr_message1",
+      "bitMessage1": "bit_message1",
+      "bopMessage1": "bop_message1",
+      "callCalling": "call_calling",
+      "callRinging": "call_ringing",
+      "clipError": "clip_error",
+      "clipSave": "clip_save",
+      "ddrDown": "ddr_down",
+      "ddrLeft": "ddr_left",
+      "ddrRight": "ddr_right",
+      "ddrUp": "ddr_up",
+      "deafen": "deafen",
+      "discodo": "discodo",
+      "disconnect": "disconnect",
+      "duckyMessage1": "ducky_message1",
+      "hangStatusSelect": "hang_status_select",
+      "highfiveClap": "highfive_clap",
+      "highfiveWhistle": "highfive_whistle",
+      "humanMan": "human_man",
+      "lofiMessage1": "lofi_message1",
+      "mention1": "mention1",
+      "mention2": "mention2",
+      "mention3": "mention3",
+      "message1": "message1",
+      "message2": "message2",
+      "message3": "message3",
+      "mute": "mute",
+      "overlayunlock": "overlayunlock",
+      "poggermodeAchievementUnlock": "poggermode_achievement_unlock",
+      "poggermodeApplause": "poggermode_applause",
+      "poggermodeEnabled": "poggermode_enabled",
+      "poggermodeMessageSend": "poggermode_message_send",
+      "pttStart": "ptt_start",
+      "pttStop": "ptt_stop",
+      "reconnect": "reconnect",
+      "robotMan": "robot_man",
+      "stageWaiting": "stage_waiting",
+      "streamEnded": "stream_ended",
+      "streamStarted": "stream_started",
+      "streamUserJoined": "stream_user_joined",
+      "streamUserLeft": "stream_user_left",
+      "success": "success",
+      "undeafen": "undeafen",
+      "unmute": "unmute",
+      "userJoin": "user_join",
+      "userLeave": "user_leave",
+      "userMoved": "user_moved",
+      "vibingWumpus": "vibing_wumpus",
+      "soundpack": "soundpack"
+    }
+  },
+  "customStatusTimeouts": {
+    "upstreamName": "CustomStatusTimeouts",
+    "settings": {
+      "showForeverOnTop": "showForeverOnTop",
+      "extraSeconds": "extraSeconds",
+      "extraMinutes": "extraMinutes",
+      "extraHours": "extraHours",
+      "extraDays": "extraDays"
+    }
+  },
+  "customTimestamps": {
+    "upstreamName": "CustomTimestamps",
+    "settings": {}
+  },
+  "customUserColors": {
+    "upstreamName": "CustomUserColors",
+    "settings": {
+      "dmList": "dmList",
+      "colorInServers": "colorInServers"
+    }
+  },
+  "dearrow": {
+    "upstreamName": "Dearrow",
+    "settings": {
+      "hideButton": "hideButton",
+      "replaceElements": "replaceElements",
+      "dearrowByDefault": "dearrowByDefault"
+    }
+  },
+  "declutter": {
+    "upstreamName": "Declutter",
+    "settings": {
+      "removeAvatarDecoration": "removeAvatarDecoration",
+      "removeNameplate": "removeNameplate",
+      "removeProfileEffect": "removeProfileEffect",
+      "removeProfileFrame": "removeProfileFrame",
+      "removeClanTag": "removeClanTag",
+      "removeDisplayNameStyles": "removeDisplayNameStyles",
+      "alwaysShowUsername": "alwaysShowUsername",
+      "removeShopAboveDms": "removeShopAboveDms",
+      "removeQuestsAboveDms": "removeQuestsAboveDms",
+      "removeLibraryAboveDms": "removeLibraryAboveDms",
+      "removeFamilyCenterAboveDms": "removeFamilyCenterAboveDms",
+      "removeServerBoostInfo": "removeServerBoostInfo",
+      "removeBillingSettings": "removeBillingSettings",
+      "removeGiftButton": "removeGiftButton",
+      "removeUnavailableEmojiPicker": "removeUnavailableEmojiPicker",
+      "removeAudioMenus": "removeAudioMenus",
+      "removeButtonTooltips": "removeButtonTooltips",
+      "removeAccountPopoutBadges": "removeAccountPopoutBadges",
+      "removeAccountPopoutOrbs": "removeAccountPopoutOrbs",
+      "removeInvisibleWarning": "removeInvisibleWarning"
+    }
+  },
+  "decodeBase64": {
+    "upstreamName": "DecodeBase64",
+    "settings": {
+      "clickMethod": "clickMethod"
+    }
+  },
+  "decor": {
+    "upstreamName": "Decor",
+    "settings": {
+      "baseUrl": "baseUrl",
+      "agreedToGuidelines": "agreedToGuidelines"
+    }
+  },
+  "directFileDownload": {
+    "upstreamName": "DirectFileDownload",
+    "settings": {}
+  },
+  "disableCallIdle": {
+    "upstreamName": "DisableCallIdle",
+    "settings": {}
+  },
+  "disableCameras": {
+    "upstreamName": "DisableCameras",
+    "settings": {}
+  },
+  "discordDevBanner": {
+    "upstreamName": "DiscordDevBanner",
+    "settings": {}
+  },
+  "dontRoundMyTimestamps": {
+    "upstreamName": "DontRoundMyTimestamps",
+    "settings": {}
+  },
+  "downloadAllAttachments": {
+    "upstreamName": "DownloadAllAttachments",
+    "settings": {
+      "downloadAllFileTypes": "downloadAllFileTypes"
+    }
+  },
+  "draftNavigator": {
+    "upstreamName": "DraftNavigator",
+    "settings": {}
+  },
+  "dragFavoriteEmotes": {
+    "upstreamName": "DragFavoriteEmotes",
+    "settings": {}
+  },
+  "dragify": {
+    "upstreamName": "Dragify",
+    "settings": {
+      "userOutput": "userOutput",
+      "channelOutput": "channelOutput",
+      "inviteExpireAfter": "inviteExpireAfter",
+      "inviteMaxUses": "inviteMaxUses",
+      "inviteTemporaryMembership": "inviteTemporaryMembership",
+      "reuseExistingInvites": "reuseExistingInvites",
+      "allowChatBodyDrop": "allowChatBodyDrop"
+    }
+  },
+  "duplicateCategory": {
+    "upstreamName": "DuplicateCategory",
+    "settings": {}
+  },
+  "editUsers": {
+    "upstreamName": "EditUsers",
+    "settings": {}
+  },
+  "equiTweaks": {
+    "upstreamName": "EquiTweaks",
+    "settings": {
+      "noMirroredCamera": "noMirroredCamera",
+      "removeActivitySection": "removeActivitySection",
+      "showYourOwnActivityButtons": "showYourOwnActivityButtons",
+      "refreshSlashCommands": "refreshSlashCommands",
+      "forceRoleIcon": "forceRoleIcon",
+      "accountStandingButton": "accountStandingButton",
+      "restoreFileDownloadButton": "restoreFileDownloadButton",
+      "noBulletPoints": "noBulletPoints",
+      "noModalAnimation": "noModalAnimation",
+      "disableAdoptTagPrompt": "disableAdoptTagPrompt",
+      "disableHolidayNotifications": "disableHolidayNotifications",
+      "jsonGateway": "jsonGateway",
+      "hideVoiceIndicatorForMutedChannels": "hideVoiceIndicatorForMutedChannels",
+      "noOnboarding": "noOnboarding",
+      "removeChannelSuggestions": "removeChannelSuggestions",
+      "showAllBadges": "showAllBadges",
+      "gifPickerTyping": "gifPickerTyping",
+      "enableAutoCorrect": "enableAutoCorrect",
+      "autoCorrect": "autoCorrect"
+    }
+  },
+  "equicordHelper": {
+    "upstreamName": "EquicordHelper",
+    "settings": {},
+    "required": true
+  },
+  "equissant": {
+    "upstreamName": "Equissant",
+    "settings": {
+      "amount": "amount"
+    }
+  },
+  "exitSounds": {
+    "upstreamName": "ExitSounds",
+    "settings": {}
+  },
+  "experiments": {
+    "upstreamName": "Experiments",
+    "settings": {
+      "toolbarDevMenu": "toolbarDevMenu"
+    }
+  },
+  "exportMessages": {
+    "upstreamName": "ExportMessages",
+    "settings": {
+      "openFileAfterExport": "openFileAfterExport",
+      "exportContacts": "exportContacts"
+    }
+  },
+  "expressionManager": {
+    "upstreamName": "ExpressionManager",
+    "settings": {
+      "editAndDelete": "editAndDelete",
+      "stickerCopyAndOpen": "stickerCopyAndOpen",
+      "recents": "recents"
+    }
+  },
+  "f8Break": {
+    "upstreamName": "F8Break",
+    "settings": {}
+  },
+  "fakeNitro": {
+    "upstreamName": "FakeNitro",
+    "settings": {
+      "enableEmojiBypass": "enableEmojiBypass",
+      "emojiSize": "emojiSize",
+      "transformEmojis": "transformEmojis",
+      "enableStickerBypass": "enableStickerBypass",
+      "stickerSize": "stickerSize",
+      "transformStickers": "transformStickers",
+      "transformCompoundSentence": "transformCompoundSentence",
+      "enableStreamQualityBypass": "enableStreamQualityBypass",
+      "useStickerHyperLinks": "useStickerHyperLinks",
+      "useEmojiHyperLinks": "useEmojiHyperLinks",
+      "hyperLinkText": "hyperLinkText",
+      "disableEmbedPermissionCheck": "disableEmbedPermissionCheck"
+    }
+  },
+  "fakeProfileThemes": {
+    "upstreamName": "FakeProfileThemes",
+    "settings": {
+      "nitroFirst": "nitroFirst"
+    }
+  },
+  "fastDeleteChannels": {
+    "upstreamName": "FastDeleteChannels",
+    "settings": {
+      "keyBind": "keyBind",
+      "reqCtrl": "reqCtrl",
+      "reqShift": "reqShift",
+      "reqAlt": "reqAlt"
+    }
+  },
+  "favoriteAnything": {
+    "upstreamName": "FavoriteAnything",
+    "settings": {
+      "localThumbnails": "localThumbnails"
+    }
+  },
+  "favoriteEmojiFirst": {
+    "upstreamName": "FavoriteEmojiFirst",
+    "settings": {}
+  },
+  "fileUpload": {
+    "upstreamName": "FileUpload",
+    "settings": {
+      "serviceType": "serviceType",
+      "serviceUrl": "serviceUrl",
+      "ziplineToken": "ziplineToken",
+      "ziplineStripExtension": "ziplineStripExtension",
+      "ziplineOriginalName": "ziplineOriginalName",
+      "folderId": "folderId",
+      "ezHostKey": "ezHostKey",
+      "nestToken": "nestToken",
+      "encryptingHostKey": "encryptingHostKey",
+      "encryptingHostUrlStyle": "encryptingHostUrlStyle",
+      "encryptingHostDomains": "encryptingHostDomains",
+      "encryptingHostTitle": "encryptingHostTitle",
+      "encryptingHostColor": "encryptingHostColor",
+      "encryptingHostFakelink": "encryptingHostFakelink",
+      "s3Endpoint": "s3Endpoint",
+      "s3Bucket": "s3Bucket",
+      "s3Region": "s3Region",
+      "s3AccessKeyId": "s3AccessKeyId",
+      "s3SecretAccessKey": "s3SecretAccessKey",
+      "s3SessionToken": "s3SessionToken",
+      "s3PublicUrl": "s3PublicUrl",
+      "s3Prefix": "s3Prefix",
+      "s3ForcePathStyle": "s3ForcePathStyle",
+      "litterboxExpiry": "litterboxExpiry",
+      "catboxUserhash": "catboxUserhash",
+      "sharexConfig": "sharexConfig",
+      "disableFallbacks": "disableFallbacks",
+      "autoSend": "autoSend",
+      "autoFormat": "autoFormat",
+      "bypassDiscordUpload": "bypassDiscordUpload",
+      "bypassDiscordUploadOnlyOverLimit": "bypassDiscordUploadOnlyOverLimit",
+      "customDiscordFileSizeLimitMb": "customDiscordFileSizeLimitMB",
+      "gofileToken": "gofileToken",
+      "fallbackOrder": "fallbackOrder",
+      "pixelVaultKey": "pixelVaultKey",
+      "pixelDrainKey": "pixelDrainKey",
+      "uploadTimeoutMs": "uploadTimeoutMs",
+      "stripQueryParams": "stripQueryParams",
+      "embedProxyEnabled": "embedProxyEnabled",
+      "embedProxyService": "embedProxyService",
+      "corsProxyUrl": "corsProxyUrl",
+      "apngToGif": "apngToGif",
+      "preserveOriginalFilename": "preserveOriginalFilename",
+      "autoCopy": "autoCopy",
+      "autoUploadPastedFiles": "autoUploadPastedFiles",
+      "webdavUrl": "webdavUrl",
+      "webdavUsername": "webdavUsername",
+      "webdavPassword": "webdavPassword",
+      "webdavDirectory": "webdavDirectory",
+      "webdavServerType": "webdavServerType",
+      "webdavShareType": "webdavShareType",
+      "uploadAllowedFileTypes": "uploadAllowedFileTypes"
+    }
+  },
+  "findReply": {
+    "upstreamName": "FindReply",
+    "settings": {
+      "includePings": "includePings",
+      "includeAuthor": "includeAuthor",
+      "hideButtonIfNoReply": "hideButtonIfNoReply"
+    }
+  },
+  "fixCodeblockGap": {
+    "upstreamName": "FixCodeblockGap",
+    "settings": {}
+  },
+  "fixFileExtensions": {
+    "upstreamName": "FixFileExtensions",
+    "settings": {}
+  },
+  "fixImagesQuality": {
+    "upstreamName": "FixImagesQuality",
+    "settings": {
+      "originalImagesInChat": "originalImagesInChat"
+    }
+  },
+  "fixSpotifyEmbeds": {
+    "upstreamName": "FixSpotifyEmbeds",
+    "settings": {
+      "volume": "volume"
+    }
+  },
+  "followVoiceUser": {
+    "upstreamName": "FollowVoiceUser",
+    "settings": {
+      "onlyWhenInVoice": "onlyWhenInVoice",
+      "leaveWhenUserLeaves": "leaveWhenUserLeaves"
+    }
+  },
+  "fontLoader": {
+    "upstreamName": "FontLoader",
+    "settings": {
+      "selectedFont": "selectedFont",
+      "applyOnCodeBlocks": "applyOnCodeBlocks"
+    }
+  },
+  "forceOwnerCrown": {
+    "upstreamName": "ForceOwnerCrown",
+    "settings": {}
+  },
+  "frequentQuickSwitcher": {
+    "upstreamName": "FrequentQuickSwitcher",
+    "settings": {}
+  },
+  "friendCodes": {
+    "upstreamName": "FriendCodes",
+    "settings": {}
+  },
+  "friendInvites": {
+    "upstreamName": "FriendInvites",
+    "settings": {}
+  },
+  "friendTags": {
+    "upstreamName": "FriendTags",
+    "settings": {}
+  },
+  "friendshipRanks": {
+    "upstreamName": "FriendshipRanks",
+    "settings": {
+      "showFriendsInChat": "showFriendsInChat"
+    }
+  },
+  "fullSearchContext": {
+    "upstreamName": "FullSearchContext",
+    "settings": {}
+  },
+  "fullVcpfp": {
+    "upstreamName": "FullVCPFP",
+    "settings": {}
+  },
+  "gameActivityToggle": {
+    "upstreamName": "GameActivityToggle",
+    "settings": {
+      "oldIcon": "oldIcon",
+      "location": "location"
+    }
+  },
+  "ghosted": {
+    "upstreamName": "Ghosted",
+    "settings": {
+      "showIndicator": "showIndicator",
+      "showDmIcons": "showDmIcons",
+      "ignoreGroupDms": "ignoreGroupDms",
+      "exemptedChannels": "exemptedChannels",
+      "ignoreBots": "ignoreBots",
+      "maxInactiveTimeMs": "maxInactiveTimeMs"
+    }
+  },
+  "gifCollections": {
+    "upstreamName": "GifCollections",
+    "settings": {
+      "itemPrefix": "itemPrefix",
+      "collectionPrefix": "collectionPrefix",
+      "onlyShowCollections": "onlyShowCollections",
+      "stopWarnings": "stopWarnings",
+      "showCopyImageLink": "showCopyImageLink",
+      "preventDuplicates": "preventDuplicates",
+      "defaultEmptyCollectionImage": "defaultEmptyCollectionImage",
+      "collectionsSortType": "collectionsSortType",
+      "collectionsSortOrder": "collectionsSortOrder"
+    }
+  },
+  "gifMaker": {
+    "upstreamName": "GifMaker",
+    "settings": {
+      "lastWidth": "lastWidth",
+      "lastHeight": "lastHeight",
+      "lastCaptionMode": "lastCaptionMode",
+      "lastCaptionText": "lastCaptionText",
+      "lastCaptionSize": "lastCaptionSize",
+      "lastFontFamily": "lastFontFamily",
+      "lastBubbleTipBase": "lastBubbleTipBase",
+      "maxWidth": "maxWidth",
+      "maxHeight": "maxHeight"
+    }
+  },
+  "gifPaste": {
+    "upstreamName": "GifPaste",
+    "settings": {}
+  },
+  "gifProviderSwitcher": {
+    "upstreamName": "GifProviderSwitcher",
+    "settings": {}
+  },
+  "gitHubRepos": {
+    "upstreamName": "GitHubRepos",
+    "settings": {
+      "showStars": "showStars",
+      "showLanguage": "showLanguage"
+    }
+  },
+  "globalBadges": {
+    "upstreamName": "GlobalBadges",
+    "settings": {
+      "apiUrl": "apiUrl",
+      "showCustom": "showCustom",
+      "showNekocord": "showNekocord",
+      "showReviewDb": "showReviewDB",
+      "showAero": "showAero",
+      "showAliucord": "showAliucord",
+      "showRaincord": "showRaincord",
+      "showVelocity": "showVelocity",
+      "showEnmity": "showEnmity",
+      "showPaicord": "showPaicord",
+      "showBunny": "showBunny",
+      "showGooseMod": "showGooseMod",
+      "showReplugged": "showReplugged",
+      "showBetterDiscord": "showBetterDiscord",
+      "showVendroidEnhanced": "showVendroidEnhanced",
+      "showRevenge": "showRevenge",
+      "showReCord": "showReCord"
+    }
+  },
+  "googleThat": {
+    "upstreamName": "GoogleThat",
+    "settings": {
+      "hyperlink": "hyperlink",
+      "embed": "embed",
+      "defaultEngine": "defaultEngine",
+      "customEngineUrl": "customEngineURL"
+    }
+  },
+  "greetStickerPicker": {
+    "upstreamName": "GreetStickerPicker",
+    "settings": {
+      "greetMode": "greetMode",
+      "multiGreetChoices": "multiGreetChoices",
+      "unholyMultiGreetEnabled": "unholyMultiGreetEnabled"
+    }
+  },
+  "guildPickerDumper": {
+    "upstreamName": "GuildPickerDumper",
+    "settings": {}
+  },
+  "hideChatButtons": {
+    "upstreamName": "HideChatButtons",
+    "settings": {
+      "color": "color",
+      "open": "open"
+    }
+  },
+  "hideMedia": {
+    "upstreamName": "HideMedia",
+    "settings": {}
+  },
+  "hideMessages": {
+    "upstreamName": "HideMessages",
+    "settings": {
+      "hidePopoverButton": "hidePopoverButton"
+    }
+  },
+  "hideServers": {
+    "upstreamName": "HideServers",
+    "settings": {
+      "showIndicator": "showIndicator"
+    }
+  },
+  "homeTyping": {
+    "upstreamName": "HomeTyping",
+    "settings": {}
+  },
+  "hopOn": {
+    "upstreamName": "HopOn",
+    "settings": {
+      "regex": "regex",
+      "url": "url"
+    }
+  },
+  "husk": {
+    "upstreamName": "Husk",
+    "settings": {
+      "findInServer": "findInServer",
+      "emojiName": "emojiName",
+      "emojiId": "emojiID"
+    }
+  },
+  "iLoveSpam": {
+    "upstreamName": "ILoveSpam",
+    "settings": {}
+  },
+  "iRememberYou": {
+    "upstreamName": "IRememberYou",
+    "settings": {}
+  },
+  "iconViewer": {
+    "upstreamName": "IconViewer",
+    "settings": {}
+  },
+  "idleAutoRestart": {
+    "upstreamName": "IdleAutoRestart",
+    "settings": {
+      "isEnabled": "isEnabled",
+      "idleMinutes": "idleMinutes"
+    }
+  },
+  "ignoreActivities": {
+    "upstreamName": "IgnoreActivities",
+    "settings": {
+      "listMode": "listMode",
+      "ignorePlaying": "ignorePlaying",
+      "ignoreStreaming": "ignoreStreaming",
+      "ignoreListening": "ignoreListening",
+      "ignoreWatching": "ignoreWatching",
+      "ignoreCompeting": "ignoreCompeting",
+      "ignoredActivities": "ignoredActivities"
+    }
+  },
+  "ignoreCalls": {
+    "upstreamName": "IgnoreCalls",
+    "settings": {
+      "permanentlyIgnoredUsers": "permanentlyIgnoredUsers"
+    }
+  },
+  "imageFilename": {
+    "upstreamName": "ImageFilename",
+    "settings": {
+      "showFullUrl": "showFullUrl"
+    }
+  },
+  "imageLink": {
+    "upstreamName": "ImageLink",
+    "settings": {}
+  },
+  "imageZoom": {
+    "upstreamName": "ImageZoom",
+    "settings": {
+      "saveZoomValues": "saveZoomValues",
+      "invertScroll": "invertScroll",
+      "nearestNeighbour": "nearestNeighbour",
+      "square": "square",
+      "zoom": "zoom",
+      "size": "size",
+      "zoomSpeed": "zoomSpeed"
+    }
+  },
+  "implicitRelationships": {
+    "upstreamName": "ImplicitRelationships",
+    "settings": {
+      "sortByAffinity": "sortByAffinity"
+    }
+  },
+  "inRole": {
+    "upstreamName": "InRole",
+    "settings": {}
+  },
+  "ingtoninator": {
+    "upstreamName": "Ingtoninator",
+    "settings": {
+      "showIcon": "showIcon",
+      "isEnabled": "isEnabled"
+    }
+  },
+  "instantScreenshare": {
+    "upstreamName": "InstantScreenshare",
+    "settings": {
+      "includeVideoDevices": "includeVideoDevices",
+      "autoMute": "autoMute",
+      "autoDeafen": "autoDeafen",
+      "instantScreenshare": "instantScreenshare",
+      "keybindScreenshare": "keybindScreenshare",
+      "focusDiscord": "focusDiscord",
+      "toolboxManagement": "toolboxManagement"
+    }
+  },
+  "invisibleChat": {
+    "upstreamName": "InvisibleChat",
+    "settings": {
+      "savedPasswords": "savedPasswords"
+    }
+  },
+  "inviteDefaults": {
+    "upstreamName": "InviteDefaults",
+    "settings": {
+      "inviteDuration": "inviteDuration",
+      "maxUses": "maxUses",
+      "temporaryMembership": "temporaryMembership"
+    }
+  },
+  "ircColors": {
+    "upstreamName": "IrcColors",
+    "settings": {
+      "lightness": "lightness",
+      "saturation": "saturation",
+      "seed": "seed",
+      "memberListColors": "memberListColors",
+      "applyColorOnlyToUsersWithoutColor": "applyColorOnlyToUsersWithoutColor",
+      "applyColorOnlyInDms": "applyColorOnlyInDms"
+    }
+  },
+  "jumpTo": {
+    "upstreamName": "JumpTo",
+    "settings": {}
+  },
+  "jumpToTop": {
+    "upstreamName": "JumpToTop",
+    "settings": {}
+  },
+  "keepCurrentChannel": {
+    "upstreamName": "KeepCurrentChannel",
+    "settings": {}
+  },
+  "keyboardNavigation": {
+    "upstreamName": "KeyboardNavigation",
+    "settings": {
+      "allowMouseControl": "allowMouseControl"
+    }
+  },
+  "keyboardSounds": {
+    "upstreamName": "KeyboardSounds",
+    "settings": {
+      "volume": "volume",
+      "soundPack": "soundPack"
+    }
+  },
+  "keywordNotify": {
+    "upstreamName": "KeywordNotify",
+    "settings": {
+      "ignoreBots": "ignoreBots",
+      "amountToKeep": "amountToKeep"
+    }
+  },
+  "lastActive": {
+    "upstreamName": "LastActive",
+    "settings": {}
+  },
+  "limitlessScreenshare": {
+    "upstreamName": "LimitlessScreenshare",
+    "settings": {
+      "maxFps": "maxFPS",
+      "maxResolution": "maxResolution",
+      "roundResolution": "roundResolution",
+      "resolutions": "resolutions",
+      "fpss": "fpss"
+    }
+  },
+  "loadingQuotes": {
+    "upstreamName": "LoadingQuotes",
+    "settings": {
+      "replaceEvents": "replaceEvents",
+      "enablePluginPresetQuotes": "enablePluginPresetQuotes",
+      "enableDiscordPresetQuotes": "enableDiscordPresetQuotes",
+      "additionalQuotes": "additionalQuotes",
+      "additionalQuotesDelimiter": "additionalQuotesDelimiter"
+    }
+  },
+  "loginWithQr": {
+    "upstreamName": "LoginWithQR",
+    "settings": {}
+  },
+  "markdownTables": {
+    "upstreamName": "MarkdownTables",
+    "settings": {
+      "hideToggle": "hideToggle"
+    }
+  },
+  "mediaPlaybackSpeed": {
+    "upstreamName": "MediaPlaybackSpeed",
+    "settings": {
+      "defaultVoiceMessageSpeed": "defaultVoiceMessageSpeed",
+      "defaultVideoSpeed": "defaultVideoSpeed",
+      "defaultAudioSpeed": "defaultAudioSpeed"
+    }
+  },
+  "memberCount": {
+    "upstreamName": "MemberCount",
+    "settings": {
+      "toolTip": "toolTip",
+      "memberList": "memberList",
+      "voiceActivity": "voiceActivity"
+    }
+  },
+  "mentionAvatars": {
+    "upstreamName": "MentionAvatars",
+    "settings": {
+      "showAtSymbol": "showAtSymbol"
+    }
+  },
+  "messageBurst": {
+    "upstreamName": "MessageBurst",
+    "settings": {
+      "timePeriod": "timePeriod",
+      "shouldMergeWithAttachment": "shouldMergeWithAttachment",
+      "useSpace": "useSpace"
+    }
+  },
+  "messageClickActions": {
+    "upstreamName": "MessageClickActions",
+    "settings": {
+      "singleClickAction": "singleClickAction",
+      "singleClickModifier": "singleClickModifier",
+      "singleClickOthersAction": "singleClickOthersAction",
+      "singleClickOthersModifier": "singleClickOthersModifier",
+      "doubleClickAction": "doubleClickAction",
+      "doubleClickOthersAction": "doubleClickOthersAction",
+      "doubleClickModifier": "doubleClickModifier",
+      "tripleClickAction": "tripleClickAction",
+      "tripleClickModifier": "tripleClickModifier",
+      "addAdditionalReacts": "addAdditionalReacts",
+      "disableInDms": "disableInDms",
+      "disableInSystemDms": "disableInSystemDms",
+      "clickTimeout": "clickTimeout",
+      "doubleClickHoldThreshold": "doubleClickHoldThreshold",
+      "deferDoubleClickForTriple": "deferDoubleClickForTriple",
+      "selectionHoldTimeout": "selectionHoldTimeout",
+      "quoteWithReply": "quoteWithReply",
+      "useSelectionForQuote": "useSelectionForQuote"
+    }
+  },
+  "messageColors": {
+    "upstreamName": "MessageColors",
+    "settings": {
+      "renderType": "renderType",
+      "enableShortHexCodes": "enableShortHexCodes",
+      "blockView": "blockView"
+    }
+  },
+  "messageFetchTimer": {
+    "upstreamName": "MessageFetchTimer",
+    "settings": {
+      "showIcon": "showIcon",
+      "showMs": "showMs",
+      "iconColor": "iconColor"
+    }
+  },
+  "messageLatency": {
+    "upstreamName": "MessageLatency",
+    "settings": {
+      "latency": "latency",
+      "detectDiscordKotlin": "detectDiscordKotlin",
+      "showMillis": "showMillis",
+      "ignoreSelf": "ignoreSelf"
+    }
+  },
+  "messageLinkEmbeds": {
+    "upstreamName": "MessageLinkEmbeds",
+    "settings": {
+      "messageBackgroundColor": "messageBackgroundColor",
+      "automodEmbeds": "automodEmbeds",
+      "listMode": "listMode",
+      "idList": "idList"
+    }
+  },
+  "messageLinkTooltip": {
+    "upstreamName": "MessageLinkTooltip",
+    "settings": {
+      "onLink": "onLink",
+      "onReply": "onReply",
+      "onForward": "onForward",
+      "display": "display"
+    }
+  },
+  "messageLogger": {
+    "upstreamName": "MessageLogger",
+    "settings": {
+      "deleteStyle": "deleteStyle",
+      "logDeletes": "logDeletes",
+      "collapseDeleted": "collapseDeleted",
+      "logEdits": "logEdits",
+      "logDeletedAttachments": "logDeletedAttachments",
+      "inlineEdits": "inlineEdits",
+      "ignoreBots": "ignoreBots",
+      "ignoreSelf": "ignoreSelf",
+      "ignoreSelfEdits": "ignoreSelfEdits",
+      "ignoreUsers": "ignoreUsers",
+      "ignoreChannels": "ignoreChannels",
+      "ignoreGuilds": "ignoreGuilds",
+      "showEditDiffs": "showEditDiffs",
+      "separatedDiffs": "separatedDiffs"
+    }
+  },
+  "messageLoggerEnhanced": {
+    "upstreamName": "MessageLoggerEnhanced",
+    "settings": {
+      "saveMessages": "saveMessages",
+      "saveImages": "saveImages",
+      "sortNewest": "sortNewest",
+      "cacheMessagesFromServers": "cacheMessagesFromServers",
+      "ignoreBots": "ignoreBots",
+      "ignoreWebhooks": "ignoreWebhooks",
+      "ignoreSelf": "ignoreSelf",
+      "ignoreMutedGuilds": "ignoreMutedGuilds",
+      "ignoreMutedCategories": "ignoreMutedCategories",
+      "ignoreMutedChannels": "ignoreMutedChannels",
+      "alwaysLogDirectMessages": "alwaysLogDirectMessages",
+      "alwaysLogCurrentChannel": "alwaysLogCurrentChannel",
+      "permanentlyRemoveLogByDefault": "permanentlyRemoveLogByDefault",
+      "hideMessageFromMessageLoggers": "hideMessageFromMessageLoggers",
+      "showLogsButton": "ShowLogsButton",
+      "showWhereMessageIsFrom": "ShowWhereMessageIsFrom",
+      "messagesToDisplayAtOnceInLogs": "messagesToDisplayAtOnceInLogs",
+      "hideMessageFromMessageLoggersDeletedMessage": "hideMessageFromMessageLoggersDeletedMessage",
+      "messageLimit": "messageLimit",
+      "attachmentSizeLimitInMegabytes": "attachmentSizeLimitInMegabytes",
+      "attachmentFileExtensions": "attachmentFileExtensions",
+      "cacheLimit": "cacheLimit",
+      "timeBasedCleanupMinutes": "timeBasedCleanupMinutes",
+      "preserveCurrentChannel": "preserveCurrentChannel",
+      "whitelistedIds": "whitelistedIds",
+      "blacklistedIds": "blacklistedIds",
+      "clearLogsOnRestart": "clearLogsOnRestart"
+    }
+  },
+  "messageNotifier": {
+    "upstreamName": "MessageNotifier",
+    "settings": {
+      "users": "users"
+    }
+  },
+  "messagePeek": {
+    "upstreamName": "MessagePeek",
+    "settings": {
+      "hideMuted": "hideMuted"
+    }
+  },
+  "messageTranslate": {
+    "upstreamName": "MessageTranslate",
+    "settings": {
+      "targetLanguage": "targetLanguage",
+      "excludedLanguages": "excludedLanguages",
+      "confidenceRequirement": "confidenceRequirement",
+      "autoTranslate": "autoTranslate",
+      "skipOwnMessages": "skipOwnMessages",
+      "skipBotMessages": "skipBotMessages",
+      "ignoredGuilds": "ignoredGuilds",
+      "ignoredChannels": "ignoredChannels",
+      "ignoredUsers": "ignoredUsers",
+      "showIndicator": "showIndicator",
+      "showOriginal": "showOriginal"
+    }
+  },
+  "micLoopbackTester": {
+    "upstreamName": "MicLoopbackTester",
+    "settings": {}
+  },
+  "middleClickTweaks": {
+    "upstreamName": "MiddleClickTweaks",
+    "settings": {
+      "openScope": "openScope",
+      "pasteScope": "pasteScope",
+      "pasteThreshold": "pasteThreshold"
+    }
+  },
+  "moreCommands": {
+    "upstreamName": "MoreCommands",
+    "settings": {
+      "addFreakyEnding": "addFreakyEnding",
+      "uwuEveryMessage": "uwuEveryMessage",
+      "uwuEverything": "uwuEverything"
+    }
+  },
+  "moreQuickReactions": {
+    "upstreamName": "MoreQuickReactions",
+    "settings": {
+      "reactionCount": "reactionCount",
+      "frequentEmojis": "frequentEmojis",
+      "rows": "rows",
+      "columns": "columns",
+      "compactMode": "compactMode",
+      "scroll": "scroll"
+    }
+  },
+  "moreStickers": {
+    "upstreamName": "MoreStickers",
+    "settings": {
+      "promptToUpload": "promptToUpload"
+    }
+  },
+  "moreUserTags": {
+    "upstreamName": "MoreUserTags",
+    "settings": {
+      "dontShowForBots": "dontShowForBots",
+      "dontShowBotTag": "dontShowBotTag",
+      "showWebhookTagFully": "showWebhookTagFully",
+      "noAppsAllowed": "noAppsAllowed"
+    }
+  },
+  "moyai": {
+    "upstreamName": "Moyai",
+    "settings": {
+      "volume": "volume",
+      "quality": "quality",
+      "triggerWhenUnfocused": "triggerWhenUnfocused",
+      "ignoreBots": "ignoreBots",
+      "ignoreBlocked": "ignoreBlocked"
+    }
+  },
+  "musicControls": {
+    "upstreamName": "MusicControls",
+    "settings": {
+      "hoverControls": "hoverControls",
+      "showMusicNoteOnNoLyrics": "showMusicNoteOnNoLyrics",
+      "lyricsPosition": "lyricsPosition",
+      "translateTo": "translateTo",
+      "lyricsConversion": "lyricsConversion",
+      "showFailedToasts": "showFailedToasts",
+      "lyricDelay": "lyricDelay",
+      "showSpotifyControls": "showSpotifyControls",
+      "showSpotifyLyrics": "showSpotifyLyrics",
+      "useSpotifyUris": "useSpotifyUris",
+      "previousButtonRestartsTrack": "previousButtonRestartsTrack",
+      "showTidalControls": "showTidalControls",
+      "showTidalLyrics": "showTidalLyrics",
+      "websocketUrl": "websocketURL"
+    }
+  },
+  "musicRichPresence": {
+    "upstreamName": "MusicRichPresence",
+    "settings": {
+      "scrobblerBackend": "scrobblerBackend",
+      "instanceBaseUrl": "instanceBaseURL",
+      "instanceApiBaseUrl": "instanceAPIBaseUrl",
+      "apiKey": "apiKey",
+      "username": "username",
+      "shareUsername": "shareUsername",
+      "clickableLinks": "clickableLinks",
+      "hideWithSpotify": "hideWithSpotify",
+      "hideWithActivity": "hideWithActivity",
+      "statusName": "statusName",
+      "statusDisplayType": "statusDisplayType",
+      "nameFormat": "nameFormat",
+      "useListeningStatus": "useListeningStatus",
+      "missingArt": "missingArt",
+      "showLogo": "showLogo",
+      "showAlbumCover": "showAlbumCover"
+    }
+  },
+  "mutedServersActivityBadge": {
+    "upstreamName": "MutedServersActivityBadge",
+    "settings": {}
+  },
+  "mutualGroupDms": {
+    "upstreamName": "MutualGroupDMs",
+    "settings": {}
+  },
+  "neverPausePreviews": {
+    "upstreamName": "NeverPausePreviews",
+    "settings": {}
+  },
+  "newGuildSettings": {
+    "upstreamName": "NewGuildSettings",
+    "settings": {
+      "guild": "guild",
+      "messages": "messages",
+      "everyone": "everyone",
+      "role": "role",
+      "highlights": "highlights",
+      "events": "events",
+      "showAllChannels": "showAllChannels",
+      "mobilePush": "mobilePush",
+      "voiceChannels": "voiceChannels"
+    }
+  },
+  "newPluginsManager": {
+    "upstreamName": "NewPluginsManager",
+    "settings": {}
+  },
+  "noAccountGate": {
+    "upstreamName": "NoAccountGate",
+    "settings": {},
+    "required": true
+  },
+  "noBlockedMessages": {
+    "upstreamName": "NoBlockedMessages",
+    "settings": {
+      "alsoHideIgnoredUsers": "alsoHideIgnoredUsers",
+      "disableNotifications": "disableNotifications",
+      "allowAutoModMessages": "allowAutoModMessages",
+      "hideBlockedUserReplies": "hideBlockedUserReplies",
+      "defaultHideUsers": "defaultHideUsers",
+      "overrideUsers": "overrideUsers"
+    }
+  },
+  "noDevtoolsWarning": {
+    "upstreamName": "NoDevtoolsWarning",
+    "settings": {}
+  },
+  "noF1": {
+    "upstreamName": "NoF1",
+    "settings": {}
+  },
+  "noMaskedUrlPaste": {
+    "upstreamName": "NoMaskedUrlPaste",
+    "settings": {}
+  },
+  "noMiddleClickPaste": {
+    "upstreamName": "NoMiddleClickPaste",
+    "settings": {}
+  },
+  "noMosaic": {
+    "upstreamName": "NoMosaic",
+    "settings": {
+      "inlineVideo": "inlineVideo"
+    }
+  },
+  "noNitroUpsell": {
+    "upstreamName": "NoNitroUpsell",
+    "settings": {}
+  },
+  "noOnboardingDelay": {
+    "upstreamName": "NoOnboardingDelay",
+    "settings": {}
+  },
+  "noPendingCount": {
+    "upstreamName": "NoPendingCount",
+    "settings": {
+      "hideFriendRequestsCount": "hideFriendRequestsCount",
+      "hideMessageRequestsCount": "hideMessageRequestsCount",
+      "hidePremiumOffersCount": "hidePremiumOffersCount"
+    }
+  },
+  "noProfileThemes": {
+    "upstreamName": "NoProfileThemes",
+    "settings": {}
+  },
+  "noPushToTalk": {
+    "upstreamName": "NoPushToTalk",
+    "settings": {}
+  },
+  "noRpc": {
+    "upstreamName": "NoRPC",
+    "settings": {}
+  },
+  "noReplyMention": {
+    "upstreamName": "NoReplyMention",
+    "settings": {
+      "userList": "userList",
+      "roleList": "roleList",
+      "shouldPingListed": "shouldPingListed",
+      "inverseShiftReply": "inverseShiftReply",
+      "dmMentionToggle": "dmMentionToggle"
+    }
+  },
+  "noRoleHeaders": {
+    "upstreamName": "NoRoleHeaders",
+    "settings": {}
+  },
+  "noServerEmojis": {
+    "upstreamName": "NoServerEmojis",
+    "settings": {
+      "shownEmojis": "shownEmojis"
+    }
+  },
+  "noSystemBadge": {
+    "upstreamName": "NoSystemBadge",
+    "settings": {}
+  },
+  "noTypingAnimation": {
+    "upstreamName": "NoTypingAnimation",
+    "settings": {}
+  },
+  "noTypingIndicators": {
+    "upstreamName": "NoTypingIndicators",
+    "settings": {
+      "servers": "servers",
+      "directMessages": "directMessages"
+    }
+  },
+  "noUnblockToJump": {
+    "upstreamName": "NoUnblockToJump",
+    "settings": {}
+  },
+  "normalizeMessageLinks": {
+    "upstreamName": "NormalizeMessageLinks",
+    "settings": {}
+  },
+  "notificationTitle": {
+    "upstreamName": "NotificationTitle",
+    "settings": {}
+  },
+  "notificationVolume": {
+    "upstreamName": "NotificationVolume",
+    "settings": {
+      "notificationVolume": "notificationVolume"
+    }
+  },
+  "onePingPerDm": {
+    "upstreamName": "OnePingPerDM",
+    "settings": {
+      "channelToAffect": "channelToAffect",
+      "allowMentions": "allowMentions",
+      "allowEveryone": "allowEveryone",
+      "ignoreUsers": "ignoreUsers",
+      "alwaysPlaySound": "alwaysPlaySound"
+    }
+  },
+  "openInApp": {
+    "upstreamName": "OpenInApp",
+    "settings": {
+      "spotify": "spotify",
+      "steam": "steam",
+      "epic": "epic",
+      "tidal": "tidal",
+      "itunes": "itunes",
+      "vrcx": "vrcx",
+      "telegram": "telegram"
+    }
+  },
+  "openInMpv": {
+    "upstreamName": "OpenInMpv",
+    "settings": {
+      "openOnClick": "openOnClick"
+    }
+  },
+  "orbolayBridge": {
+    "upstreamName": "OrbolayBridge",
+    "settings": {
+      "port": "port"
+    }
+  },
+  "overrideForumDefaults": {
+    "upstreamName": "OverrideForumDefaults",
+    "settings": {
+      "defaultLayout": "defaultLayout",
+      "defaultSortOrder": "defaultSortOrder"
+    }
+  },
+  "partyMode": {
+    "upstreamName": "PartyMode",
+    "settings": {
+      "superIntensePartyMode": "superIntensePartyMode"
+    }
+  },
+  "pauseInvitesForever": {
+    "upstreamName": "PauseInvitesForever",
+    "settings": {}
+  },
+  "permissionFreeWill": {
+    "upstreamName": "PermissionFreeWill",
+    "settings": {
+      "lockout": "lockout",
+      "onboarding": "onboarding"
+    }
+  },
+  "permissionsViewer": {
+    "upstreamName": "PermissionsViewer",
+    "settings": {
+      "permissionsSortOrder": "permissionsSortOrder"
+    }
+  },
+  "petPet": {
+    "upstreamName": "PetPet",
+    "settings": {}
+  },
+  "pictureInPicture": {
+    "upstreamName": "PictureInPicture",
+    "settings": {
+      "loop": "loop"
+    }
+  },
+  "pinDms": {
+    "upstreamName": "PinDMs",
+    "settings": {
+      "pinOrder": "pinOrder",
+      "canCollapseDmSection": "canCollapseDmSection",
+      "dmSectionCollapsed": "dmSectionCollapsed",
+      "friendsSidebarGroupDms": "friendsSidebarGroupDms",
+      "userBasedCategoryList": "userBasedCategoryList"
+    }
+  },
+  "pinIcon": {
+    "upstreamName": "PinIcon",
+    "settings": {}
+  },
+  "pingNotifications": {
+    "upstreamName": "PingNotifications",
+    "settings": {
+      "friends": "friends",
+      "mentions": "mentions",
+      "dms": "dms",
+      "showInActive": "showInActive",
+      "ignoreMuted": "ignoreMuted"
+    }
+  },
+  "plainFolderIcon": {
+    "upstreamName": "PlainFolderIcon",
+    "settings": {}
+  },
+  "platformIndicators": {
+    "upstreamName": "PlatformIndicators",
+    "settings": {
+      "list": "list",
+      "profiles": "profiles",
+      "messages": "messages",
+      "colorMobileIndicator": "colorMobileIndicator",
+      "showBots": "showBots",
+      "consoleIcon": "ConsoleIcon"
+    }
+  },
+  "polishWording": {
+    "upstreamName": "PolishWording",
+    "settings": {
+      "quickDisable": "quickDisable",
+      "blockedWords": "blockedWords",
+      "fixApostrophes": "fixApostrophes",
+      "expandContractions": "expandContractions",
+      "fixCapitalization": "fixCapitalization",
+      "fixPunctuation": "fixPunctuation",
+      "fixPunctuationFrequency": "fixPunctuationFrequency"
+    }
+  },
+  "previewMessage": {
+    "upstreamName": "PreviewMessage",
+    "settings": {}
+  },
+  "profileSets": {
+    "upstreamName": "ProfileSets",
+    "settings": {
+      "avatarSize": "avatarSize"
+    }
+  },
+  "questify": {
+    "upstreamName": "Questify",
+    "settings": {
+      "migrationVersion": "migrationVersion",
+      "acknowledgedNotices": "acknowledgedNotices",
+      "disableQuestsEverything": "disableQuestsEverything",
+      "disableSponsoredBanner": "disableSponsoredBanner",
+      "disableAccountPanelPromo": "disableAccountPanelPromo",
+      "disableAccountPanelQuestProgress": "disableAccountPanelQuestProgress",
+      "disableOrbsAndQuestsBadges": "disableOrbsAndQuestsBadges",
+      "disableFriendsListPromo": "disableFriendsListPromo",
+      "disableMembersListPromo": "disableMembersListPromo",
+      "allowChangingDangerousSettings": "allowChangingDangerousSettings",
+      "resumeInterruptedQuests": "resumeInterruptedQuests",
+      "makeMobileVideoQuestsDesktopCompatible": "makeMobileVideoQuestsDesktopCompatible",
+      "hideNonAutoCompletableQuests": "hideNonAutoCompletableQuests",
+      "autoEnrollQuests": "autoEnrollQuests",
+      "autoCompleteQuests": "autoCompleteQuests",
+      "staggerSequentialAutoCompletes": "staggerSequentialAutoCompletes",
+      "autoCompleteQuestsSimultaneously": "autoCompleteQuestsSimultaneously",
+      "completeVideoQuestsQuicker": "completeVideoQuestsQuicker",
+      "preventVideoQuestsPausing": "preventVideoQuestsPausing",
+      "autoCompleteQuestCombinations": "autoCompleteQuestCombinations",
+      "preventNotificationCombinations": "preventNotificationCombinations",
+      "preventNotificationTerms": "preventNotificationTerms",
+      "hiddenQuestCombinations": "hiddenQuestCombinations",
+      "hiddenQuestTerms": "hiddenQuestTerms",
+      "questButtonDisplay": "questButtonDisplay",
+      "questButtonIndicator": "questButtonIndicator",
+      "questButtonBadgeCount": "questButtonBadgeCount",
+      "questButtonBadgeColor": "questButtonBadgeColor",
+      "questButtonLeftClickAction": "questButtonLeftClickAction",
+      "questButtonMiddleClickAction": "questButtonMiddleClickAction",
+      "questButtonRightClickAction": "questButtonRightClickAction",
+      "notifyOnQuestComplete": "notifyOnQuestComplete",
+      "notifyOnNewQuests": "notifyOnNewQuests",
+      "notifyOnNewExcludedQuests": "notifyOnNewExcludedQuests",
+      "questCompletedAlertSound": "questCompletedAlertSound",
+      "questCompletedAlertVolume": "questCompletedAlertVolume",
+      "questFetchInterval": "questFetchInterval",
+      "newQuestAlertSound": "newQuestAlertSound",
+      "newQuestAlertVolume": "newQuestAlertVolume",
+      "newExcludedQuestAlertSound": "newExcludedQuestAlertSound",
+      "newExcludedQuestAlertVolume": "newExcludedQuestAlertVolume",
+      "questTileUnclaimedColor": "questTileUnclaimedColor",
+      "questTileClaimedColor": "questTileClaimedColor",
+      "questTileIgnoredColor": "questTileIgnoredColor",
+      "questTileExpiredColor": "questTileExpiredColor",
+      "questTileGradient": "questTileGradient",
+      "questTilePreload": "questTilePreload",
+      "questOrder": "questOrder",
+      "hiddenQuestStatuses": "hiddenQuestStatuses",
+      "unclaimedSubsort": "unclaimedSubsort",
+      "claimedSubsort": "claimedSubsort",
+      "ignoredSubsort": "ignoredSubsort",
+      "expiredSubsort": "expiredSubsort",
+      "isOnQuestsPage": "isOnQuestsPage",
+      "rememberQuestPageSort": "rememberQuestPageSort",
+      "rememberQuestPageFilters": "rememberQuestPageFilters",
+      "lastQuestPageSort": "lastQuestPageSort",
+      "lastQuestPageFilters": "lastQuestPageFilters",
+      "ignoredQuestIds": "ignoredQuestIDs",
+      "resumeQuestIds": "resumeQuestIDs"
+    }
+  },
+  "quickMention": {
+    "upstreamName": "QuickMention",
+    "settings": {}
+  },
+  "quickReply": {
+    "upstreamName": "QuickReply",
+    "settings": {
+      "shouldMention": "shouldMention",
+      "ignoreBlockedAndIgnored": "ignoreBlockedAndIgnored"
+    }
+  },
+  "quickThemeSwitcher": {
+    "upstreamName": "QuickThemeSwitcher",
+    "settings": {
+      "includeLocal": "includeLocal",
+      "includeOnline": "includeOnline",
+      "sortOrder": "sortOrder",
+      "autoRefresh": "autoRefresh",
+      "showNotifications": "showNotifications"
+    }
+  },
+  "quoter": {
+    "upstreamName": "Quoter",
+    "settings": {
+      "quoteFont": "quoteFont",
+      "watermark": "watermark",
+      "grayscale": "grayscale",
+      "showWatermark": "showWatermark",
+      "saveAsGif": "saveAsGif"
+    }
+  },
+  "rpcEditor": {
+    "upstreamName": "RPCEditor",
+    "settings": {}
+  },
+  "randomVoice": {
+    "upstreamName": "RandomVoice",
+    "settings": {
+      "keybindEnabled": "keybindEnabled",
+      "userAmountOperation": "UserAmountOperation",
+      "userAmount": "UserAmount",
+      "spacesLeftOperation": "spacesLeftOperation",
+      "spacesLeft": "spacesLeft",
+      "vcLimitOperation": "vcLimitOperation",
+      "vcLimit": "vcLimit",
+      "servers": "Servers",
+      "autoNavigate": "autoNavigate",
+      "autoCamera": "autoCamera",
+      "autoStream": "autoStream",
+      "selfMute": "selfMute",
+      "selfDeafen": "selfDeafen",
+      "leaveEmpty": "leaveEmpty",
+      "prioritizeFriends": "prioritizeFriends",
+      "avoidStages": "avoidStages",
+      "avoidAfk": "avoidAfk",
+      "video": "video",
+      "stream": "stream",
+      "mute": "mute",
+      "deafen": "deafen",
+      "includeStates": "includeStates",
+      "avoidStates": "avoidStates"
+    }
+  },
+  "reactErrorDecoder": {
+    "upstreamName": "ReactErrorDecoder",
+    "settings": {}
+  },
+  "reactionTimestamps": {
+    "upstreamName": "ReactionTimestamps",
+    "settings": {}
+  },
+  "readAllNotificationsButton": {
+    "upstreamName": "ReadAllNotificationsButton",
+    "settings": {
+      "compact": "compact"
+    }
+  },
+  "recentDmSwitcher": {
+    "upstreamName": "RecentDMSwitcher",
+    "settings": {
+      "visualStyle": "visualStyle",
+      "overlayMode": "overlayMode",
+      "amountOfUsers": "amountOfUsers",
+      "overlayRowLength": "overlayRowLength",
+      "overlayShowAvatars": "overlayShowAvatars",
+      "toastDurationMs": "toastDurationMs"
+    }
+  },
+  "relationshipNotifier": {
+    "upstreamName": "RelationshipNotifier",
+    "settings": {
+      "notices": "notices",
+      "offlineRemovals": "offlineRemovals",
+      "friends": "friends",
+      "friendRequestCancels": "friendRequestCancels",
+      "servers": "servers",
+      "groups": "groups"
+    }
+  },
+  "remixRevived": {
+    "upstreamName": "RemixRevived",
+    "settings": {}
+  },
+  "repeatMessages": {
+    "upstreamName": "RepeatMessages",
+    "settings": {}
+  },
+  "replaceGoogleSearch": {
+    "upstreamName": "ReplaceGoogleSearch",
+    "settings": {
+      "customEngineName": "customEngineName",
+      "customEngineUrl": "customEngineURL",
+      "replacementEngine": "replacementEngine"
+    }
+  },
+  "replyPingControl": {
+    "upstreamName": "ReplyPingControl",
+    "settings": {
+      "alwaysPingOnReply": "alwaysPingOnReply",
+      "replyPingWhitelist": "replyPingWhitelist",
+      "replyPingBlacklist": "replyPingBlacklist"
+    }
+  },
+  "replyTimestamp": {
+    "upstreamName": "ReplyTimestamp",
+    "settings": {}
+  },
+  "revealAllSpoilers": {
+    "upstreamName": "RevealAllSpoilers",
+    "settings": {}
+  },
+  "reverseImageSearch": {
+    "upstreamName": "ReverseImageSearch",
+    "settings": {}
+  },
+  "reviewDb": {
+    "upstreamName": "ReviewDB",
+    "settings": {
+      "notifyReviews": "notifyReviews",
+      "showWarning": "showWarning",
+      "hideTimestamps": "hideTimestamps",
+      "hideBlockedUsers": "hideBlockedUsers"
+    }
+  },
+  "richMagnetLinks": {
+    "upstreamName": "RichMagnetLinks",
+    "settings": {}
+  },
+  "richPresence": {
+    "upstreamName": "RichPresence",
+    "settings": {
+      "servicesEnabled": "servicesEnabled",
+      "absEnabled": "abs_enabled",
+      "tosuEnabled": "tosu_enabled",
+      "sfmEnabled": "sfm_enabled",
+      "jfEnabled": "jf_enabled",
+      "grEnabled": "gr_enabled",
+      "ndEnabled": "nd_enabled",
+      "pxEnabled": "px_enabled",
+      "absServerUrl": "abs_serverUrl",
+      "absUsername": "abs_username",
+      "absPassword": "abs_password",
+      "sfmUsername": "sfm_username",
+      "sfmShareUsername": "sfm_shareUsername",
+      "sfmShareSong": "sfm_shareSong",
+      "sfmHideWithSpotify": "sfm_hideWithSpotify",
+      "sfmHideWithExternalRpc": "sfm_hideWithExternalRPC",
+      "sfmStatusName": "sfm_statusName",
+      "sfmNameFormat": "sfm_nameFormat",
+      "sfmUseListeningStatus": "sfm_useListeningStatus",
+      "sfmMissingArt": "sfm_missingArt",
+      "sfmShowLogo": "sfm_showLogo",
+      "sfmAlwaysHideArt": "sfm_alwaysHideArt",
+      "tosuServerUrl": "tosu_serverUrl",
+      "tosuPrivacyMode": "tosu_privacyMode",
+      "jfServerUrl": "jf_serverUrl",
+      "jfApiKey": "jf_apiKey",
+      "jfUserId": "jf_userId",
+      "jfNameDisplay": "jf_nameDisplay",
+      "jfCustomName": "jf_customName",
+      "jfCoverType": "jf_coverType",
+      "jfEpisodeFormat": "jf_episodeFormat",
+      "jfShowEpisodeName": "jf_showEpisodeName",
+      "jfOverrideType": "jf_overrideType",
+      "jfShowPausedState": "jf_showPausedState",
+      "jfPrivacyMode": "jf_privacyMode",
+      "pxServerUrl": "px_serverUrl",
+      "pxToken": "px_token",
+      "pxUsername": "px_username",
+      "pxShowEpisodeName": "px_showEpisodeName",
+      "pxShowCover": "px_showCover",
+      "pxShowPausedState": "px_showPausedState",
+      "pxPrivacyMode": "px_privacyMode",
+      "grRefreshInterval": "gr_refreshInterval",
+      "ndServerUrl": "nd_serverUrl",
+      "ndUsername": "nd_username",
+      "ndPassword": "nd_password",
+      "ndClientId": "nd_clientId",
+      "ndShowSmallImage": "nd_showSmallImage",
+      "ndShowAlbum": "nd_showAlbum",
+      "ndAlbumArtMode": "nd_albumArtMode",
+      "ndLastfmApiKey": "nd_lastfmApiKey",
+      "ndRefreshInterval": "nd_refreshInterval",
+      "ndActivityType": "nd_activityType",
+      "ndNameString": "nd_nameString",
+      "ndDetailsString": "nd_detailsString",
+      "ndStateString": "nd_stateString",
+      "ndLargeTextString": "nd_largeTextString",
+      "ndStatusDisplayType": "nd_statusDisplayType",
+      "ndHideOnPause": "nd_hideOnPause"
+    }
+  },
+  "roleColorEverywhere": {
+    "upstreamName": "RoleColorEverywhere",
+    "settings": {
+      "chatMentions": "chatMentions",
+      "memberList": "memberList",
+      "voiceUsers": "voiceUsers",
+      "reactorsList": "reactorsList",
+      "pollResults": "pollResults",
+      "colorChatMessages": "colorChatMessages",
+      "messageSaturation": "messageSaturation"
+    }
+  },
+  "saveFavoriteGifs": {
+    "upstreamName": "SaveFavoriteGIFs",
+    "settings": {
+      "showToolboxButton": "showToolboxButton"
+    }
+  },
+  "scheduledMessages": {
+    "upstreamName": "ScheduledMessages",
+    "settings": {
+      "maxMessagesPerMinute": "maxMessagesPerMinute",
+      "checkIntervalSeconds": "checkIntervalSeconds",
+      "showNotifications": "showNotifications",
+      "showPhantomMessages": "showPhantomMessages"
+    }
+  },
+  "searchFix": {
+    "upstreamName": "SearchFix",
+    "settings": {}
+  },
+  "secretRingToneEnabler": {
+    "upstreamName": "SecretRingToneEnabler",
+    "settings": {
+      "onlySnow": "onlySnow"
+    }
+  },
+  "sedEnhanced": {
+    "upstreamName": "SedEnhanced",
+    "settings": {
+      "regexByDefault": "regexByDefault"
+    }
+  },
+  "sekaiStickers": {
+    "upstreamName": "SekaiStickers",
+    "settings": {
+      "autoCloseModal": "AutoCloseModal"
+    }
+  },
+  "sendTimestamps": {
+    "upstreamName": "SendTimestamps",
+    "settings": {
+      "replaceMessageContents": "replaceMessageContents"
+    }
+  },
+  "serverInfo": {
+    "upstreamName": "ServerInfo",
+    "settings": {
+      "sorting": "sorting"
+    }
+  },
+  "serverListIndicators": {
+    "upstreamName": "ServerListIndicators",
+    "settings": {
+      "mode": "mode"
+    }
+  },
+  "serverSearch": {
+    "upstreamName": "ServerSearch",
+    "settings": {}
+  },
+  "shikiCodeblocks": {
+    "upstreamName": "ShikiCodeblocks",
+    "settings": {
+      "theme": "theme",
+      "customTheme": "customTheme",
+      "tryDiscordHighlighter": "tryDiscordHighlighter",
+      "ignoredLanguages": "ignoredLanguages",
+      "useDevIcon": "useDevIcon",
+      "bgOpacity": "bgOpacity"
+    }
+  },
+  "showAllMessageButtons": {
+    "upstreamName": "ShowAllMessageButtons",
+    "settings": {
+      "noShiftDelete": "noShiftDelete",
+      "noShiftPin": "noShiftPin",
+      "noQuickReacts": "noQuickReacts"
+    }
+  },
+  "showBadgesInChat": {
+    "upstreamName": "ShowBadgesInChat",
+    "settings": {
+      "showEquicordDonor": "showEquicordDonor",
+      "equicordDonorPosition": "EquicordDonorPosition",
+      "showEquicordContributor": "showEquicordContributor",
+      "equicordContributorPosition": "EquicordContributorPosition",
+      "showVencordDonor": "showVencordDonor",
+      "vencordDonorPosition": "VencordDonorPosition",
+      "showVencordContributor": "showVencordContributor",
+      "vencordContributorPosition": "VencordContributorPosition",
+      "showDiscordProfile": "showDiscordProfile",
+      "discordProfilePosition": "DiscordProfilePosition",
+      "showDiscordNitro": "showDiscordNitro",
+      "discordNitroPosition": "DiscordNitroPosition"
+    }
+  },
+  "showConnections": {
+    "upstreamName": "ShowConnections",
+    "settings": {
+      "iconSize": "iconSize",
+      "iconSpacing": "iconSpacing",
+      "showGithubOrgs": "showGithubOrgs",
+      "showOnModal": "showOnModal"
+    }
+  },
+  "showHiddenChannels": {
+    "upstreamName": "ShowHiddenChannels",
+    "settings": {
+      "channelFilter": "channelFilter",
+      "channelStyle": "channelStyle",
+      "showMode": "showMode"
+    }
+  },
+  "showHiddenThings": {
+    "upstreamName": "ShowHiddenThings",
+    "settings": {
+      "showTimeouts": "showTimeouts",
+      "showInvitesPaused": "showInvitesPaused",
+      "showModView": "showModView"
+    }
+  },
+  "showMeYourName": {
+    "upstreamName": "ShowMeYourName",
+    "settings": {
+      "messages": "messages",
+      "replies": "replies",
+      "mentions": "mentions",
+      "typingIndicator": "typingIndicator",
+      "memberList": "memberList",
+      "searchAutocomplete": "searchAutocomplete",
+      "profilePopout": "profilePopout",
+      "voiceChannels": "voiceChannels",
+      "reactions": "reactions",
+      "styleDirectMessagesList": "styleDirectMessagesList",
+      "styleDirectMessagesMessages": "styleDirectMessagesMessages",
+      "styleFriendsList": "styleFriendsList",
+      "styleActiveNow": "styleActiveNow",
+      "discriminators": "discriminators",
+      "hideDefaultAtSign": "hideDefaultAtSign",
+      "truncateAllNamesWithStreamerMode": "truncateAllNamesWithStreamerMode",
+      "removeDuplicates": "removeDuplicates",
+      "ignoreFonts": "ignoreFonts",
+      "ignoreEffects": "ignoreEffects",
+      "animateEffects": "animateEffects",
+      "alwaysAnimateEffects": "alwaysAnimateEffects",
+      "gradientGlow": "gradientGlow",
+      "nameSeparator": "nameSeparator",
+      "friendNameOnlyInDirectMessages": "friendNameOnlyInDirectMessages",
+      "customNameOnlyInDirectMessages": "customNameOnlyInDirectMessages",
+      "includedNames": "includedNames",
+      "customNameColor": "customNameColor",
+      "friendNameColor": "friendNameColor",
+      "nicknameColor": "nicknameColor",
+      "displayNameColor": "displayNameColor",
+      "usernameColor": "usernameColor",
+      "triggerNameRerender": "triggerNameRerender"
+    }
+  },
+  "showMessageEmbeds": {
+    "upstreamName": "ShowMessageEmbeds",
+    "settings": {}
+  },
+  "showResourceChannels": {
+    "upstreamName": "ShowResourceChannels",
+    "settings": {}
+  },
+  "showRolesInChat": {
+    "upstreamName": "ShowRolesInChat",
+    "settings": {
+      "showBots": "showBots",
+      "useRoleColor": "useRoleColor",
+      "excludedRoles": "excludedRoles"
+    }
+  },
+  "showSongName": {
+    "upstreamName": "ShowSongName",
+    "settings": {}
+  },
+  "showTimeoutDuration": {
+    "upstreamName": "ShowTimeoutDuration",
+    "settings": {
+      "displayStyle": "displayStyle"
+    }
+  },
+  "sidebarChat": {
+    "upstreamName": "SidebarChat",
+    "settings": {
+      "persistSidebar": "persistSidebar",
+      "persistPopoutWindows": "persistPopoutWindows",
+      "persistedPopoutWindowIds": "persistedPopoutWindowIds",
+      "popoutAlwaysOnTop": "popoutAlwaysOnTop",
+      "sidebarChannelId": "sidebarChannelId"
+    }
+  },
+  "signature": {
+    "upstreamName": "Signature",
+    "settings": {
+      "name": "name",
+      "textHeader": "textHeader",
+      "showIcon": "showIcon",
+      "contextMenu": "contextMenu",
+      "isEnabled": "isEnabled"
+    }
+  },
+  "silenceUsers": {
+    "upstreamName": "SilenceUsers",
+    "settings": {
+      "mutedUserIds": "mutedUserIds"
+    }
+  },
+  "silentMessageToggle": {
+    "upstreamName": "SilentMessageToggle",
+    "settings": {
+      "silent": "silent",
+      "persistState": "persistState",
+      "autoDisable": "autoDisable"
+    }
+  },
+  "silentTyping": {
+    "upstreamName": "SilentTyping",
+    "settings": {
+      "isEnabled": "isEnabled",
+      "enabledGlobally": "enabledGlobally",
+      "hideChatBoxTypingIndicators": "hideChatBoxTypingIndicators",
+      "hideMembersListTypingIndicators": "hideMembersListTypingIndicators",
+      "hideDmListTypingIndicators": "hideDmListTypingIndicators",
+      "chatIcon": "chatIcon",
+      "chatIconLeftClickAction": "chatIconLeftClickAction",
+      "chatIconMiddleClickAction": "chatIconMiddleClickAction",
+      "chatIconRightClickAction": "chatIconRightClickAction",
+      "chatContextMenu": "chatContextMenu",
+      "defaultHidden": "defaultHidden",
+      "alwaysEnableInActiveVoiceChat": "alwaysEnableInActiveVoiceChat",
+      "temporaryEnableThresholdServers": "temporaryEnableThresholdServers",
+      "temporaryEnableThresholdDirectMessages": "temporaryEnableThresholdDirectMessages",
+      "enabledLocations": "enabledLocations",
+      "disabledLocations": "disabledLocations"
+    }
+  },
+  "snowfall": {
+    "upstreamName": "Snowfall",
+    "settings": {
+      "typeOfSnow": "typeOfSnow",
+      "maxSize": "maxSize",
+      "speed": "speed",
+      "flakesPerSecond": "flakesPerSecond"
+    }
+  },
+  "songLink": {
+    "upstreamName": "SongLink",
+    "settings": {
+      "servicesSettings": "servicesSettings",
+      "userCountry": "userCountry",
+      "includeMetadata": "includeMetadata"
+    }
+  },
+  "songSpotlight": {
+    "upstreamName": "SongSpotlight",
+    "settings": {
+      "collapseSongList": "collapseSongList",
+      "profileSongsLimit": "profileSongsLimit",
+      "previewVolume": "previewVolume"
+    }
+  },
+  "sortFriends": {
+    "upstreamName": "SortFriends",
+    "settings": {
+      "showDates": "showDates"
+    }
+  },
+  "splitLargeMessages": {
+    "upstreamName": "SplitLargeMessages",
+    "settings": {
+      "sendDelay": "sendDelay",
+      "splitMode": "splitMode",
+      "splitInSlowmode": "splitInSlowmode",
+      "slowmodeMax": "slowmodeMax"
+    }
+  },
+  "spotifyCrack": {
+    "upstreamName": "SpotifyCrack",
+    "settings": {
+      "noSpotifyAutoPause": "noSpotifyAutoPause",
+      "keepSpotifyActivityOnIdle": "keepSpotifyActivityOnIdle"
+    }
+  },
+  "spotifyShareCommands": {
+    "upstreamName": "SpotifyShareCommands",
+    "settings": {}
+  },
+  "startupTimings": {
+    "upstreamName": "StartupTimings",
+    "settings": {}
+  },
+  "statusPresets": {
+    "upstreamName": "StatusPresets",
+    "settings": {}
+  },
+  "statusWhileActive": {
+    "upstreamName": "StatusWhileActive",
+    "settings": {
+      "statusToSet": "statusToSet"
+    }
+  },
+  "steamStatusSync": {
+    "upstreamName": "SteamStatusSync",
+    "settings": {
+      "onlineStatus": "onlineStatus",
+      "idleStatus": "idleStatus",
+      "dndStatus": "dndStatus",
+      "invisibleStatus": "invisibleStatus",
+      "goInvisibleIfActivityIsHidden": "goInvisibleIfActivityIsHidden"
+    }
+  },
+  "stickerBlocker": {
+    "upstreamName": "StickerBlocker",
+    "settings": {
+      "showGif": "showGif",
+      "showMessage": "showMessage",
+      "showButton": "showButton",
+      "blockedStickers": "blockedStickers"
+    }
+  },
+  "stickerPaste": {
+    "upstreamName": "StickerPaste",
+    "settings": {}
+  },
+  "stopAutoUnread": {
+    "upstreamName": "StopAutoUnread",
+    "settings": {}
+  },
+  "streaks": {
+    "upstreamName": "Streaks",
+    "settings": {
+      "showOnSelf": "showOnSelf",
+      "showOutsideDms": "showOutsideDMs",
+      "eliteColor": "eliteColor",
+      "diamondColor": "diamondColor",
+      "platinumColor": "platinumColor",
+      "goldColor": "goldColor",
+      "silverColor": "silverColor",
+      "bronzeColor": "bronzeColor",
+      "defaultColor": "defaultColor"
+    }
+  },
+  "streamerModeOn": {
+    "upstreamName": "StreamerModeOn",
+    "settings": {}
+  },
+  "streamingCodecDisabler": {
+    "upstreamName": "StreamingCodecDisabler",
+    "settings": {
+      "disableAv1Codec": "disableAv1Codec",
+      "disableH265Codec": "disableH265Codec",
+      "disableH264Codec": "disableH264Codec",
+      "disableVp8Codec": "disableVP8Codec",
+      "disableVp9Codec": "disableVP9Codec"
+    }
+  },
+  "superReactionTweaks": {
+    "upstreamName": "SuperReactionTweaks",
+    "settings": {
+      "superReactByDefault": "superReactByDefault",
+      "unlimitedSuperReactionPlaying": "unlimitedSuperReactionPlaying",
+      "superReactionPlayingLimit": "superReactionPlayingLimit"
+    }
+  },
+  "talkInReverse": {
+    "upstreamName": "TalkInReverse",
+    "settings": {}
+  },
+  "textReplace": {
+    "upstreamName": "TextReplace",
+    "settings": {
+      "stringRules": "stringRules",
+      "regexRules": "regexRules"
+    }
+  },
+  "themeAttributes": {
+    "upstreamName": "ThemeAttributes",
+    "settings": {}
+  },
+  "themeLibrary": {
+    "upstreamName": "ThemeLibrary",
+    "settings": {
+      "hideWarningCard": "hideWarningCard"
+    }
+  },
+  "tidalEmbeds": {
+    "upstreamName": "TidalEmbeds",
+    "settings": {}
+  },
+  "timezones": {
+    "upstreamName": "Timezones",
+    "settings": {
+      "showOwnTimezone": "showOwnTimezone",
+      "twentyFourHourFormat": "twentyFourHourFormat",
+      "showTimezoneInfo": "showTimezoneInfo",
+      "showMessageHeaderTime": "showMessageHeaderTime",
+      "recipientTimezoneInDms": "recipientTimezoneInDms",
+      "showProfileTime": "showProfileTime",
+      "useDatabase": "useDatabase",
+      "preferDatabaseOverLocal": "preferDatabaseOverLocal",
+      "showLocalTimezone": "showLocalTimezone",
+      "databaseUrl": "databaseUrl",
+      "askedTimezone": "askedTimezone"
+    }
+  },
+  "title": {
+    "upstreamName": "Title",
+    "settings": {
+      "title": "title"
+    }
+  },
+  "toastNotifications": {
+    "upstreamName": "ToastNotifications",
+    "settings": {
+      "position": "position",
+      "timeout": "timeout",
+      "opacity": "opacity",
+      "maxNotifications": "maxNotifications",
+      "disableInStreamerMode": "disableInStreamerMode",
+      "respectDoNotDisturb": "respectDoNotDisturb",
+      "directMessages": "directMessages",
+      "groupMessages": "groupMessages",
+      "friendServerNotifications": "friendServerNotifications",
+      "ignoreUsers": "ignoreUsers",
+      "notifyFor": "notifyFor"
+    }
+  },
+  "toggleVideoBind": {
+    "upstreamName": "ToggleVideoBind",
+    "settings": {
+      "keyBind": "keyBind",
+      "reqCtrl": "reqCtrl",
+      "reqShift": "reqShift",
+      "reqAlt": "reqAlt"
+    }
+  },
+  "toneIndicators": {
+    "upstreamName": "ToneIndicators",
+    "settings": {
+      "prefix": "prefix",
+      "customIndicators": "customIndicators"
+    }
+  },
+  "translate": {
+    "upstreamName": "Translate",
+    "settings": {
+      "receivedInput": "receivedInput",
+      "receivedOutput": "receivedOutput",
+      "sentInput": "sentInput",
+      "sentOutput": "sentOutput",
+      "service": "service",
+      "deeplApiKey": "deeplApiKey",
+      "kagiSession": "kagiSession",
+      "autoTranslate": "autoTranslate",
+      "showAutoTranslateTooltip": "showAutoTranslateTooltip",
+      "dismissedAutoTranslateAlert": "dismissedAutoTranslateAlert"
+    }
+  },
+  "translatePlus": {
+    "upstreamName": "TranslatePlus",
+    "settings": {
+      "target": "target",
+      "toki": "toki",
+      "sitelen": "sitelen",
+      "shavian": "shavian"
+    }
+  },
+  "triviaAi": {
+    "upstreamName": "TriviaAI",
+    "settings": {
+      "apiKey": "apiKey",
+      "model": "model",
+      "systemPrompt": "systemPrompt",
+      "maxTokens": "maxTokens",
+      "endpoint": "endpoint",
+      "context": "context",
+      "passMessageAuthorName": "passMessageAuthorName",
+      "treatSelfAsAssistant": "treatSelfAsAssistant",
+      "mode": "mode",
+      "supportImages": "supportImages",
+      "sendImagesAsBase64": "sendImagesAsBase64"
+    }
+  },
+  "typingIndicator": {
+    "upstreamName": "TypingIndicator",
+    "settings": {
+      "includeCurrentChannel": "includeCurrentChannel",
+      "includeMutedChannels": "includeMutedChannels",
+      "includeIgnoredUsers": "includeIgnoredUsers",
+      "includeBlockedUsers": "includeBlockedUsers",
+      "indicatorMode": "indicatorMode"
+    }
+  },
+  "typingTweaks": {
+    "upstreamName": "TypingTweaks",
+    "settings": {
+      "showAvatars": "showAvatars",
+      "showRoleColors": "showRoleColors",
+      "alternativeFormatting": "alternativeFormatting",
+      "amITyping": "amITyping"
+    }
+  },
+  "usrbg": {
+    "upstreamName": "USRBG",
+    "settings": {
+      "nitroFirst": "nitroFirst",
+      "voiceBackground": "voiceBackground"
+    }
+  },
+  "unindent": {
+    "upstreamName": "Unindent",
+    "settings": {}
+  },
+  "unitConverter": {
+    "upstreamName": "UnitConverter",
+    "settings": {
+      "myUnits": "myUnits"
+    }
+  },
+  "universalMention": {
+    "upstreamName": "UniversalMention",
+    "settings": {
+      "globalMention": "globalMention",
+      "onlyDmUsers": "onlyDMUsers"
+    }
+  },
+  "unlimitedAccounts": {
+    "upstreamName": "UnlimitedAccounts",
+    "settings": {
+      "maxAccounts": "maxAccounts"
+    }
+  },
+  "unlockedAvatarZoom": {
+    "upstreamName": "UnlockedAvatarZoom",
+    "settings": {
+      "zoomMultiplier": "zoomMultiplier"
+    }
+  },
+  "unreadCountBadge": {
+    "upstreamName": "UnreadCountBadge",
+    "settings": {
+      "showOnMutedChannels": "showOnMutedChannels",
+      "notificationCountLimit": "notificationCountLimit"
+    }
+  },
+  "unsuppressEmbeds": {
+    "upstreamName": "UnsuppressEmbeds",
+    "settings": {}
+  },
+  "urlHighlighter": {
+    "upstreamName": "UrlHighlighter",
+    "settings": {
+      "boldUrls": "boldUrls",
+      "highlightEmbeds": "highlightEmbeds"
+    }
+  },
+  "userMessagesPronouns": {
+    "upstreamName": "UserMessagesPronouns",
+    "settings": {
+      "pronounsFormat": "pronounsFormat",
+      "showSelf": "showSelf"
+    }
+  },
+  "userPfp": {
+    "upstreamName": "UserPFP",
+    "settings": {
+      "overrideServerAvatars": "overrideServerAvatars",
+      "preferNitro": "preferNitro",
+      "databaseSource": "databaseSource"
+    }
+  },
+  "userVoiceShow": {
+    "upstreamName": "UserVoiceShow",
+    "settings": {
+      "showInUserProfileModal": "showInUserProfileModal",
+      "showInMemberList": "showInMemberList",
+      "showInMessages": "showInMessages"
+    }
+  },
+  "vcPanelSettings": {
+    "upstreamName": "VCPanelSettings",
+    "settings": {
+      "uncollapseSettingsByDefault": "uncollapseSettingsByDefault",
+      "outputVolume": "outputVolume",
+      "inputVolume": "inputVolume",
+      "outputDevice": "outputDevice",
+      "inputDevice": "inputDevice",
+      "camera": "camera",
+      "showOutputVolumeHeader": "showOutputVolumeHeader",
+      "showInputVolumeHeader": "showInputVolumeHeader",
+      "showOutputDeviceHeader": "showOutputDeviceHeader",
+      "showInputDeviceHeader": "showInputDeviceHeader",
+      "showVideoDeviceHeader": "showVideoDeviceHeader"
+    }
+  },
+  "validReply": {
+    "upstreamName": "ValidReply",
+    "settings": {}
+  },
+  "validUser": {
+    "upstreamName": "ValidUser",
+    "settings": {}
+  },
+  "vcNarrator": {
+    "upstreamName": "VcNarrator",
+    "settings": {
+      "volume": "volume",
+      "rate": "rate",
+      "sayOwnName": "sayOwnName",
+      "latinOnly": "latinOnly",
+      "joinMessage": "joinMessage",
+      "leaveMessage": "leaveMessage",
+      "moveMessage": "moveMessage",
+      "muteMessage": "muteMessage",
+      "unmuteMessage": "unmuteMessage",
+      "deafenMessage": "deafenMessage",
+      "undeafenMessage": "undeafenMessage"
+    }
+  },
+  "viewIcons": {
+    "upstreamName": "ViewIcons",
+    "settings": {
+      "format": "format",
+      "imgSize": "imgSize"
+    }
+  },
+  "viewRaw": {
+    "upstreamName": "ViewRaw",
+    "settings": {
+      "clickMethod": "clickMethod",
+      "messageContextMenu": "messageContextMenu",
+      "sortKeys": "sortKeys",
+      "stripSensitiveData": "stripSensitiveData"
+    }
+  },
+  "voiceButtons": {
+    "upstreamName": "VoiceButtons",
+    "settings": {
+      "showChatButton": "showChatButton",
+      "showMuteButton": "showMuteButton",
+      "showDeafenButton": "showDeafenButton",
+      "muteSoundboard": "muteSoundboard",
+      "disableVideo": "disableVideo",
+      "useServer": "useServer",
+      "serverSelf": "serverSelf",
+      "showButtonsSelf": "showButtonsSelf",
+      "whichNameToShow": "whichNameToShow",
+      "buttonPosition": "buttonPosition"
+    }
+  },
+  "voiceChannelLog": {
+    "upstreamName": "VoiceChannelLog",
+    "settings": {
+      "logJoinLeave": "logJoinLeave",
+      "logSoundboard": "logSoundboard",
+      "logMuteDeafen": "logMuteDeafen",
+      "logVideo": "logVideo",
+      "logStream": "logStream",
+      "logActivity": "logActivity",
+      "ignoreBlockedUsers": "ignoreBlockedUsers",
+      "soundboardFileType": "soundboardFileType",
+      "soundboardVolume": "soundboardVolume"
+    }
+  },
+  "voiceChatDoubleClick": {
+    "upstreamName": "VoiceChatDoubleClick",
+    "settings": {}
+  },
+  "voiceChatUtilities": {
+    "upstreamName": "VoiceChatUtilities",
+    "settings": {
+      "waitAfter": "waitAfter",
+      "waitSeconds": "waitSeconds"
+    }
+  },
+  "voiceDownload": {
+    "upstreamName": "VoiceDownload",
+    "settings": {}
+  },
+  "voiceJoinMessages": {
+    "upstreamName": "VoiceJoinMessages",
+    "settings": {
+      "friendDirectMessages": "friendDirectMessages",
+      "friendDirectMessagesShowMembers": "friendDirectMessagesShowMembers",
+      "friendDirectMessagesShowMemberCount": "friendDirectMessagesShowMemberCount",
+      "friendDirectMessagesSelf": "friendDirectMessagesSelf",
+      "friendDirectMessagesSilent": "friendDirectMessagesSilent",
+      "allowedFriends": "allowedFriends",
+      "ignoredFriends": "ignoredFriends",
+      "ignoreBlockedUsers": "ignoreBlockedUsers"
+    }
+  },
+  "voiceMessageTranscriber": {
+    "upstreamName": "VoiceMessageTranscriber",
+    "settings": {
+      "embed": "embed",
+      "maintainHorizontal": "maintainHorizontal",
+      "selectedModel": "selectedModel",
+      "useGpu": "useGpu",
+      "quantized": "quantized"
+    }
+  },
+  "voiceMessages": {
+    "upstreamName": "VoiceMessages",
+    "settings": {
+      "noiseSuppression": "noiseSuppression",
+      "echoCancellation": "echoCancellation"
+    }
+  },
+  "voiceMessagesInBackground": {
+    "upstreamName": "VoiceMessagesInBackground",
+    "settings": {}
+  },
+  "voiceRejoin": {
+    "upstreamName": "VoiceRejoin",
+    "settings": {
+      "rejoinDelay": "rejoinDelay",
+      "rejoinTimeout": "rejoinTimeout",
+      "preventReconnectIfCallEnded": "preventReconnectIfCallEnded",
+      "applyOnlyToDms": "applyOnlyToDms"
+    }
+  },
+  "voiceStats": {
+    "upstreamName": "VoiceStats",
+    "settings": {}
+  },
+  "volumeBooster": {
+    "upstreamName": "VolumeBooster",
+    "settings": {
+      "multiplier": "multiplier"
+    }
+  },
+  "waitForSlot": {
+    "upstreamName": "WaitForSlot",
+    "settings": {
+      "autoJoin": "autoJoin",
+      "notificationSound": "notificationSound"
+    }
+  },
+  "whitelistedEmojis": {
+    "upstreamName": "WhitelistedEmojis",
+    "settings": {
+      "defaultEmojis": "defaultEmojis",
+      "serverEmojis": "serverEmojis",
+      "disableToasts": "disableToasts"
+    }
+  },
+  "whoReacted": {
+    "upstreamName": "WhoReacted",
+    "settings": {
+      "clickableAvatars": "clickableAvatars"
+    }
+  },
+  "whosWatching": {
+    "upstreamName": "WhosWatching",
+    "settings": {
+      "showPanel": "showPanel"
+    }
+  },
+  "wigglyText": {
+    "upstreamName": "WigglyText",
+    "settings": {
+      "intensity": "intensity"
+    }
+  },
+  "writeUpperCase": {
+    "upstreamName": "WriteUpperCase",
+    "settings": {
+      "blockedWords": "blockedWords"
+    }
+  },
+  "xsOverlay": {
+    "upstreamName": "XSOverlay",
+    "settings": {
+      "webSocketPort": "webSocketPort",
+      "preferUdp": "preferUDP",
+      "botNotifications": "botNotifications",
+      "serverNotifications": "serverNotifications",
+      "dmNotifications": "dmNotifications",
+      "groupDmNotifications": "groupDmNotifications",
+      "callNotifications": "callNotifications",
+      "pingColor": "pingColor",
+      "channelPingColor": "channelPingColor",
+      "soundPath": "soundPath",
+      "timeout": "timeout",
+      "lengthBasedTimeout": "lengthBasedTimeout",
+      "opacity": "opacity",
+      "volume": "volume"
+    }
+  },
+  "zipPreview": {
+    "upstreamName": "ZipPreview",
+    "settings": {}
+  }
+}
