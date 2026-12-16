@@ -72,6 +72,7 @@ jobs:
             plugins)
               paths=(
                 pkgs/equicord/default.nix pkgs/equicord/bun.lock
+                pkgs/equicord/phoenix.nix
                 pkgs/vencord/default.nix pkgs/vencord/bun.lock
                 pkgs/generate-options docs/site.nix pkgs/goofcord/default.nix
                 pkgs/goofcord/bun.lock

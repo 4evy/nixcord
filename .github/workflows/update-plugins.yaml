@@ -31,6 +31,7 @@ on:
       - "pkgs/build-client-mod/**"
       - "pkgs/bun/**"
       - "pkgs/equicord/default.nix"
+      - "pkgs/equicord/phoenix.nix"
       - "pkgs/equicord/*.patch"
       - "pkgs/vencord/default.nix"
       - "pkgs/goofcord/**"
@@ -100,6 +101,7 @@ jobs:
           set -o errexit -o nounset -o pipefail
           nix run .#update-plugins
           nix run .#update -- sunbird
+          nix run .#update -- equicord-phoenix
 
       - name: Refresh shared Bun dependencies and generate plugin options
         env:
@@ -197,6 +199,10 @@ jobs:
         run: |
           set -o errexit -o nounset -o pipefail
           packages=(.#equicord .#vencord)
+          if [[ "$EXPECTED_SYSTEM" != "aarch64-linux" ]] &&
+            ! git diff --quiet HEAD -- pkgs/equicord/phoenix.nix; then
+            packages+=(.#equicord-phoenix)
+          fi
           # Sunbird also supplies the expiry patcher used by standalone Phoenix
           if ! git diff --quiet HEAD -- pkgs/sunbird/default.nix; then
             channels=(stable ptb canary development)
