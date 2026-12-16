@@ -53,6 +53,45 @@ describe('convertSettingsJsonToNix', () => {
     await expectNixParses(result.output);
   });
 
+  test('keeps Sunbird preferences beside explicit choices and preserves custom IDs', async () => {
+    const result = convertSettingsJsonToNix(
+      JSON.stringify({
+        enabled: ['message-latency', 'my-plugin'],
+        disabled: ['call-timer'],
+        settings: {
+          'message-latency': { threshold: 1.5, showBots: true },
+          'desktop-themes': { theme: 'Midnight' },
+        },
+      })
+    );
+
+    expect(result.output).toContain('programs.nixcord.config.plugins.sunbird = {');
+    expect(result.output).toContain('call-timer.enable = false;');
+    expect(result.output).toContain('my-plugin.enable = true;');
+    expect(result.output).toMatch(
+      /message-latency = \{\s+enable = true;\s+threshold = 1\.5;\s+showBots = true;/
+    );
+    expect(result.output).toMatch(/desktop-themes = \{\s+theme = "Midnight";\s+\};/);
+    expect(result.requiredSunbirdBundles).toEqual(['my-plugin']);
+    await expectNixParses(result.output);
+  });
+
+  test('splits Equicord Phoenix options from raw settings without losing false values', async () => {
+    const result = convertSettingsJsonToNix(
+      JSON.stringify({
+        'plugins.CallTimer.enabled': false,
+        'plugins.CallTimer.showSeconds': false,
+        'plugins.CallTimer.customKey': 'value',
+      })
+    );
+
+    expect(result.output).toContain('programs.nixcord.config.plugins.equicordPhoenix = {');
+    expect(result.output).toMatch(/callTimer = \{\s+enable = false;\s+showSeconds = false;/);
+    expect(result.output).toContain('programs.nixcord.discord.phoenix.equicord.settings = {');
+    expect(result.output).toContain('"plugins.CallTimer.customKey" = "value";');
+    await expectNixParses(result.output);
+  });
+
   test('accepts a direct plugins object and omits disabled plugin enables', async () => {
     const result = convertSettingsJsonToNix(
       JSON.stringify({
@@ -259,9 +298,9 @@ describe('convertSettingsJsonToNix', () => {
   });
 
   test('throws a useful error when no plugin map exists', async () => {
-    expect(() => convertSettingsJsonToNix(JSON.stringify({ settings: { useQuickCss: true } }))).toThrow(
-      'Expected Vencord/Equicord settings with a plugins object.'
-    );
+    expect(() =>
+      convertSettingsJsonToNix(JSON.stringify({ settings: { useQuickCss: true } }))
+    ).toThrow('Expected Vencord/Equicord settings with a plugins object.');
   });
 
   test('throws when the input only contains default or disabled settings', async () => {

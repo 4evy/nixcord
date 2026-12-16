@@ -4,7 +4,8 @@ let
   testLib = import ./lib { inherit pkgs; };
   config = testLib.eval.darwin {
     enable = true;
-    discord.vencord.enable = true;
+    discord.electron.enable = true;
+    discord.electron.clientMod = "vencord";
     dorion.enable = true;
   };
   inherit (config.system) activationScripts;

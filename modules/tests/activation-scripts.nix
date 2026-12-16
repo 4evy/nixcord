@@ -13,7 +13,7 @@ let
       else
         "/home/testuser/.config";
     configDir = "${testRoot}/Vencord";
-    discord = {
+    discord.electron = {
       branches = [
         "stable"
         "ptb"

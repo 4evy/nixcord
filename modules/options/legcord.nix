@@ -12,11 +12,16 @@
       type = lib.types.path;
       description = "Directory containing Legcord's `storage/settings.json` and bundled mods.";
     };
-    vencord = {
-      enable = lib.options.mkEnableOption "a Vencord bundle for Legcord, including `userPlugins`";
-    };
-    equicord = {
-      enable = lib.options.mkEnableOption "an Equicord bundle for Legcord, including `userPlugins`";
+    clientMod = lib.options.mkOption {
+      type = lib.types.nullOr (
+        lib.types.enum [
+          "vencord"
+          "equicord"
+        ]
+      );
+      default = null;
+      example = "vencord";
+      description = "Mod to bundle with Legcord, including `userPlugins`. Null leaves mod management to Legcord.";
     };
     settings = lib.options.mkOption {
       type = lib.types.attrsOf (pkgs.formats.json { }).type;

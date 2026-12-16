@@ -109,12 +109,12 @@ in
     let
       config = testLib.eval.hm {
         enable = true;
-        discord.package = stubDiscordPackage;
+        discord.electron.enable = true;
+        discord.electron.package = stubDiscordPackage;
       };
       overrideArgs = config.programs.nixcord.finalPackage.discord.passthru.overrideArgs;
     in
-    assert !config.programs.nixcord.discord.vencord.enable;
-    assert !config.programs.nixcord.discord.equicord.enable;
+    assert config.programs.nixcord.discord.electron.clientMod == null;
     assert !overrideArgs.withVencord;
     assert !overrideArgs.withEquicord;
     true;
@@ -123,12 +123,12 @@ in
     let
       config = testLib.eval.hm {
         enable = true;
-        discord.package = stubDiscordPackage;
-        discord.equicord.enable = true;
+        discord.electron.enable = true;
+        discord.electron.package = stubDiscordPackage;
+        discord.electron.clientMod = "equicord";
       };
       overrideArgs = config.programs.nixcord.finalPackage.discord.passthru.overrideArgs;
     in
-    assert !config.programs.nixcord.discord.vencord.enable;
     assert !overrideArgs.withVencord;
     assert overrideArgs.withEquicord == true;
     assert lib.strings.hasSuffix "Equicord" (toString config.programs.nixcord.configDir);
@@ -138,7 +138,7 @@ in
     let
       config = testLib.eval.hm (
         recursiveUpdate baseConfig {
-          discord.settings = {
+          discord.electron.settings = {
             BACKGROUND_COLOR = "#2c2d32";
             USE_NEW_UPDATER = true;
           };
@@ -161,7 +161,7 @@ in
       ];
       config = testLib.eval.hm (
         recursiveUpdate baseConfig {
-          discord = {
+          discord.electron = {
             package = stubDiscordPackageWithStringArgs;
             inherit commandLineArgs;
           };
@@ -176,10 +176,9 @@ in
     let
       config = testLib.eval.hm (
         recursiveUpdate baseConfig {
-          discord = {
+          discord.electron = {
             package = stubDiscordPackageWithoutKrisp;
-            vencord.enable = false;
-            equicord.enable = true;
+            clientMod = "equicord";
           };
         }
       );
@@ -193,7 +192,7 @@ in
     let
       config = testLib.eval.hm (
         recursiveUpdate baseConfig {
-          discord = {
+          discord.electron = {
             package = stubDiscordPackage;
             krisp.enable = true;
           };
@@ -208,7 +207,6 @@ in
     let
       config = testLib.eval.hm {
         enable = true;
-        discord.enable = false;
         vesktop = {
           enable = true;
           package = stubVesktopPackage;
@@ -227,8 +225,7 @@ in
     let
       config = testLib.eval.hm {
         enable = true;
-        discord.enable = false;
-        discord.equicord.package = stubEquicordPackage;
+        equicord.package = stubEquicordPackage;
         equibop = {
           enable = true;
           package = stubEquibopPackage;
@@ -248,7 +245,6 @@ in
     let
       config = testLib.eval.hm {
         enable = true;
-        discord.enable = false;
         equibop = {
           enable = true;
           package = stubEquibopPackage;
@@ -265,7 +261,6 @@ in
     let
       config = testLib.eval.hm {
         enable = true;
-        discord.enable = false;
         equibop = {
           enable = true;
           package = stubEquibopPackage;
@@ -281,7 +276,6 @@ in
     let
       config = testLib.eval.hm {
         enable = true;
-        discord.enable = false;
         quickCss = "body { color: purple; }";
         config = {
           useQuickCss = true;
@@ -344,7 +338,6 @@ in
       inherit (testLib.fixtures.plugins) firstEquicordOnly firstVencordOnly;
       config = testLib.eval.hm {
         enable = true;
-        discord.enable = false;
         goofcord = {
           enable = true;
           installPackage = false;
@@ -374,7 +367,6 @@ in
     let
       config = testLib.eval.hm {
         enable = true;
-        discord.enable = false;
         dorion.enable = true;
       };
     in
@@ -385,7 +377,6 @@ in
     let
       config = testLib.eval.hm {
         enable = true;
-        discord.enable = false;
         goofcord = {
           enable = true;
           installPackage = false;

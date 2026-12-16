@@ -4,7 +4,7 @@ let
 
   mkInstalledPackages =
     cfg: finalPackages:
-    lib.lists.optionals (cfg.discord.enable && cfg.discord.installPackage) (
+    lib.lists.optionals (cfg.discord.electron.enable && cfg.discord.electron.installPackage) (
       lib.attrsets.attrVals (getDiscordBranches cfg) finalPackages.discordBranches
     )
     ++ lib.lists.optional (

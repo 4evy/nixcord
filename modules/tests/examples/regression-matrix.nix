@@ -26,11 +26,9 @@ let
     expected:
     sort (
       lib.lists.optionals expected.discord (
-        [
-          "discord-quick-css"
-          "discord-settings"
-        ]
+        [ "discord-settings" ]
         ++ lib.lists.optionals (expected.discordMod != null) [
+          "discord-quick-css"
           "${expected.discordMod}-settings"
           "discord-theme-regression"
         ]

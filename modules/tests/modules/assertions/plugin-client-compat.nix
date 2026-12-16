@@ -12,8 +12,8 @@ in
     let
       messages = hmMessages {
         enable = true;
-        discord.vencord.enable = true;
-        discord.equicord.enable = false;
+        discord.electron.enable = true;
+        discord.electron.clientMod = "vencord";
         vesktop.enable = false;
         equibop.enable = false;
         config.plugins.${firstEquicordOnly}.enable = true;
@@ -27,8 +27,8 @@ in
     let
       messages = hmMessages {
         enable = true;
-        discord.vencord.enable = false;
-        discord.equicord.enable = true;
+        discord.electron.enable = true;
+        discord.electron.clientMod = "equicord";
         vesktop.enable = false;
         equibop.enable = false;
         config.plugins.${firstVencordOnly}.enable = true;
@@ -42,7 +42,6 @@ in
     let
       messages = hmMessages {
         enable = true;
-        discord.enable = false;
         vesktop.enable = true;
         extraConfig.plugins.${firstEquicordOnly}.enable = true;
         vesktopConfig.plugins.${firstEquicordOnly}.regressionSetting = true;
@@ -58,7 +57,6 @@ in
         client:
         hmMessages {
           enable = true;
-          discord.enable = false;
           vesktop.enable = client == "vencord";
           equibop.enable = client == "equicord";
           config.plugins.${if client == "vencord" then firstVencordOnly else firstEquicordOnly}.enable = true;

@@ -5,7 +5,8 @@ let
   destinationRoot = "/tmp/hm-writable-files-test";
   config = testLib.eval.hm {
     enable = true;
-    discord.vencord.enable = true;
+    discord.electron.enable = true;
+    discord.electron.clientMod = "vencord";
     configDir = "${destinationRoot}/Vencord";
     config.plugins.alwaysAnimate.enable = true;
   };

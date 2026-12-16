@@ -2,7 +2,6 @@
 import {
   exampleClass,
   linkClass,
-  literalCodeClass,
   paragraphClass,
   stepsClass,
   subheadingClass,
@@ -46,6 +45,63 @@ const rowsClass =
       <InstallationGuide withoutFlakes bind:selectedSetup />
     </Guide>
 
+    <Guide id="sec-migration">
+      <p class={paragraphClass}>
+        Under <code>programs.nixcord</code>, keep <code>enable = true</code>
+        and explicitly enable each client you want. Older Electron settings
+        can still turn on Electron during migration. Follow the warnings
+        to replace deprecated options.
+      </p>
+      <dl class={rowsClass}>
+        <div>
+          <dt>Discord Electron</dt>
+          <dd>
+            Replace <code>discord.enable = true</code> with
+            <code>discord.electron.enable = true</code>. Add it if you relied
+            on the old default. If you only use another client, remove
+            <code>discord.enable = false</code> and any old Electron settings.
+            Move Electron options such as <code>discord.branches</code> to
+            <code>discord.electron.branches</code>. Remove
+            <code>discord.silenceNoModClientWarning</code>; unmodded clients
+            no longer trigger a warning.
+          </dd>
+        </div>
+        <div>
+          <dt>Client mods</dt>
+          <dd>
+            Replace <code>discord.vencord.enable = true</code> with
+            <code>discord.electron.clientMod = "vencord"</code>. Use
+            <code>"equicord"</code> for Equicord. Replace Legcord’s mod
+            switches with <code>legcord.clientMod</code> in the same way.
+            For Phoenix, replace <code>discord.phoenix.sunbird.enable</code>
+            or <code>discord.phoenix.equicord.enable</code> with
+            <code>discord.phoenix.clientMod</code> set to <code>"sunbird"</code>
+            or <code>"equicord"</code>. Omit the selector for no mod.
+          </dd>
+        </div>
+        <div>
+          <dt>Mod packages</dt>
+          <dd>
+            Move <code>discord.vencord.package</code> to
+            <code>vencord.package</code> and <code>discord.equicord.package</code>
+            to <code>equicord.package</code>. Phoenix keeps its own packages.
+          </dd>
+        </div>
+        <div>
+          <dt>Plugins and themes</dt>
+          <dd>
+            Move <code>discord.phoenix.sunbird.config.plugins</code> to
+            <code>config.plugins.sunbird</code> and
+            <code>discord.phoenix.equicord.config.plugins</code> to
+            <code>config.plugins.equicordPhoenix</code>. Keep the plugin
+            names and settings. Move <code>discord.phoenix.sunbird.config.themes</code>
+            to <code>discord.phoenix.sunbird.themes</code>. Electron plugin
+            paths under <code>config.plugins</code> stay the same.
+          </dd>
+        </div>
+      </dl>
+    </Guide>
+
     <Guide id="sec-phoenix">
       <div class={exampleClass}>
         <div>
@@ -86,8 +142,8 @@ const rowsClass =
               with <code>useFHSEnv = true</code>.
             </p>
             <p class={paragraphClass}>
-              On x86-64 Linux and Apple silicon macOS, keep
-              <code>discord.enable = true</code> and allow both
+              On x86-64 Linux and Apple silicon macOS, set
+              <code>discord.electron.enable = true</code> and allow both
               <code>discord</code> and <code>discord-phoenix</code> to
               install both clients.
             </p>
@@ -99,8 +155,7 @@ const rowsClass =
       <h4 class={subheadingClass}>Add Sunbird plugins</h4>
       <p class={paragraphClass}>
         Uncomment the <a class={linkClass} href="https://sunbird.tools/">Sunbird</a>
-        block and remove the two <code>my-plugin</code> lines unless you
-        supply a bundle. On macOS, also allow <code>"insert-dylib"</code>.
+        settings above. On macOS, also allow <code>"insert-dylib"</code>.
         Rebuild and reopen Phoenix. Browse plugins in
         <strong>User Settings → Sunbird Settings</strong>.
       </p>
@@ -114,8 +169,15 @@ const rowsClass =
         <div>
           <dt>Plugin settings</dt>
           <dd>
-            Under <code>sunbird.config.plugins</code>, use Sunbird’s plugin
-            IDs and place preferences beside <code>enable</code>.
+            Under <code>config.plugins.sunbird</code>, use Sunbird’s
+            original plugin IDs. Set <code>enable = true</code> to bundle
+            and enable a catalog plugin, <code>false</code> to disable it,
+            or leave it at <code>null</code> to keep its default. Set
+            preferences such as
+            <a class={linkClass} href="#opt-programs.nixcord.config.plugins.sunbird.message-latency.threshold">
+              <code>message-latency.threshold</code></a>
+            beside <code>enable</code>. Nixcord checks known preferences
+            and also accepts new keys and custom plugin IDs.
           </dd>
         </div>
         <div>
@@ -124,14 +186,19 @@ const rowsClass =
             Map each plugin ID to a compiled <code>.js</code> or
             <code>.wasm</code> file in
             <a class={linkClass} href="#opt-programs.nixcord.discord.phoenix.sunbird.userPlugins">
-              <code>sunbird.userPlugins</code></a>
-            (formerly <code>sunbird.plugins</code>). Enable the same ID
-            in <code>sunbird.config.plugins</code>.
+              <code>discord.phoenix.sunbird.userPlugins</code></a>.
+            Enable the same ID in <code>config.plugins.sunbird</code>.
           </dd>
         </div>
         <div>
           <dt>Native themes</dt>
-          <dd><code>sunbird.config.themes</code></dd>
+          <dd>
+            Add theme files to
+            <a class={linkClass} href="#opt-programs.nixcord.discord.phoenix.sunbird.themes">
+              <code>discord.phoenix.sunbird.themes</code></a>.
+            Set <code>config.plugins.sunbird.desktop-themes.enable = true</code> and
+            select a theme in Sunbird.
+          </dd>
         </div>
       </dl>
       <div class="mt-4 flex flex-wrap gap-x-6 text-sm font-medium">
@@ -145,27 +212,26 @@ const rowsClass =
           <p class={paragraphClass}>
             On x86-64 Linux and Apple silicon macOS, you can use the
             experimental Equicord-2 runtime instead of Sunbird. Add this
-            block inside <code>discord.phoenix</code> above. On macOS,
+            block inside <code>programs.nixcord</code> above. On macOS,
             also allow <code>"insert-dylib"</code>.
           </p>
           <p class={paragraphClass}>
             Phoenix has its own plugin options, separate from Electron.
             For settings without a typed option, use quoted dotted keys in
             <a class={linkClass} href="#opt-programs.nixcord.discord.phoenix.equicord.settings">
-              <code>equicord.settings</code></a>.
+              <code>discord.phoenix.equicord.settings</code></a>.
+            These keys override typed values.
           </p>
           <a class={linkClass} href="?category=equicord-phoenix#sec-options">
             Browse Equicord Phoenix plugins
           </a>
         </div>
         <CodeBlock
-          code={`equicord = {
+          code={`discord.phoenix.clientMod = "equicord";
+config.plugins.equicordPhoenix.callTimer = {
   enable = true;
-  config.plugins.callTimer = {
-    enable = true;
-    format = "human";
-    showSeconds = true;
-  };
+  format = "human";
+  showSeconds = true;
 };`}
           label="Equicord Phoenix"
           wrap
@@ -177,13 +243,18 @@ const rowsClass =
       <div class={exampleClass}>
         <div>
           <p class={paragraphClass}>
-            Discord is on by default. Choose Vencord or Equicord.
-            This example uses Vencord with both Discord and Vesktop.
+            Enable Discord Electron with <code>discord.electron.enable</code>.
+            Set <code>discord.electron.clientMod</code> to <code>"vencord"</code>
+            or <code>"equicord"</code>, or leave it at <code>null</code> for
+            an unmodded client. This example uses Vencord with both Discord
+            and Vesktop.
           </p>
           <p class={paragraphClass}>
             Vesktop uses Vencord and Equibop uses Equicord. To install
-            either client alone, enable it and set
-            <code class={literalCodeClass}>discord.enable = false</code>.
+            either client alone, enable it and omit the Electron block.
+            For either Discord client, set <code>installPackage = false</code>
+            in its block to manage settings and use its
+            <code>finalPackage</code> elsewhere without installing it.
           </p>
           <aside class={noteClass} aria-label="Managed settings">
             Use the Nix names in the
@@ -194,7 +265,9 @@ const rowsClass =
 
           <h4 class={subheadingClass}>Where settings go</h4>
           <dl class="space-y-2 text-sm/6 [&_dt]:font-mono [&_dd]:text-muted">
-            <div><dt>config</dt><dd>Shared mod settings</dd></div>
+            <div><dt>config.plugins</dt><dd>Vencord and Equicord plugins for Electron</dd></div>
+            <div><dt>config.plugins.sunbird</dt><dd>Sunbird plugins for Phoenix</dd></div>
+            <div><dt>config.plugins.equicordPhoenix</dt><dd>Equicord plugins for Phoenix</dd></div>
             <div><dt>extraConfig</dt><dd>Settings missing from the reference</dd></div>
             <div><dt>vesktopConfig</dt><dd>Overrides for Vesktop only</dd></div>
             <div><dt>vesktop.settings</dt><dd>Native preferences such as tray behavior</dd></div>
@@ -227,7 +300,7 @@ const rowsClass =
           Branches share mod settings and package options. You can also
           include <code>"development"</code>.
         </p>
-        <CodeBlock code={'discord.branches = [ "stable" "ptb" "canary" ];'} compact wrap />
+        <CodeBlock code={'discord.electron.branches = [ "stable" "ptb" "canary" ];'} compact wrap />
       </details>
     </Guide>
 
@@ -344,8 +417,9 @@ const rowsClass =
             with Vencord and minimizes it to the tray.
           </p>
           <p class={paragraphClass}>
-            For Equicord, switch to <code>legcord.equicord.enable</code>.
-            Both mods bundle your custom plugins.
+            For Equicord, set <code>legcord.clientMod = "equicord"</code>.
+            Both mods bundle your custom plugins. Omit <code>clientMod</code>
+            to run Legcord without a mod.
           </p>
         </div>
         <CodeBlock code={legcordExample} label="Legcord" wrap />
@@ -370,8 +444,7 @@ const rowsClass =
     <Guide id="sec-dorion">
       <p class={paragraphClass}>
         Under <code>programs.nixcord</code>, set <code>enable = true</code>
-        and <code>dorion.enable = true</code>. For Dorion alone, also set
-        <code>discord.enable = false</code>.
+        and <code>dorion.enable = true</code>.
       </p>
       <p class={paragraphClass}>
         Apply your configuration and open Dorion. Nixcord’s Dorion package

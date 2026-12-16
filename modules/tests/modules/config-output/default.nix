@@ -9,6 +9,7 @@ let
       ./client-configs.nix
       ./quick-css.nix
       ./clients.nix
+      ./phoenix.nix
       ./one-off-clients.nix
       ./themes.nix
       ./equicord-content-warning.nix

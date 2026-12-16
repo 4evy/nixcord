@@ -7,7 +7,6 @@ let
     clientMod:
     testLib.eval.hm {
       enable = true;
-      discord.enable = false;
       vesktop.enable = true;
       equibop.enable = true;
       extraConfig.clientCoexistence = "global";

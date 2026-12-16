@@ -26,7 +26,6 @@ let {
   section: OptionSection;
 } = $props();
 
-const unit = $derived(section.category === 'sunbird' ? 'plugins' : 'options');
 const countLabel = $derived(
   filtering && section.optionCount !== section.totalOptionCount
     ? `${section.optionCount.toLocaleString('en')} of ${section.totalOptionCount.toLocaleString('en')}`
@@ -58,7 +57,7 @@ const countLabel = $derived(
       </span>
     </h3>
     <data class="text-right text-[13px]/5 text-muted tabular-nums" value={section.optionCount}>
-      {countLabel} <span class="@max-[28rem]:sr-only">{unit}</span>
+      {countLabel} <span class="@max-[28rem]:sr-only">options</span>
     </data>
     <ChevronRight
       size={17}

@@ -31,7 +31,7 @@ let
   mkBrowserBuild =
     { cfg, client }:
     let
-      pkg = cfg.discord.${client}.package;
+      pkg = cfg.${client}.package;
       browserDir = pkg.browserDir or (if client == "equicord" then "dist/browser" else "dist");
     in
     (applyPostPatch { inherit cfg pkg; }).overrideAttrs (_old: {

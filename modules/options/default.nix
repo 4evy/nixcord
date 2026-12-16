@@ -9,7 +9,6 @@
     ./dorion.nix
     ./legcord.nix
     ./vencord-config.nix
-    ./legacy.nix
     ./extra.nix
   ];
 

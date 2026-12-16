@@ -2,11 +2,12 @@
   programs.nixcord = {
     enable = true;
 
-    # Choose one mod for Discord.
-    discord.vencord.enable = true;
-    # discord.equicord.enable = true;
+    discord.electron = {
+      enable = true;
+      clientMod = "vencord"; # Or "equicord"
+    };
 
-    # Also install Vesktop. Disable discord.enable to use Vesktop alone.
+    # Omit the Electron block to use Vesktop alone
     vesktop.enable = true;
 
     quickCss = "body { --font-primary: monospace; }";

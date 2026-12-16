@@ -33,6 +33,10 @@
           type = lib.types.path;
           default = "/home/testuser/.config";
         };
+        xdg.dataHome = lib.options.mkOption {
+          type = lib.types.path;
+          default = "/home/testuser/.local/share";
+        };
         warnings = lib.options.mkOption {
           type = lib.types.listOf lib.types.str;
           default = [ ];

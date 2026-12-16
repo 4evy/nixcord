@@ -30,9 +30,10 @@ in
     let
       warnings = hmWarnings {
         enable = true;
-        discord = {
+        discord.electron = {
+          enable = true;
           package = mkDiscordPackage "without-krisp" baseFunctionArgs;
-          vencord.enable = true;
+          clientMod = "vencord";
           krisp.enable = true;
         };
       };
@@ -44,9 +45,10 @@ in
     let
       warnings = hmWarnings {
         enable = true;
-        discord = {
+        discord.electron = {
+          enable = true;
           package = mkDiscordPackage "with-krisp" (baseFunctionArgs // { withKrisp = true; });
-          vencord.enable = true;
+          clientMod = "vencord";
           krisp.enable = true;
         };
       };

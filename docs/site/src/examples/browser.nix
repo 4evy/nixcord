@@ -1,7 +1,6 @@
 {
   programs.nixcord = {
     enable = true;
-    discord.enable = false;
 
     browser = {
       enable = true;

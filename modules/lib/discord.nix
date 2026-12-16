@@ -13,16 +13,16 @@ let
     lib.trivial.isFunction (package.override or null)
     && builtins.hasAttr argument (lib.trivial.functionArgs package.override);
 
-  getDiscordBranches = cfg: cfg.discord.branches;
+  getDiscordBranches = cfg: cfg.discord.electron.branches;
 
   getPrimaryDiscordBranch = cfg: builtins.head (getDiscordBranches cfg);
 
   getDiscordConfigDir =
     cfg: branch:
     if branch == getPrimaryDiscordBranch cfg then
-      toString cfg.discord.configDir
+      toString cfg.discord.electron.configDir
     else
-      "${builtins.dirOf (toString cfg.discord.configDir)}/${branchDirName.${branch}}";
+      "${builtins.dirOf (toString cfg.discord.electron.configDir)}/${branchDirName.${branch}}";
 
   getDiscordConfigDirs = cfg: map (getDiscordConfigDir cfg) (getDiscordBranches cfg);
 in

@@ -10,7 +10,10 @@ in
   programs.nixcord = {
     enable = true;
     user = "your-username";
-    discord.vencord.enable = true;
+    discord.electron = {
+      enable = true;
+      clientMod = "vencord";
+    };
     config.plugins.hideMedia.enable = true;
   };
 }

@@ -10,9 +10,22 @@
 }:
 let
   cfg = config.programs.nixcord;
+  inherit (cfg.discord) electron phoenix;
+  hasTarget =
+    electron.enable
+    || phoenix.enable
+    || builtins.any (name: cfg.${name}.enable) [
+      "vesktop"
+      "equibop"
+      "goofcord"
+      "dorion"
+      "legcord"
+      "browser"
+    ];
 
   inherit (import ./lib { inherit lib; })
     isPluginEnabled
+    hasNonDefaultDefinition
     mkAssertions
     branchDirName
     getPrimaryDiscordBranch
@@ -68,53 +81,76 @@ in
         Discord Phoenix setup: https://4evy.github.io/nixcord/#sec-phoenix
         Legcord announcement: https://pzurek.dev/blog/the-end-of-legcord/
       ''
+      ++ lib.lists.optional (!hasTarget) ''
+        programs.nixcord is enabled, but no client is enabled. No packages or settings will be installed.
+        Set programs.nixcord.discord.electron.enable = true; or programs.nixcord.discord.phoenix.enable = true;
+        or enable an alternative client such as programs.nixcord.vesktop or programs.nixcord.browser.
+      ''
       ++
         lib.lists.optional
           (
-            cfg.discord.enable
-            && !cfg.discord.vencord.enable
-            && !cfg.discord.equicord.enable
-            && !cfg.discord.silenceNoModClientWarning
+            hasTarget
+            && !(phoenix.enable && phoenix.clientMod == "sunbird")
+            && (
+              (
+                hasNonDefaultDefinition options.programs.nixcord.config.plugins.sunbird
+                && cfg.config.plugins.sunbird != { }
+              )
+              || phoenix.sunbird.userPlugins != { }
+              || phoenix.sunbird.themes != { }
+            )
           )
           ''
-            programs.nixcord.discord.vencord.enable and programs.nixcord.discord.equicord.enable are both disabled. Discord will be installed without Vencord or Equicord.
-            To acknowledge and silence this warning, set programs.nixcord.discord.silenceNoModClientWarning to true.
+            Sunbird settings have no active runtime. Set programs.nixcord.discord.phoenix.enable = true;
+            and programs.nixcord.discord.phoenix.clientMod = "sunbird"; to use them.
           ''
       ++
         lib.lists.optional
           (
-            cfg.discord.enable
-            && cfg.discord.krisp.enable
-            && !(packageSupportsOverride cfg.discord.package "withKrisp")
+            hasTarget
+            && !(phoenix.enable && phoenix.clientMod == "equicord")
+            && (
+              (
+                hasNonDefaultDefinition options.programs.nixcord.config.plugins.equicordPhoenix
+                && cfg.config.plugins.equicordPhoenix != { }
+              )
+              || phoenix.equicord.settings != { }
+            )
           )
           ''
-            programs.nixcord.discord.krisp.enable is enabled, but the selected Discord package does not expose the withKrisp patch override. Krisp patching will be skipped for this package.
+            Equicord-2 settings have no active runtime. Set programs.nixcord.discord.phoenix.enable = true;
+            and programs.nixcord.discord.phoenix.clientMod = "equicord"; to use them.
+          ''
+      ++
+        lib.lists.optional
+          (
+            electron.enable && electron.krisp.enable && !(packageSupportsOverride electron.package "withKrisp")
+          )
+          ''
+            programs.nixcord.discord.electron.krisp.enable is enabled, but the selected Discord package does not expose the withKrisp patch override. Krisp patching will be skipped for this package.
           '';
 
     assertions = mkAssertions cfg pluginKit ++ [
       {
         assertion =
-          !cfg.discord.enable
-          || cfg.discord.appDataDir == null
-          || (
-            pkgs.stdenvNoCC.hostPlatform.isDarwin && packageSupportsOverride cfg.discord.package "appDataDir"
-          );
-        message = "programs.nixcord.discord.appDataDir requires Nixcord's Discord package on macOS.";
+          !electron.enable
+          || electron.appDataDir == null
+          || (pkgs.stdenvNoCC.hostPlatform.isDarwin && packageSupportsOverride electron.package "appDataDir");
+        message = "programs.nixcord.discord.electron.appDataDir requires Nixcord's Discord package on macOS.";
       }
       {
         assertion =
-          !cfg.discord.enable
+          !electron.enable
           || !pkgs.stdenvNoCC.hostPlatform.isDarwin
-          || !(packageSupportsOverride cfg.discord.package "appDataDir")
+          || !(packageSupportsOverride electron.package "appDataDir")
           ||
-            builtins.baseNameOf (toString cfg.discord.configDir)
-            == branchDirName.${getPrimaryDiscordBranch cfg};
-        message = "programs.nixcord.discord.configDir must end with the primary Discord branch's directory name on macOS; set discord.appDataDir to change its parent directory.";
+            builtins.baseNameOf (toString electron.configDir) == branchDirName.${getPrimaryDiscordBranch cfg};
+        message = "programs.nixcord.discord.electron.configDir must end with the primary Discord branch's directory name on macOS; set discord.electron.appDataDir to change its parent directory.";
       }
       {
-        assertion = !cfg.discord.enable || lib.lists.allUnique discordConfigDirs;
+        assertion = !electron.enable || lib.lists.allUnique discordConfigDirs;
         message = ''
-          programs.nixcord.discord.branches resolve multiple branches to the same Discord config directory: ${lib.strings.concatStringsSep ", " discordConfigDirs}. Set programs.nixcord.discord.configDir to a directory for the first branch that does not overlap another branch's standard directory.
+          programs.nixcord.discord.electron.branches resolve multiple branches to the same Discord config directory: ${lib.strings.concatStringsSep ", " discordConfigDirs}. Set programs.nixcord.discord.electron.configDir to a directory for the first branch that does not overlap another branch's standard directory.
         '';
       }
     ];

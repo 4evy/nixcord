@@ -6,7 +6,8 @@ let
 
   config = testLib.eval.nixos {
     enable = true;
-    discord.vencord.enable = true;
+    discord.electron.enable = true;
+    discord.electron.clientMod = "vencord";
   };
 
   generatedScript = config.system.activationScripts.writeDiscordClientFiles.text;

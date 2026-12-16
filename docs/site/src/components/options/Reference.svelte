@@ -281,7 +281,7 @@ function isReferenceHash(hash: string): boolean {
           {totalMatches.toLocaleString('en')} of
         {/if}
         {totalOptions.toLocaleString('en')}
-        <span class="@max-[26rem]:sr-only">{category === 'sunbird' ? 'plugins' : 'options'}</span>
+        <span class="@max-[26rem]:sr-only">options</span>
       </p>
     {/if}
   </header>

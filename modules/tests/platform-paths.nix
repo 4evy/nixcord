@@ -14,7 +14,8 @@ let
           _module.args.clientPackages = { };
           programs.nixcord = {
             enable = true;
-            discord.vencord.enable = true;
+            discord.electron.enable = true;
+            discord.electron.clientMod = "vencord";
           };
         }
         platformConfig
@@ -67,7 +68,7 @@ let
       hm.homeDirectory == "/srv/home/testuser"
       && hm.xdgConfigHome == "/srv/config/testuser"
       &&
-        hm.discord.configDir == (
+        hm.discord.electron.configDir == (
           if pkgs.stdenvNoCC.hostPlatform.isLinux then
             "/srv/config/testuser/discord"
           else
@@ -85,7 +86,7 @@ let
     "NixOS paths come from the configured user home" =
       nixos.homeDirectory == "/srv/home/testuser"
       && nixos.xdgConfigHome == "/srv/home/testuser/.config"
-      && nixos.discord.configDir == "/srv/home/testuser/.config/discord"
+      && nixos.discord.electron.configDir == "/srv/home/testuser/.config/discord"
       && nixos.goofcord.configDir == "/srv/home/testuser/.config/goofcord/GoofCord";
 
     "NixOS keeps supporting existing unmanaged users" =
@@ -96,7 +97,9 @@ let
     "nix-darwin paths come from the configured user home" =
       darwin.homeDirectory == "/Volumes/Users/testuser"
       && darwin.xdgConfigHome == "/Volumes/Users/testuser/.config"
-      && darwin.discord.configDir == "/Volumes/Users/testuser/Library/Application Support/nixcord/discord"
+      &&
+        darwin.discord.electron.configDir
+        == "/Volumes/Users/testuser/Library/Application Support/nixcord/discord"
       &&
         darwin.goofcord.configDir
         == "/Volumes/Users/testuser/Library/Application Support/goofcord/GoofCord";

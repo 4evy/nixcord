@@ -19,8 +19,7 @@ let {
   openOptionNames: Set<string>;
 } = $props();
 
-const enable = $derived(group.options.find((option) => option.name === `${group.name}.enable`));
-const settings = $derived(group.options.filter((option) => option !== enable));
+const settings = $derived(group.options.filter((option) => option !== group.enable));
 const countLabel = $derived(
   filtering && group.optionCount !== group.totalOptionCount
     ? `${group.optionCount} of ${group.totalOptionCount} options`
@@ -30,10 +29,10 @@ const countLabel = $derived(
 
 <OptionDefinition
   name={group.name}
-  label={group.name.split('.').at(-1)}
+  label={group.enable?.sunbird?.id ?? group.name.split('.').at(-1)}
   description={group.description}
-  badge={countLabel}
-  option={enable}
+  badge={group.enable?.sunbird?.badge || countLabel}
+  option={group.enable}
   {open}
   {onToggle}
 >

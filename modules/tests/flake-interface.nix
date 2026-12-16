@@ -68,23 +68,22 @@ let
     in
     {
       "${family}: selects the public pinned package" =
-        evaluated.config.programs.nixcord.discord.vencord.package.drvPath
+        evaluated.config.programs.nixcord.vencord.package.drvPath
         == self.packages.${system}.vencord.drvPath;
       "${family}: observes overridden public packages" =
-        (eval overridden family [ pinned ]).config.programs.nixcord.discord.vencord.package.drvPath
+        (eval overridden family [ pinned ]).config.programs.nixcord.vencord.package.drvPath
         == marker.drvPath;
       "${family}: pinned packages ignore consumer package customizations" =
         (eval self family [
           pinned
           consumerPackages
-        ]).config.programs.nixcord.discord.vencord.package.drvPath
-        == self.packages.${system}.vencord.drvPath;
+        ]).config.programs.nixcord.vencord.package.drvPath == self.packages.${system}.vencord.drvPath;
       "${family}: global packages honor consumer package customizations" =
-        (eval self family [ consumerPackages ]).config.programs.nixcord.discord.vencord.package.drvPath
+        (eval self family [ consumerPackages ]).config.programs.nixcord.vencord.package.drvPath
         == marker.drvPath;
       "${family}: both aliases can be imported together" =
-        bothAliases.config.programs.nixcord.discord.vencord.package.drvPath
-        == evaluated.config.programs.nixcord.discord.vencord.package.drvPath
+        bothAliases.config.programs.nixcord.vencord.package.drvPath
+        == evaluated.config.programs.nixcord.vencord.package.drvPath
         && builtins.length bothAliases.options.programs.nixcord.enable.declarations == 1;
       "${family}: the stable module key supports disabledModules" =
         !(disabled.options ? programs.nixcord);
@@ -100,8 +99,8 @@ let
       "${family}: useGlobalPkgs does not force flake packages" =
         (eval unavailable family [
           { programs.nixcord.useGlobalPkgs = true; }
-        ]).config.programs.nixcord.discord.vencord.package.drvPath
-        == (pkgs.callPackage ../../pkgs/vencord { }).drvPath;
+        ]).config.programs.nixcord.vencord.package.drvPath == (pkgs.callPackage ../../pkgs/vencord { })
+        .drvPath;
     }
   ) specs;
   explicitSystem = eval self "homeModules" [
@@ -150,10 +149,9 @@ testLib.run.tests "flake-interface" (
       explicitSystem._module.args.clientPackages.vencord.drvPath
       == self.packages.x86_64-linux.vencord.drvPath;
     "real Home Manager receives pinned packages" =
-      hm.config.programs.nixcord.discord.vencord.package.drvPath
-      == self.packages.${system}.vencord.drvPath;
+      hm.config.programs.nixcord.vencord.package.drvPath == self.packages.${system}.vencord.drvPath;
     "real system module receives pinned packages" =
-      systemConfig.config.programs.nixcord.discord.vencord.package.drvPath
+      systemConfig.config.programs.nixcord.vencord.package.drvPath
       == self.packages.${system}.vencord.drvPath;
     "unsupported systems fail when pinned packages are requested" =
       !(builtins.tryEval
@@ -167,8 +165,8 @@ testLib.run.tests "flake-interface" (
           _module.args.system = "unsupported-system";
           programs.nixcord.useGlobalPkgs = true;
         }
-      ]).config.programs.nixcord.discord.vencord.package.drvPath
-      == (pkgs.callPackage ../../pkgs/vencord { }).drvPath;
+      ]).config.programs.nixcord.vencord.package.drvPath == (pkgs.callPackage ../../pkgs/vencord { })
+      .drvPath;
     "overlay uses prev and does not force final" =
       (self.overlays.default (throw "overlay must not depend on final") (
         pkgs

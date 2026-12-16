@@ -8,7 +8,6 @@ in
     let
       config = testLib.eval.hm {
         enable = true;
-        discord.enable = false;
         dorion = {
           enable = true;
           startMaximized = true;
@@ -37,10 +36,9 @@ in
     let
       config = testLib.eval.hm {
         enable = true;
-        discord.enable = false;
         legcord = {
           enable = true;
-          vencord.enable = true;
+          clientMod = "vencord";
           settings = {
             mods = [ "shelter" ];
             noBundleUpdates = [ "shelter" ];
@@ -58,7 +56,8 @@ in
     let
       config = testLib.eval.hm {
         enable = true;
-        discord.installPackage = false;
+        discord.electron.enable = true;
+        discord.electron.installPackage = false;
         vesktop = {
           enable = true;
           installPackage = true;
@@ -90,16 +89,17 @@ in
       };
       config = testLib.eval.hm {
         enable = true;
-        discord = {
+        discord.electron = {
+          enable = true;
           package = stubDiscordPackage;
-          branch = "development";
-          vencord.enable = true;
+          branches = [ "development" ];
+          clientMod = "vencord";
         };
       };
       cfg = config.programs.nixcord;
       overrideArgs = cfg.finalPackage.discord.passthru.overrideArgs;
     in
-    assert lib.strings.hasSuffix "/discorddevelopment" (toString cfg.discord.configDir);
+    assert lib.strings.hasSuffix "/discorddevelopment" (toString cfg.discord.electron.configDir);
     assert overrideArgs.branch == "development";
     assert overrideArgs.withOpenASAR == true;
     assert overrideArgs.withVencord == true;

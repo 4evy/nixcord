@@ -16,7 +16,6 @@ in
     let
       config = testLib.eval.hm {
         enable = true;
-        discord.enable = false;
         vesktop.enable = true;
         equibop.enable = true;
         config.plugins = {
@@ -39,7 +38,6 @@ in
     let
       config = testLib.eval.hm {
         enable = true;
-        discord.enable = false;
         vesktop.enable = true;
         equibop.enable = true;
         config.frameless = false;
@@ -59,7 +57,8 @@ in
     let
       config = testLib.eval.hm {
         enable = true;
-        discord.vencord.enable = true;
+        discord.electron.enable = true;
+        discord.electron.clientMod = "vencord";
         parseRules = {
           upperNames = [ "customFlag" ];
           lowerPluginTitles = [ "lowerThing" ];
@@ -90,7 +89,6 @@ in
     let
       config = testLib.eval.hm {
         enable = true;
-        discord.enable = false;
         vesktop = {
           enable = true;
           settings.regressionClient = "vesktop";
@@ -116,7 +114,6 @@ in
     let
       config = testLib.eval.hm {
         enable = true;
-        discord.enable = false;
         vesktop.enable = true;
         equibop.enable = true;
       };

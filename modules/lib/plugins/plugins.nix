@@ -19,8 +19,16 @@ let
       include ? _: true,
     }:
     let
-      # Theme contents are files, not part of the upstream settings format
-      configuredConfig = configFromOptions include (builtins.removeAttrs configOptions [ "themes" ]);
+      # Native plugins and theme files never enter the web mod normalizers
+      configuredConfig = configFromOptions include (
+        builtins.removeAttrs configOptions [ "themes" ]
+        // {
+          plugins = builtins.removeAttrs configOptions.plugins [
+            "sunbird"
+            "equicordPhoenix"
+          ];
+        }
+      );
       normalizers = lib.attrsets.genAttrs [ "vencord" "equicord" ] (
         client:
         import ../normalization/normalization.nix {
@@ -74,8 +82,12 @@ let
           );
         in
         map (overrides: { plugins = lib.attrsets.recursiveUpdate shared (normalizePlugins overrides); }) (
-          lib.lists.optional (cfg.discord.enable && cfg.discord.vencord.enable) cfg.vencordConfig
-          ++ lib.lists.optional (cfg.discord.enable && cfg.discord.equicord.enable) cfg.equicordConfig
+          lib.lists.optional (
+            cfg.discord.electron.enable && cfg.discord.electron.clientMod == "vencord"
+          ) cfg.vencordConfig
+          ++ lib.lists.optional (
+            cfg.discord.electron.enable && cfg.discord.electron.clientMod == "equicord"
+          ) cfg.equicordConfig
           ++ lib.lists.optional cfg.vesktop.enable cfg.vesktopConfig
           ++ lib.lists.optional cfg.equibop.enable cfg.equibopConfig
           ++ lib.lists.optional cfg.goofcord.enable cfg.goofcordConfig

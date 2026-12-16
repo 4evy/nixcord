@@ -5,6 +5,7 @@ import phoenixMetadata from '../../../modules/plugins/schema/phoenix.json';
 import sunbirdCatalog from '../../../pkgs/sunbird/plugins/catalog.json';
 
 type JsonObject = Record<string, unknown>;
+type Assignment = [path: string, value: unknown];
 
 type PluginSchema = {
   settings: Record<string, SettingSchema>;
@@ -155,28 +156,19 @@ export function convertSettingsJsonToNix(input: string): ConverterResult {
     }
   }
 
-  const nixcordAttrs: JsonObject = {};
-  if (Object.keys(configPlugins).length > 0) {
-    nixcordAttrs.config = { plugins: configPlugins };
-  }
-  if (Object.keys(extraPlugins).length > 0) {
-    nixcordAttrs.extraConfig = { plugins: extraPlugins };
-  }
-
+  const assignments: Assignment[] = [];
+  if (Object.keys(configPlugins).length > 0) assignments.push(['config.plugins', configPlugins]);
+  if (Object.keys(extraPlugins).length > 0) assignments.push(['extraConfig.plugins', extraPlugins]);
   if (isObject(parsed) && typeof parsed.quickCss === 'string' && parsed.quickCss.length > 0) {
-    nixcordAttrs.quickCss = parsed.quickCss;
-    nixcordAttrs.config = {
-      ...(isObject(nixcordAttrs.config) ? nixcordAttrs.config : {}),
-      useQuickCss: true,
-    };
+    assignments.push(['quickCss', parsed.quickCss], ['config.useQuickCss', true]);
   }
 
-  if (Object.keys(nixcordAttrs).length === 0) {
+  if (!assignments.length) {
     throw new Error('No non-default plugin settings were found in this JSON.');
   }
 
   return {
-    output: printNixcordAttrs(nixcordAttrs),
+    output: printNixcordAttrs(assignments),
     stats: {
       configPluginCount: Object.keys(configPlugins).length,
       extraPluginCount: Object.keys(extraPlugins).length,
@@ -229,12 +221,12 @@ function convertPhoenixEquicordSettings(input: JsonObject): ConverterResult {
     if (setting !== 'enable') knownSettingCount += 1;
   }
 
-  const attrs: JsonObject = {};
+  const assignments: Assignment[] = [];
   const configPluginCount = Object.keys(plugins).length;
-  if (configPluginCount) attrs.config = { plugins };
-  if (preservedSettingCount) attrs.settings = settings;
+  if (configPluginCount) assignments.push(['config.plugins.equicordPhoenix', plugins]);
+  if (preservedSettingCount) assignments.push(['discord.phoenix.equicord.settings', settings]);
   return {
-    output: printNixcordAttrs(attrs, ['discord', 'phoenix', 'equicord']),
+    output: printNixcordAttrs(assignments),
     stats: {
       configPluginCount,
       extraPluginCount: extraPlugins.size,
@@ -322,7 +314,7 @@ function convertSunbirdSettings(input: JsonObject): ConverterResult {
   const pluginCount = Object.keys(plugins).length;
   if (!pluginCount) throw new Error('No Sunbird plugin choices were found in this JSON.');
   return {
-    output: printNixcordAttrs({ config: { plugins } }, ['discord', 'phoenix', 'sunbird']),
+    output: printNixcordAttrs([['config.plugins.sunbird', plugins]]),
     requiredSunbirdBundles: [...enabled].filter((id) => !Object.hasOwn(sunbirdCatalog.plugins, id)),
     stats: {
       configPluginCount: pluginCount,
@@ -531,30 +523,12 @@ function isObject(value: unknown): value is JsonObject {
   return value != null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function printNixcordAttrs(value: JsonObject, scope: string[] = []): string {
-  const assignments = flattenNixcordAssignments(value, ['programs', 'nixcord', ...scope]);
-  const lines = assignments.map(([path, assignmentValue]) => {
-    return `  ${path.map(quoteAttrName).join('.')} = ${printNixValue(assignmentValue, 1)};`;
+function printNixcordAttrs(assignments: Assignment[]): string {
+  const lines = assignments.map(([path, value]) => {
+    return `  programs.nixcord.${path} = ${printNixValue(value, 1)};`;
   });
 
   return `{\n${lines.join('\n')}\n}\n`;
-}
-
-function flattenNixcordAssignments(value: JsonObject, prefix: string[]): [string[], unknown][] {
-  const assignments: [string[], unknown][] = [];
-
-  for (const [key, entryValue] of Object.entries(value)) {
-    if ((key === 'config' || key === 'extraConfig') && isObject(entryValue)) {
-      for (const [nestedKey, nestedValue] of Object.entries(entryValue)) {
-        assignments.push([[...prefix, key, nestedKey], nestedValue]);
-      }
-      continue;
-    }
-
-    assignments.push([[...prefix, key], entryValue]);
-  }
-
-  return assignments;
 }
 
 function printNixValue(value: unknown, level: number): string {

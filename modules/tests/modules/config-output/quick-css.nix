@@ -40,7 +40,6 @@ in
     let
       config = testLib.eval.hm {
         enable = true;
-        discord.enable = false;
         vesktop.enable = true;
         equibop.enable = true;
         quickCss = "body { color: purple; }";
@@ -57,7 +56,8 @@ in
     let
       config = testLib.eval.hm {
         enable = true;
-        discord.vencord.enable = true;
+        discord.electron.enable = true;
+        discord.electron.clientMod = "vencord";
         quickCss = "body { color: green; }";
         vencordConfig.useQuickCss = true;
       };

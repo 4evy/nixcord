@@ -21,7 +21,8 @@ let
       isQuickCssUsed,
     }:
     let
-      inherit (cfg) discord configDir;
+      inherit (cfg) configDir;
+      inherit (cfg.discord) electron phoenix;
       inherit (files) settings quickCss;
       mods = [
         "vencord"
@@ -64,36 +65,25 @@ let
               name = if builtins.length branches > 1 then "discord-${branch}-settings" else "discord-settings";
             in
             writable name settings.discordSettingsFile "${getDiscordConfigDir cfg branch}/settings.json";
-          modSettings =
-            name:
-            lib.lists.optional discord.${name}.enable (
-              writable "${name}-settings" settings."${name}SettingsFile" "${configDir}/settings/settings.json"
-            );
-          overrides =
-            if discord.equicord.enable then
-              cfg.equicordConfig
-            else if discord.vencord.enable then
-              cfg.vencordConfig
-            else
-              { };
+          mod = electron.clientMod;
         in
-        lib.lists.optionals discord.enable (
-          lib.lists.optional (isQuickCssUsed overrides) (
-            file "discord-quick-css" quickCss "${configDir}/settings/quickCss.css"
-          )
-          ++ lib.lists.optionals (discord.settings != { }) (map branchSettings branches)
-          ++ lib.lists.concatMap modSettings mods
-          ++ lib.lists.optionals (discord.vencord.enable || discord.equicord.enable) (
-            themeFiles "discord" configDir
+        lib.lists.optionals electron.enable (
+          lib.lists.optionals (electron.settings != { }) (map branchSettings branches)
+          ++ lib.lists.optionals (mod != null) (
+            [ (writable "${mod}-settings" settings."${mod}SettingsFile" "${configDir}/settings/settings.json") ]
+            ++ lib.lists.optional (isQuickCssUsed cfg."${mod}Config") (
+              file "discord-quick-css" quickCss "${configDir}/settings/quickCss.css"
+            )
+            ++ themeFiles "discord" configDir
           )
         );
 
       phoenixEquicordFiles =
         let
-          inherit (discord.phoenix) equicord;
+          inherit (phoenix) equicord;
         in
         lib.lists.optional
-          (discord.phoenix.enable && equicord.enable && files.phoenixEquicordSettings != null)
+          (phoenix.enable && phoenix.clientMod == "equicord" && files.phoenixEquicordSettings != null)
           (
             writable "equicord-phoenix-settings" files.phoenixEquicordSettings
               "${equicord.configDir}/settings/settings.json"
@@ -101,7 +91,7 @@ let
 
       sunbirdFiles =
         let
-          inherit (discord.phoenix) sunbird;
+          inherit (phoenix) sunbird;
           # Sunbird rejects theme symlinks pointing outside its theme directory
           theme =
             name: src:
@@ -110,11 +100,11 @@ let
             in
             writable "sunbird-theme-${name}" "${src}" "${sunbird.configDir}/themes/${name}.theme.${extension}";
         in
-        lib.lists.optionals (discord.phoenix.enable && sunbird.enable) (
+        lib.lists.optionals (phoenix.enable && phoenix.clientMod == "sunbird") (
           lib.lists.optional (files.sunbirdSettings != null) (
             writable "sunbird-settings" files.sunbirdSettings "${sunbird.configDir}/plugins.json"
           )
-          ++ lib.attrsets.mapAttrsToList theme sunbird.config.themes
+          ++ lib.attrsets.mapAttrsToList theme sunbird.themes
         );
 
       legcordFiles =

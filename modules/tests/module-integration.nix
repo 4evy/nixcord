@@ -12,7 +12,6 @@ let
   ) { };
   settings = {
     enable = true;
-    discord.enable = false;
     vesktop = {
       enable = true;
       inherit package;

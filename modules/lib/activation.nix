@@ -15,6 +15,7 @@ let
     ;
 
   inherit (cfg) homeDirectory xdgConfigHome;
+  inherit (cfg.discord) electron;
   disabledUpdateSettingsJson = builtins.toJSON disabledUpdateSettings;
   coreutils = lib.meta.getExe' pkgs.coreutils;
   disabledUpdateSettingsJq = lib.strings.escapeShellArg ''
@@ -36,10 +37,10 @@ let
       '';
   discordConfigBase =
     if
-      (cfg.discord.appDataDir or null) != null
-      || packageSupportsOverride (cfg.discord.package or { }) "appDataDir"
+      (electron.appDataDir or null) != null
+      || packageSupportsOverride (electron.package or { }) "appDataDir"
     then
-      builtins.dirOf (toString cfg.discord.configDir)
+      builtins.dirOf (toString electron.configDir)
     else
       "${homeDirectory}/Library/Application Support";
   discordModuleConfigDirs = lib.trivial.pipe branchDirName [
@@ -58,7 +59,7 @@ in
       lib.strings.escapeShellArgs ([ cfg.configDir ] ++ discordConfigDirs)
     }
     # Declarative settings already include the update flags
-    ${lib.strings.optionalString ((cfg.discord.settings or { }) == { }) ''
+    ${lib.strings.optionalString ((electron.settings or { }) == { }) ''
       for config_dir in ${lib.strings.escapeShellArgs discordConfigDirs}; do
         settings="$config_dir/settings.json"
         [[ ! -L "$settings" ]] || continue

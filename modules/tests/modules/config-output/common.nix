@@ -7,14 +7,14 @@ in
 
   baseConfig = {
     enable = true;
-    discord.vencord.enable = true;
+    discord.electron.enable = true;
+    discord.electron.clientMod = "vencord";
     configDir = "/home/testuser/.config/Vencord";
-    discord.configDir = "/home/testuser/.config/discord";
+    discord.electron.configDir = "/home/testuser/.config/discord";
   };
 
   vesktopBaseConfig = {
     enable = true;
-    discord.enable = false;
     vesktop.enable = true;
     vesktop.configDir = "/home/testuser/.config/vesktop";
   };

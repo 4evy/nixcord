@@ -22,8 +22,8 @@ let
       sunbirdRuntime,
     }:
     let
-      inherit (cfg) discord;
-      supports = packageSupportsOverride discord.package;
+      inherit (cfg.discord) electron phoenix;
+      supports = packageSupportsOverride electron.package;
       # Nixpkgs selects the release channel by package name
       branchArgs =
         branch:
@@ -32,30 +32,30 @@ let
         else
           { inherit branch; };
       sharedArgs = {
-        withVencord = discord.vencord.enable;
-        withEquicord = discord.equicord.enable;
-        withOpenASAR = discord.openASAR.enable;
+        withVencord = electron.clientMod == "vencord";
+        withEquicord = electron.clientMod == "equicord";
+        withOpenASAR = electron.openASAR.enable;
         commandLineArgs =
           if
-            discord.package.commandLineArgsAsList or discord.package.passthru.commandLineArgsAsList or false
+            electron.package.commandLineArgsAsList or electron.package.passthru.commandLineArgsAsList or false
           then
-            discord.commandLineArgs
+            electron.commandLineArgs
           else
-            lib.strings.escapeShellArgs discord.commandLineArgs;
-        vencord = if discord.vencord.enable then vencord else null;
-        equicord = if discord.equicord.enable then equicord else null;
+            lib.strings.escapeShellArgs electron.commandLineArgs;
+        vencord = if electron.clientMod == "vencord" then vencord else null;
+        equicord = if electron.clientMod == "equicord" then equicord else null;
       }
-      // lib.attrsets.optionalAttrs (discord.krisp.enable && supports "withKrisp") {
+      // lib.attrsets.optionalAttrs (electron.krisp.enable && supports "withKrisp") {
         withKrisp = true;
       }
       // lib.attrsets.optionalAttrs (stdenv.hostPlatform.isDarwin && supports "appDataDir") {
-        appDataDir = builtins.dirOf (toString discord.configDir);
+        appDataDir = builtins.dirOf (toString electron.configDir);
       }
       // lib.attrsets.optionalAttrs (stdenv.hostPlatform.isDarwin && supports "modDataDir") {
         modDataDir = toString cfg.configDir;
       };
       discordBranches = lib.attrsets.genAttrs (getDiscordBranches cfg) (
-        branch: discord.package.override (sharedArgs // branchArgs branch)
+        branch: electron.package.override (sharedArgs // branchArgs branch)
       );
     in
     {
@@ -65,15 +65,14 @@ let
 
       phoenix =
         let
-          inherit (discord) phoenix;
           overrides =
-            lib.attrsets.optionalAttrs phoenix.sunbird.enable { sunbird = sunbirdRuntime; }
-            // lib.attrsets.optionalAttrs phoenix.equicord.enable {
+            lib.attrsets.optionalAttrs (phoenix.clientMod == "sunbird") { sunbird = sunbirdRuntime; }
+            // lib.attrsets.optionalAttrs (phoenix.clientMod == "equicord") {
               equicordPhoenix = phoenix.equicord.package;
             }
-            // lib.attrsets.optionalAttrs (
-              phoenix.patch.enable && !phoenix.sunbird.enable && !phoenix.equicord.enable
-            ) { withPatches = true; }
+            // lib.attrsets.optionalAttrs (phoenix.patch.enable && phoenix.clientMod == null) {
+              withPatches = true;
+            }
             // lib.attrsets.optionalAttrs (phoenix.commandLineArgs != [ ]) {
               inherit (phoenix) commandLineArgs;
             };

@@ -51,7 +51,7 @@ function focusSearch(event: KeyboardEvent) {
 <search aria-label="Configuration options" class="mt-4 mb-3">
   <label for="option-search" class="sr-only">
     {category === 'sunbird'
-      ? 'Search Sunbird plugins by ID, feature or platform'
+      ? 'Search Sunbird plugins by ID, setting, feature or platform'
       : 'Search configuration options'}
   </label>
   <div
@@ -64,7 +64,7 @@ function focusSearch(event: KeyboardEvent) {
       type="search"
       aria-keyshortcuts="Meta+k Control+k"
       placeholder={category === 'sunbird'
-        ? 'Plugin ID, feature or platform…'
+        ? 'Plugin ID, setting, feature or platform…'
         : 'Search options and plugins…'}
       autocomplete="off"
       bind:this={search}

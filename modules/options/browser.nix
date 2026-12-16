@@ -36,10 +36,10 @@ in
       type = lib.types.package;
       default =
         let
-          pkg = cfg.discord.${cfg.browser.client}.package;
+          pkg = cfg.${cfg.browser.client}.package;
         in
         pkg.webExtension or (pkg.override { buildWebExtension = true; });
-      defaultText = lib.options.literalExpression "programs.nixcord.discord.<client>.package.override { buildWebExtension = true; }";
+      defaultText = lib.options.literalExpression "programs.nixcord.<client>.package.override { buildWebExtension = true; }";
       description = "Browser extension package to configure with settings, CSS, and user plugins.";
     };
     extraConfig = lib.options.mkOption {

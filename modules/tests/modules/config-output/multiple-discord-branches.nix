@@ -43,10 +43,11 @@ let
 
   moduleConfig = {
     enable = true;
-    discord = {
+    discord.electron = {
+      enable = true;
       inherit branches;
       package = stubDiscordPackage;
-      equicord.enable = true;
+      clientMod = "equicord";
       krisp.enable = true;
       commandLineArgs = [ "--ozone-platform-hint=auto" ];
       settings.BACKGROUND_COLOR = "#2c2d32";
@@ -121,14 +122,14 @@ in
           moduleConfig
           // {
             configDir = "/tmp/custom mod settings";
-            discord = moduleConfig.discord // {
+            discord.electron = moduleConfig.discord.electron // {
               appDataDir = "/tmp/custom profiles";
             };
           }
         );
         customCfg = custom.programs.nixcord;
       in
-      assert customCfg.discord.configDir == "/tmp/custom profiles/discord";
+      assert customCfg.discord.electron.configDir == "/tmp/custom profiles/discord";
       assert lib.lists.all (
         branch:
         let
@@ -142,7 +143,8 @@ in
     let
       duplicateConfig = testLib.eval.hm {
         enable = true;
-        discord = {
+        discord.electron = {
+          enable = true;
           package = stubDiscordPackage;
           branches = [
             "canary"
@@ -153,7 +155,7 @@ in
       };
     in
     assert
-      duplicateConfig.programs.nixcord.discord.branches == [
+      duplicateConfig.programs.nixcord.discord.electron.branches == [
         "canary"
         "ptb"
       ];
@@ -183,11 +185,11 @@ in
         };
       };
     in
-    assert legacyConfig.programs.nixcord.discord.branches == [ "canary" ];
+    assert legacyConfig.programs.nixcord.discord.electron.branches == [ "canary" ];
     assert
       builtins.attrNames legacyConfig.programs.nixcord.finalPackage.discordBranches == [ "canary" ];
     assert
-      canonicalWinsConfig.programs.nixcord.discord.branches == [
+      canonicalWinsConfig.programs.nixcord.discord.electron.branches == [
         "ptb"
         "stable"
       ];

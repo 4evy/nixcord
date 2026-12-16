@@ -194,7 +194,9 @@ const stepClass = `${exampleClass} relative [counter-increment:step] before:abso
         </p>
       {/if}
       <p class={paragraphClass}>
-        This installs Discord with Vencord on x86-64 Linux or Apple silicon.
+        This installs Discord Electron with Vencord on x86-64 Linux or
+        Apple silicon macOS. Nixcord warns if you enable it without
+        selecting a client or the browser extension.
         On ARM64 Linux, use the
         <a class={linkClass} href="#sec-phoenix">Phoenix settings</a>.
         For web only, use the

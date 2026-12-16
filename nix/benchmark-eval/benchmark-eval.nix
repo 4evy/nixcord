@@ -18,8 +18,8 @@ let
   stubs = import (sourcePath + "/modules/tests/lib/stubs.nix");
   moduleConfig = {
     enable = true;
-    discord.enable = true;
-    discord.vencord.enable = true;
+    discord.electron.enable = true;
+    discord.electron.clientMod = "vencord";
     vesktop.enable = true;
     quickCss = "body { color: red; }";
     config = {

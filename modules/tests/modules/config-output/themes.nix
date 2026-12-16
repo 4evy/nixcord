@@ -19,7 +19,6 @@ in
     let
       config = testLib.eval.hm {
         enable = true;
-        discord.enable = false;
         equibop.enable = true;
         equibop.configDir = "/home/testuser/.config/equibop";
         config.themes.myTheme = "body { background: black; }";

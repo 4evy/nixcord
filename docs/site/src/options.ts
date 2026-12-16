@@ -11,12 +11,11 @@ import type {
   RawOption,
 } from './types';
 
-export const sunbirdPluginCount = Object.keys(sunbirdCatalog.plugins).length;
-export const sunbirdPluginPrefix = 'programs.nixcord.discord.phoenix.sunbird.config.plugins';
-
 const emptyText = 'Not specified';
 const pluginOptionPrefix = 'programs.nixcord.config.plugins.';
-const equicordPhoenixPrefix = 'programs.nixcord.discord.phoenix.equicord.config.plugins.';
+export const sunbirdPluginPrefix = `${pluginOptionPrefix}sunbird`;
+const sunbirdPrefix = `${sunbirdPluginPrefix}.`;
+const equicordPhoenixPrefix = `${pluginOptionPrefix}equicordPhoenix.`;
 
 const optionCategoryOrder: OptionCategory[] = [
   'core',
@@ -86,11 +85,11 @@ function platformLabel(platform: string): string {
   return `${label} ${cpu}`;
 }
 
-function sunbirdOptions(raw: Record<string, RawOption>): OptionEntry[] {
-  // The module declares one enable option for all catalog and custom IDs
-  const enable = raw[`${sunbirdPluginPrefix}.<name>.enable`];
-  return Object.entries(sunbirdCatalog.plugins).map(([id, plugin]) => {
-    const name = `${sunbirdPluginPrefix}.${quoteAttrName(id)}.enable`;
+const sunbirdPlugins = new Map<
+  string,
+  NonNullable<OptionEntry['sunbird']> & { searchText: string }
+>(
+  Object.entries(sunbirdCatalog.plugins).map(([id, plugin]) => {
     const source =
       'registry' in plugin
         ? `Registry ${plugin.registry.version}`
@@ -99,43 +98,38 @@ function sunbirdOptions(raw: Record<string, RawOption>): OptionEntry[] {
     const platforms: string[] = plugin.platforms;
     const badge = platforms.includes('desktop') ? '' : platforms.map(platformLabel).join(', ');
     const description = normalizeWhitespace(plugin.description);
-    return {
-      category: 'sunbird',
-      name,
+    const searchText = [
+      id.replace(/[-_]/g, ''),
       description,
-      type: enable?.type,
-      default: enable?.default,
-      sunbird: { id, badge, bundle },
-      searchText: [
-        name,
-        id.replace(/[-_]/g, ''),
-        description,
-        bundle,
-        badge || 'desktop Linux macOS',
-        ...platforms,
-        enable?.type,
-      ]
-        .join(' ')
-        .toLowerCase(),
-    };
-  });
-}
+      bundle,
+      badge || 'desktop Linux macOS',
+      ...platforms,
+    ].join(' ');
+    return [`${sunbirdPrefix}${quoteAttrName(id)}`, { id, badge, bundle, description, searchText }];
+  })
+);
 
-function prepareOptions(raw: Record<string, RawOption>): OptionEntry[] {
-  const options = Object.entries(raw)
+export const sunbirdPluginCount = sunbirdPlugins.size;
+
+export function prepareOptions(raw: Record<string, RawOption>): OptionEntry[] {
+  return Object.entries(raw)
     .map(([name, option]) => {
       const description = stringifyDocValue(option.description);
       const type = option.type ?? '';
+      const category = getOptionCategory(name, option);
+      const plugin =
+        category === 'sunbird' ? sunbirdPlugins.get(getPluginRoot(name) ?? '') : undefined;
+      const searchText = `${name} ${type} ${description}`;
 
       return {
         ...option,
-        category: getOptionCategory(name, option),
+        category,
         name,
-        searchText: `${name} ${type} ${description}`.toLowerCase(),
+        sunbird: name.endsWith('.enable') ? plugin : undefined,
+        searchText: (plugin ? `${searchText} ${plugin.searchText}` : searchText).toLowerCase(),
       };
     })
     .sort((left, right) => left.name.localeCompare(right.name));
-  return [...options, ...sunbirdOptions(raw)];
 }
 
 export function filterAndGroupOptions(
@@ -168,7 +162,7 @@ function optionMatcher(query: string) {
 
   // Match Phoenix plugin names, settings and other terms in any order
   return (option: OptionEntry) =>
-    terms && (option.sunbird || option.category === 'equicord-phoenix')
+    terms && (option.category === 'sunbird' || option.category === 'equicord-phoenix')
       ? terms.every((term) => option.searchText.includes(term))
       : option.searchText.includes(text);
 }
@@ -254,6 +248,7 @@ function normalizeWhitespace(value: string): string {
 }
 
 function getOptionCategory(name: string, option: RawOption): OptionCategory {
+  if (name.startsWith(sunbirdPrefix)) return 'sunbird';
   if (name.startsWith(equicordPhoenixPrefix)) return 'equicord-phoenix';
 
   for (const category of ['shared', 'vencord', 'equicord'] as const) {
@@ -299,7 +294,8 @@ function groupSectionOptions(
       return [
         {
           group: {
-            description,
+            description: enable?.sunbird?.description ?? description,
+            enable,
             category: sortedOptions[0]?.category ?? 'core',
             name,
             optionCount: sortedOptions.length,
@@ -325,8 +321,9 @@ export function getPluginOptionLabel(pluginName: string, optionName: string): st
 
 export function getPluginRoot(optionName: string): string | null {
   let prefix: string;
-  if (optionName.startsWith(pluginOptionPrefix)) prefix = pluginOptionPrefix;
+  if (optionName.startsWith(sunbirdPrefix)) prefix = sunbirdPrefix;
   else if (optionName.startsWith(equicordPhoenixPrefix)) prefix = equicordPhoenixPrefix;
+  else if (optionName.startsWith(pluginOptionPrefix)) prefix = pluginOptionPrefix;
   else return null;
 
   const end = optionName.indexOf('.', prefix.length);

@@ -3,7 +3,11 @@ let
   testLib = import ./lib { inherit pkgs; };
   disabled = {
     enable = false;
-    discord.vencord.enable = true;
+    discord.electron.enable = true;
+    discord.electron.clientMod = "vencord";
+    discord.phoenix.enable = true;
+    discord.phoenix.clientMod = "sunbird";
+    config.plugins.sunbird.call-timer.enable = true;
     vesktop.enable = true;
     quickCss = "body {}";
     config.plugins.alwaysAnimate.enable = true;

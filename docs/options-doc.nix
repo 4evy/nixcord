@@ -24,7 +24,6 @@ let
       decl;
 
   pluginPaths = import ../modules/plugins/schema/schema.nix;
-  pluginOptionsFile = "modules/plugins/options/options.nix";
 
   inherit (import ../modules/lib/plugins/schema.nix { inherit lib; }) settingsPath;
   nixcordPrefix = [
@@ -35,28 +34,52 @@ let
     "config"
     "plugins"
   ];
-  isPluginOption = opt: lib.lists.hasPrefix pluginPrefix opt.loc && opt.loc != pluginPrefix;
+  sunbirdPrefix = pluginPrefix ++ [ "sunbird" ];
+  isPluginOption =
+    opt:
+    lib.lists.hasPrefix pluginPrefix opt.loc
+    && builtins.length opt.loc > builtins.length pluginPrefix + 1;
+
+  # Expand the Phoenix submodules once to retain child declaration positions
+  subOptions = option: option.type.getSubOptions option.loc;
+  plugins = evaluatedModules.options.programs.nixcord.config.plugins;
+  declarations = plugins // {
+    equicordPhoenix = subOptions plugins.equicordPhoenix;
+    sunbird = lib.attrsets.mapAttrs (_: subOptions) (subOptions plugins.sunbird);
+  };
+  phoenixGenerators = {
+    sunbird = {
+      file = "sunbird.nix";
+      category = "sunbird";
+    };
+    equicordPhoenix = {
+      file = "phoenix.nix";
+      category = "equicord-phoenix";
+    };
+  };
 
   pluginDeclaration =
     opt:
     let
       pluginPath = lib.lists.removePrefix pluginPrefix opt.loc;
+      name = builtins.head pluginPath;
+      pluginOptionsFile = "modules/plugins/options/${phoenixGenerators.${name}.file or "options.nix"}";
       schemaPath = lib.trivial.pipe (builtins.tail pluginPath) [
         (path: if path != [ ] && lib.lists.last path == "enable" then lib.lists.init path else path)
         settingsPath
-        (rest: [ (builtins.head pluginPath) ] ++ rest)
+        (rest: [ name ] ++ rest)
       ];
       category =
-        lib.lists.findFirst (name: lib.attrsets.hasAttrByPath schemaPath pluginPaths.${name}) null
-          [
+        phoenixGenerators.${name}.category
+          or (lib.lists.findFirst (key: lib.attrsets.hasAttrByPath schemaPath pluginPaths.${key}) null [
             "equicord"
             "vencord"
             "shared"
-          ];
+          ]);
       # nixosOptionsDoc omits positions from transformOptions; get them from
       # the evaluated option rather than scanning the generated Nix source
-      position = lib.trivial.pipe evaluatedModules.options [
-        (lib.attrsets.attrByPath opt.loc { })
+      position = lib.trivial.pipe declarations [
+        (lib.attrsets.attrByPath pluginPath { })
         (option: option.declarationPositions or [ ])
         (lib.lists.findFirst (pos: toString pos.file == nixcordRootPrefix + pluginOptionsFile) { })
       ];
@@ -70,6 +93,13 @@ let
     opt:
     opt
     // {
+      # The site groups a plugin's enable switch and settings under its ID
+      visible =
+        opt.visible
+        && !(
+          lib.lists.hasPrefix sunbirdPrefix opt.loc
+          && builtins.length opt.loc == builtins.length sunbirdPrefix + 1
+        );
       declarations =
         if isPluginOption opt then
           [ (pluginDeclaration opt) ]
@@ -80,14 +110,7 @@ let
     };
 
   evaluatedModules = lib.modules.evalModules {
-    modules = [
-      ../modules/options
-      {
-        # Legacy option shims emit host warnings; documentation only needs their
-        # declarations, so sink warnings while checking every other definition
-        options.warnings = lib.options.mkSinkUndeclaredOptions { };
-      }
-    ];
+    modules = [ ../modules/options ];
     class = "homeManager";
     specialArgs = { inherit pkgs; };
   };

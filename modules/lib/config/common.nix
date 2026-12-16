@@ -11,7 +11,6 @@ let
 
   inherit (import ../. { inherit lib; })
     applyPostPatch
-    configFromOptions
     mkBrowserBuild
     hasNonDefaultDefinition
     mkIsQuickCssUsed
@@ -50,8 +49,8 @@ let
       pkg
     else
       applyPostPatch { inherit cfg pkg; };
-  vencord = desktopMod cfg.discord.vencord.package;
-  equicord = desktopMod cfg.discord.equicord.package;
+  vencord = desktopMod cfg.vencord.package;
+  equicord = desktopMod cfg.equicord.package;
 
   isQuickCssUsed = mkIsQuickCssUsed cfg;
 
@@ -85,7 +84,7 @@ let
 
   legcordWeb = lib.attrsets.genAttrs [ "vencord" "equicord" ] (
     client:
-    if cfg.legcord.enable && cfg.legcord.${client}.enable then
+    if cfg.legcord.enable && cfg.legcord.clientMod == client then
       import ../legcord/legcord.nix { inherit lib pkgs; } {
         inherit client themes;
         browserBuild = mkBrowserBuild { inherit cfg client; };
@@ -100,9 +99,7 @@ let
   legcordAttrs =
     let
       inherit (cfg) legcord;
-      bundledMods =
-        lib.lists.optional legcord.vencord.enable "vencord"
-        ++ lib.lists.optional legcord.equicord.enable "equicord";
+      bundledMods = lib.lists.optional (legcord.clientMod != null) legcord.clientMod;
       autoSettings = lib.attrsets.optionalAttrs (bundledMods != [ ]) (
         lib.attrsets.genAttrs [ "mods" "noBundleUpdates" ] (
           name: lib.lists.unique ((legcord.settings.${name} or [ ]) ++ bundledMods)
@@ -150,7 +147,7 @@ let
   configs = fullConfigs // goofcord.configs // { inherit dorionAttrs legcordAttrs; };
 
   inherit (cfg.discord.phoenix) sunbird;
-  sunbirdPlugins = sunbird.config.plugins;
+  sunbirdPlugins = cfg.config.plugins.sunbird;
   # An unset enable flag leaves the plugin's upstream state alone
   selectedPlugins = lib.trivial.pipe sunbirdPlugins [
     builtins.attrNames
@@ -202,7 +199,7 @@ let
   phoenixEquicordSettings =
     let
       schema = lib.trivial.importJSON ../../plugins/schema/phoenix.json;
-      plugins = configFromOptions hasNonDefaultDefinition options.programs.nixcord.discord.phoenix.equicord.config.plugins;
+      plugins = cfg.config.plugins.equicordPhoenix;
       pluginSettings =
         name: values:
         let
@@ -246,7 +243,7 @@ let
   };
 
   activationScripts =
-    lib.attrsets.optionalAttrs cfg.discord.enable {
+    lib.attrsets.optionalAttrs cfg.discord.electron.enable {
       inherit (scripts) disableDiscordUpdates fixDiscordModules;
     }
     // lib.attrsets.optionalAttrs dorionNeedsActivation {

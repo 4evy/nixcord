@@ -18,7 +18,6 @@ in
     let
       config = testLib.eval.hm {
         enable = true;
-        discord.enable = false;
         vesktop = {
           enable = true;
           settings.invalid = value: value;
@@ -32,7 +31,6 @@ in
     let
       config = testLib.eval.hm {
         enable = true;
-        discord.enable = false;
         dorion = {
           enable = true;
           extraSettings.invalid = value: value;

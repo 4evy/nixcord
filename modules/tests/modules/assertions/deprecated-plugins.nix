@@ -8,7 +8,8 @@ in
     let
       warnings = hmWarnings {
         enable = true;
-        discord.vencord.enable = true;
+        discord.electron.enable = true;
+        discord.electron.clientMod = "vencord";
         config.plugins.userMessagesPronouns.enable = true;
       };
     in
@@ -19,7 +20,8 @@ in
     let
       warnings = hmWarnings {
         enable = true;
-        discord.vencord.enable = true;
+        discord.electron.enable = true;
+        discord.electron.clientMod = "vencord";
         config.plugins.petpet.enable = true;
       };
     in
@@ -38,16 +40,17 @@ in
     in
     assert builtins.any (message: lib.strings.hasInfix "discord.branch" message) warnings;
     assert builtins.any (message: lib.strings.hasInfix "has been changed to" message) warnings;
-    assert builtins.any (message: lib.strings.hasInfix "discord.branches" message) warnings;
+    assert builtins.any (message: lib.strings.hasInfix "discord.electron.branches" message) warnings;
     true;
 
   "canonical discord branches option does not emit branch deprecation warning" =
     let
       warnings = hmWarnings {
         enable = true;
-        discord = {
+        discord.electron = {
+          enable = true;
           branches = [ "canary" ];
-          vencord.enable = true;
+          clientMod = "vencord";
         };
       };
     in
@@ -58,7 +61,8 @@ in
     let
       warnings = hmWarnings {
         enable = true;
-        discord.vencord.enable = true;
+        discord.electron.enable = true;
+        discord.electron.clientMod = "vencord";
         config.plugins.PronounDB.enable = true;
       };
     in
@@ -70,7 +74,8 @@ in
     let
       warnings = hmWarnings {
         enable = true;
-        discord.vencord.enable = true;
+        discord.electron.enable = true;
+        discord.electron.clientMod = "vencord";
         config.plugins.oneko.enable = true;
       };
     in
@@ -82,7 +87,8 @@ in
     let
       warnings = hmWarnings {
         enable = true;
-        discord.vencord.enable = true;
+        discord.electron.enable = true;
+        discord.electron.clientMod = "vencord";
         config.plugins.ClearURLs.enable = true;
       };
     in
@@ -95,7 +101,8 @@ in
     let
       warnings = hmWarnings {
         enable = true;
-        discord.vencord.enable = true;
+        discord.electron.enable = true;
+        discord.electron.clientMod = "vencord";
         config.plugins.clearUrls.enable = true;
       };
     in
@@ -106,7 +113,8 @@ in
     let
       warnings = hmWarnings {
         enable = true;
-        discord.vencord.enable = true;
+        discord.electron.enable = true;
+        discord.electron.clientMod = "vencord";
         extraConfig.plugins.PronounDB.enable = true;
       };
     in
@@ -117,7 +125,8 @@ in
     let
       warnings = hmWarnings {
         enable = true;
-        discord.vencord.enable = true;
+        discord.electron.enable = true;
+        discord.electron.clientMod = "vencord";
         extraConfig.plugins.PronounDB = true;
       };
     in
@@ -128,7 +137,8 @@ in
     let
       warnings = hmWarnings {
         enable = true;
-        discord.vencord.enable = true;
+        discord.electron.enable = true;
+        discord.electron.clientMod = "vencord";
         extraConfig.plugins.Oneko.enable = true;
       };
     in
@@ -140,7 +150,8 @@ in
     let
       warnings = hmWarnings {
         enable = true;
-        discord.vencord.enable = true;
+        discord.electron.enable = true;
+        discord.electron.clientMod = "vencord";
         extraConfig.plugins.PronounDB.enable = true;
         vencordConfig.plugins.PronounDB.regressionSetting = true;
       };

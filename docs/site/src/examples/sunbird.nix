@@ -6,14 +6,13 @@
 
   programs.nixcord = {
     enable = true;
-    discord.enable = false;
     discord.phoenix = {
       enable = true;
-      sunbird = {
-        enable = true;
-        config.plugins.call-timer.enable = true;
-        config.plugins.ctrl-enter-send.enable = true;
-      };
+      clientMod = "sunbird";
+    };
+    config.plugins.sunbird = {
+      call-timer.enable = true;
+      ctrl-enter-send.enable = true;
     };
   };
 }

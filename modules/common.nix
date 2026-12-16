@@ -21,11 +21,12 @@ let
       "${cfg.homeDirectory}/Library/Application Support"
     else
       cfg.xdgConfigHome;
-  discordBase = lib.trivial.defaultTo basePath cfg.discord.appDataDir;
+  discordBase = lib.trivial.defaultTo basePath cfg.discord.electron.appDataDir;
 in
 {
   imports = [
     ./options
+    ./options/legacy.nix
     ./plugins/migrations.nix
     ./warnings.nix
   ];
@@ -36,11 +37,11 @@ in
   config.programs.nixcord = lib.modules.mkIf cfg.enable {
     finalPackage = nixcordContext.packages.final;
 
-    discord.configDir = lib.modules.mkDefault "${discordBase}/${
+    discord.electron.configDir = lib.modules.mkDefault "${discordBase}/${
       branchDirName.${getPrimaryDiscordBranch cfg}
     }";
     configDir = lib.modules.mkDefault "${basePath}/${
-      if cfg.discord.equicord.enable then "Equicord" else "Vencord"
+      if cfg.discord.electron.clientMod == "equicord" then "Equicord" else "Vencord"
     }";
     vesktop.configDir = lib.modules.mkDefault "${basePath}/vesktop";
     equibop.configDir = lib.modules.mkDefault "${basePath}/equibop";

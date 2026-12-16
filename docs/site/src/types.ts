@@ -17,7 +17,7 @@ export type OptionEntry = RawOption & {
   category: OptionCategory;
   name: string;
   searchText: string;
-  sunbird?: { id: string; badge: string; bundle: string };
+  sunbird?: { id: string; badge: string; bundle: string; description: string };
 };
 
 export type OptionCategory =
@@ -42,6 +42,7 @@ export type OptionHashTarget = {
 };
 
 export type PluginOptionGroup = {
+  enable?: OptionEntry;
   description: string;
   category: OptionCategory;
   name: string;

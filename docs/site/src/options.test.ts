@@ -4,6 +4,7 @@ import {
   filterAndGroupOptions,
   matchesOptionQuery,
   parseOptionSearchState,
+  prepareOptions,
   resolveOptionHashTarget,
   serializeOptionSearchState,
 } from './options';
@@ -67,6 +68,82 @@ describe('option reference search', () => {
     });
   });
 
+  test('groups declared Sunbird options with catalog metadata, including setting-only matches', () => {
+    const root = 'programs.nixcord.config.plugins.sunbird.message-latency';
+    const setting = `${root}.threshold`;
+    const declarations = [{ name: 'sunbird plugin option', url: 'sunbird.nix' }];
+    const entries = prepareOptions({
+      [`${root}.enable`]: { type: 'null or boolean', default: { text: 'null' }, declarations },
+      [setting]: { type: 'number', description: 'Minimum delay', declarations },
+      'programs.nixcord.config.plugins.sunbird.favorite-anything.enable': {
+        type: 'null or boolean',
+      },
+    });
+
+    const [section] = filterAndGroupOptions(entries, {
+      category: 'sunbird',
+      query: 'delay MessageLatency',
+    });
+    expect(section).toMatchObject({
+      optionCount: 1,
+      totalOptionCount: 3,
+      items: [
+        {
+          kind: 'plugin',
+          group: {
+            name: root,
+            totalOptionCount: 2,
+            enable: {
+              type: 'null or boolean',
+              default: { text: 'null' },
+              declarations,
+              sunbird: { id: 'message-latency' },
+            },
+            options: [
+              { name: setting, description: 'Minimum delay', type: 'number', declarations },
+            ],
+          },
+        },
+      ],
+    });
+    expect(resolveOptionHashTarget(entries, `#opt-${setting}`)).toEqual({
+      category: 'sunbird',
+      optionName: setting,
+      pluginName: root,
+    });
+    const [linux] = filterAndGroupOptions(entries, {
+      category: 'sunbird',
+      query: 'linux-x86_64 favorite',
+    });
+    expect(linux.items).toMatchObject([
+      { group: { enable: { sunbird: { badge: 'Linux x86-64' } } } },
+    ]);
+  });
+
+  test('keeps Equicord Phoenix settings distinct from Electron plugins with the same name', () => {
+    const root = 'programs.nixcord.config.plugins.equicordPhoenix.callTimer';
+    const entries = prepareOptions({
+      [`${root}.enable`]: { type: 'boolean' },
+      [`${root}.showSeconds`]: { type: 'boolean' },
+      'programs.nixcord.config.plugins.callTimer.enable': {
+        declarations: [{ name: 'shared plugin option' }],
+      },
+    });
+
+    const [section] = filterAndGroupOptions(entries, {
+      category: 'equicord-phoenix',
+      query: 'showSeconds callTimer',
+    });
+    expect(section).toMatchObject({
+      totalOptionCount: 2,
+      items: [{ group: { name: root, options: [{ name: `${root}.showSeconds` }] } }],
+    });
+    expect(resolveOptionHashTarget(entries, `#opt-${root}`)).toEqual({
+      category: 'equicord-phoenix',
+      pluginName: root,
+    });
+  });
+
   test('limits the hierarchy to a selected category without truncating its matches', () => {
     const sections = filterAndGroupOptions(options, { category: 'shared', query: 'alpha' });
 
@@ -112,9 +189,7 @@ describe('option reference URLs', () => {
       optionName: 'programs.nixcord.config.plugins.alpha.message',
       pluginName: 'programs.nixcord.config.plugins.alpha',
     });
-    expect(
-      resolveOptionHashTarget(options, '#opt-programs.nixcord.config.plugins.alpha')
-    ).toEqual({
+    expect(resolveOptionHashTarget(options, '#opt-programs.nixcord.config.plugins.alpha')).toEqual({
       category: 'shared',
       pluginName: 'programs.nixcord.config.plugins.alpha',
     });

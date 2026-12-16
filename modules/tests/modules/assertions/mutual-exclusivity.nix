@@ -19,7 +19,6 @@ in
     let
       messages = hmMessages {
         enable = true;
-        discord.enable = false;
         legcord = {
           enable = true;
           vencord.enable = true;
@@ -38,7 +37,6 @@ in
     let
       messages = hmMessages {
         enable = true;
-        discord.enable = false;
         goofcord = {
           enable = true;
           package = null;
@@ -54,7 +52,6 @@ in
     let
       messages = hmMessages {
         enable = true;
-        discord.enable = false;
         goofcord = {
           enable = true;
           package = testLib.pkgs.runCommandLocal "goofcord-assets-stub" { } "mkdir $out" // {
@@ -75,7 +72,6 @@ in
     let
       messages = hmMessages {
         enable = true;
-        discord.enable = false;
         goofcord = {
           enable = true;
           package = testLib.pkgs.runCommandLocal "goofcord-asset-value-stub" { } "mkdir $out" // {
@@ -92,45 +88,83 @@ in
     ) messages;
     true;
 
-  "discord warns when vencord and equicord are both disabled" =
+  "an empty selection warns and has no activation or package side effects" =
     let
-      warnings = hmWarnings {
-        enable = true;
-      };
+      config = testLib.eval.hm { enable = true; };
     in
-    assert builtins.any (message: lib.strings.hasInfix "both disabled" message) warnings;
-    assert builtins.any (message: lib.strings.hasInfix "without Vencord or Equicord" message) warnings;
-    assert builtins.any (message: lib.strings.hasInfix "silenceNoModClientWarning" message) warnings;
+    assert builtins.any (lib.strings.hasInfix "no client is enabled") config.warnings;
+    assert config.home.packages == [ ];
+    assert config.home.activation == { };
+    assert config.home.file == { };
     true;
 
-  "discord mod disabled warning can be acknowledged" =
+  "unmodded clients, config-only clients and browser targets are intentional" =
+    builtins.all (target: hmWarnings ({ enable = true; } // target) == [ ])
+      [
+        { discord.electron.enable = true; }
+        { discord.phoenix.enable = true; }
+        {
+          discord.electron = {
+            enable = true;
+            installPackage = false;
+          };
+        }
+        { browser.enable = true; }
+        { vesktop.enable = true; }
+      ];
+
+  "legacy mod selection preserves implicit Electron until explicitly disabled" =
     let
-      warnings = hmWarnings {
+      old = {
         enable = true;
-        discord.silenceNoModClientWarning = true;
+        discord.vencord.enable = true;
       };
+      before = testLib.eval.hm old;
+      disabled = testLib.eval.hm (lib.attrsets.recursiveUpdate old { discord.enable = false; });
     in
-    assert !(builtins.any (message: lib.strings.hasInfix "both disabled" message) warnings);
-    assert
-      !(builtins.any (message: lib.strings.hasInfix "without Vencord or Equicord" message) warnings);
+    assert before.home.activation ? vencord-settings;
+    assert builtins.any (lib.strings.hasInfix "discord.electron.enable") before.warnings;
+    assert builtins.any (lib.strings.hasInfix "discord.electron.clientMod") before.warnings;
+    assert disabled.home.activation == { } && disabled.home.packages == [ ];
     true;
 
-  "discord mod disabled warning is skipped when discord is disabled" =
+  "a selected runtime must belong to its client" =
+    builtins.all (target: !(builtins.tryEval target.clientMod).success)
+      (
+        let
+          cfg =
+            (testLib.eval.hm {
+              enable = true;
+              discord.electron.clientMod = "sunbird";
+              discord.phoenix.clientMod = "vencord";
+              legcord.clientMod = "sunbird";
+            }).programs.nixcord;
+        in
+        [
+          cfg.discord.electron
+          cfg.discord.phoenix
+          cfg.legcord
+        ]
+      );
+
+  "unused native plugin settings warn without enabling Phoenix" =
     let
-      warnings = hmWarnings {
+      config = testLib.eval.hm {
         enable = true;
-        discord.enable = false;
-        vesktop.enable = true;
+        browser.enable = true;
+        config.plugins.sunbird.call-timer.enable = true;
       };
     in
-    assert !(builtins.any (message: lib.strings.hasInfix "both disabled" message) warnings);
+    assert config.home.packages == [ ] && config.home.activation == { };
+    assert builtins.any (lib.strings.hasInfix "Sunbird settings") config.warnings;
     true;
 
   "multiple Discord branches require distinct config directories" =
     let
       messages = hmMessages {
         enable = true;
-        discord = {
+        discord.electron = {
+          enable = true;
           branches = [
             "canary"
             "stable"

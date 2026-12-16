@@ -27,10 +27,12 @@ let
       vencordSettingsFile = jsonFormat.generate "settings.json" vencordFullConfig;
       equicordSettingsFile = jsonFormat.generate "equicord-settings.json" equicordFullConfig;
       discordSettingsFile =
-        if cfg.discord.settings == { } then
+        if cfg.discord.electron.settings == { } then
           null
         else
-          jsonFormat.generate "discord-settings.json" (cfg.discord.settings // disabledUpdateSettings);
+          jsonFormat.generate "discord-settings.json" (
+            cfg.discord.electron.settings // disabledUpdateSettings
+          );
     }
     // desktopSettings "vesktop" vesktopFullConfig
     // desktopSettings "equibop" equibopFullConfig;

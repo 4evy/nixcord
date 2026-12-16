@@ -175,11 +175,8 @@ in
     let
       config = testLib.eval.hm (
         recursiveUpdate baseConfig {
-          discord.vencord.enable = false;
-          discord.equicord = {
-            enable = true;
-            package = stubEquicordPackage;
-          };
+          discord.electron.clientMod = "equicord";
+          equicord.package = stubEquicordPackage;
           userPlugins.BetterAudioDefaults = builtins.unsafeDiscardStringContext (toString localPlugin);
         }
       );
@@ -196,11 +193,8 @@ in
       pluginPackage = pkgs.writeTextDir "index.ts" "export default {};";
       config = testLib.eval.hm (
         recursiveUpdate baseConfig {
-          discord.vencord.enable = false;
-          discord.equicord = {
-            enable = true;
-            package = stubEquicordPackage;
-          };
+          discord.electron.clientMod = "equicord";
+          equicord.package = stubEquicordPackage;
           userPlugins.packagedPlugin = pluginPackage;
         }
       );

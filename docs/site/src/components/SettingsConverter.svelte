@@ -172,7 +172,7 @@ async function copyOutput() {
 
     <p class="mt-2 text-sm/6 text-muted">
       Conversion runs in your browser. Remove secrets before saving the
-      Nix configuration.
+      Nix configuration. Enable the client and select its mod separately.
     </p>
     <div class="mt-4 flex flex-wrap items-center gap-3">
       <button
@@ -207,7 +207,7 @@ async function copyOutput() {
         The Sunbird catalog doesn't include
         <code>{result.requiredSunbirdBundles.join(', ')}</code>.
         Add the required bundles to
-        <a class={linkClass} href="#opt-programs.nixcord.discord.phoenix.sunbird.userPlugins">sunbird.userPlugins</a>
+        <a class={linkClass} href="#opt-programs.nixcord.discord.phoenix.sunbird.userPlugins">discord.phoenix.sunbird.userPlugins</a>
         before rebuilding.
       </p>
     {/if}
@@ -229,15 +229,15 @@ async function copyOutput() {
     </p>
     <p class={paragraphClass}>
       On Phoenix, Equicord plugin options go in
-      <code>discord.phoenix.equicord.config.plugins</code>. Other keys stay
+      <code>config.plugins.equicordPhoenix</code>. Other keys stay
       flat in <code>discord.phoenix.equicord.settings</code>.
     </p>
     <p class={paragraphClass}>
       <a class={linkClass} href="#sec-phoenix">Sunbird</a> preferences go in
-      <code>discord.phoenix.sunbird.config.plugins</code>. Only entries in
+      <code>config.plugins.sunbird</code>. Only entries in
       <code>enabled</code> or <code>disabled</code> set <code>enable</code>.
       Explicitly enable any omitted default plugins in Nix to bundle them.
-      Configure clients and custom bundles separately.
+      Configure custom bundles in <code>discord.phoenix.sunbird.userPlugins</code>.
     </p>
   </details>
 </section>

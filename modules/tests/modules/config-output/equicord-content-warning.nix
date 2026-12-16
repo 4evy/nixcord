@@ -9,8 +9,7 @@ in
     let
       config = testLib.eval.hm (
         recursiveUpdate baseConfig {
-          discord.vencord.enable = false;
-          discord.equicord.enable = true;
+          discord.electron.clientMod = "equicord";
           config.plugins.contentWarning = {
             enable = true;
             triggerWords = [
@@ -30,8 +29,7 @@ in
     let
       config = testLib.eval.hm (
         recursiveUpdate baseConfig {
-          discord.vencord.enable = false;
-          discord.equicord.enable = true;
+          discord.electron.clientMod = "equicord";
           config.plugins.contentWarning.enable = true;
         }
       );

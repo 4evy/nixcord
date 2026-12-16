@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  options,
   pkgs,
   clientPackages ? { },
   ...
@@ -12,17 +13,28 @@ let
     inherit (config.programs.nixcord) useGlobalPkgs;
   };
 
-  modOptions =
+  modPackage =
     name:
-    let
-      displayName = lib.strings.toSentenceCase name;
-    in
-    {
-      enable = lib.options.mkEnableOption "${displayName} for Discord";
-      package = lib.options.mkPackageOption packages displayName { default = name; } // {
-        defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/${name} { }";
-      };
+    lib.options.mkPackageOption packages (lib.strings.toSentenceCase name) { default = name; }
+    // {
+      defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/${name} { }";
     };
+
+  inherit (import ../lib/config/config.nix { inherit lib; })
+    configFromOptions
+    hasNonDefaultDefinition
+    ;
+  validateNames =
+    entries:
+    let
+      invalid = builtins.filter (name: builtins.match "[A-Za-z0-9_-]+" name == null) (
+        builtins.attrNames entries
+      );
+    in
+    if invalid == [ ] then
+      entries
+    else
+      throw "Invalid Sunbird names (use letters, digits, hyphens, and underscores): ${builtins.toJSON invalid}";
 
   mkSunbirdEntriesOption =
     {
@@ -34,47 +46,57 @@ let
       inherit example description;
       type = lib.types.attrsOf elemType;
       default = { };
-      apply =
-        entries:
-        let
-          invalid = lib.trivial.pipe entries [
-            builtins.attrNames
-            (builtins.filter (name: builtins.match "[A-Za-z0-9_-]+" name == null))
-          ];
-        in
-        if invalid == [ ] then
-          entries
-        else
-          throw "Invalid Sunbird names (use letters, digits, hyphens, and underscores): ${builtins.toJSON invalid}";
+      apply = validateNames;
     };
   sunbirdFile =
     suffixes:
     lib.types.addCheck lib.types.path (
       src: builtins.any (suffix: lib.strings.hasSuffix suffix (toString src)) suffixes
     );
-  sunbirdSetting = lib.types.oneOf [
-    lib.types.bool
-    lib.types.number
-    lib.types.str
-    (lib.types.listOf lib.types.str)
-  ];
 
 in
 {
-  options.programs.nixcord.discord = {
-    enable = lib.options.mkOption {
-      type = lib.types.bool;
-      default = true;
-      description = "Whether to manage Discord. Set to false when you only want an alternative client such as Vesktop or GoofCord.";
-      example = false;
+  options.programs.nixcord = {
+    vencord.package = modPackage "vencord";
+    equicord.package = modPackage "equicord";
+
+    config.plugins.sunbird = import ../plugins/options/sunbird.nix {
+      inherit lib options validateNames;
     };
-    installPackage = lib.options.mkOption {
-      type = lib.types.bool;
-      default = true;
-      description = "Whether to install the final Discord package.";
+    config.plugins.equicordPhoenix = lib.options.mkOption {
+      type = lib.types.submodule {
+        options = import ../plugins/options/phoenix.nix { inherit lib; };
+      };
+      default = { };
+      apply =
+        value:
+        let
+          declared = options.programs.nixcord.config.plugins.equicordPhoenix.valueMeta.configuration.options;
+        in
+        configFromOptions hasNonDefaultDefinition (builtins.intersectAttrs value declared);
+      description = ''
+        Typed Equicord-2 plugins for Discord Phoenix. Only explicitly set values
+        are written. Raw `discord.phoenix.equicord.settings` take precedence.
+      '';
     };
-    phoenix = {
+
+    discord.phoenix = {
       enable = lib.options.mkEnableOption "Discord Phoenix, the standalone native client for eligible accounts";
+      clientMod = lib.options.mkOption {
+        type = lib.types.nullOr (
+          lib.types.enum [
+            "sunbird"
+            "equicord"
+          ]
+        );
+        default = null;
+        example = "sunbird";
+        description = ''
+          Load Sunbird or experimental Equicord-2 into Phoenix, or neither
+          when null. Equicord-2 supports x86-64 Linux and Apple silicon macOS.
+          Configure plugins in `config.plugins.sunbird` or `config.plugins.equicordPhoenix`.
+        '';
+      };
       installPackage = lib.options.mkOption {
         type = lib.types.bool;
         default = true;
@@ -118,7 +140,7 @@ in
         defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/discord/phoenix { sunbird = null; }";
         description = ''
           The native Phoenix client does not load Discord's Electron mods or
-          settings. Set `discord.enable = false` to install Phoenix alone.
+          settings. It can run alongside `discord.electron`.
           Standalone Phoenix defaults to Canary where available, and Development
           on Linux ARM64. Select a channel with `discord-phoenix-canary`,
           `discord-phoenix-development`, `discord-phoenix-ptb`, or
@@ -126,17 +148,13 @@ in
         '';
       };
       equicord = {
-        enable = lib.options.mkEnableOption ''
-          the experimental Equicord-2 runtime for Discord Phoenix on x86-64
-          Linux and Apple silicon macOS. Enable this instead of Sunbird
-        '';
         package = lib.options.mkOption {
           type = lib.types.package;
           default = packages.equicord-phoenix;
           defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/equicord/phoenix.nix { }";
           description = ''
             Native Equicord library with embedded plugins. This is separate
-            from `discord.equicord.package`, which targets Electron.
+            from `equicord.package`, which targets Electron and web clients.
           '';
         };
         configDir = lib.options.mkOption {
@@ -150,14 +168,13 @@ in
             set this to the same path.
           '';
         };
-        config.plugins = import ../plugins/options/phoenix.nix { inherit lib; };
         settings = lib.options.mkOption {
           type = lib.types.attrsOf (pkgs.formats.json { }).type;
           default = { };
           example."plugins.CallTimer.enabled" = true;
           description = ''
             Raw Equicord Phoenix settings. Quote flat, case-sensitive keys as
-            in `settings/settings.json`. Raw values override `config.plugins`.
+            in `settings/settings.json`. Raw values override `config.plugins.equicordPhoenix`.
             Only explicit values are written. Configuring either option
             replaces the writable file on activation; omit both to keep
             in-app changes. Electron's `equicordConfig` does not apply.
@@ -165,7 +182,6 @@ in
         };
       };
       sunbird = {
-        enable = lib.options.mkEnableOption "the Sunbird plugin runtime for Discord Phoenix";
         package = lib.options.mkOption {
           type = lib.types.package;
           default = packages.sunbird;
@@ -186,52 +202,19 @@ in
             your launcher sets it.
           '';
         };
-        config = {
-          plugins = mkSunbirdEntriesOption {
-            elemType = lib.types.submodule {
-              freeformType = lib.types.attrsOf sunbirdSetting;
-              options.enable = lib.options.mkOption {
-                type = lib.types.nullOr lib.types.bool;
-                default = null;
-                description = ''
-                  Set to true to bundle and enable the named catalog or custom
-                  plugin, false to disable it, or null to leave its default
-                  alone. Custom bundles are included regardless of this switch.
-                '';
-              };
-            };
-            example = {
-              call-timer.enable = true;
-              desktop-themes = {
-                enable = true;
-                theme = "Midnight";
-              };
-            };
-            description = ''
-              Sunbird plugin choices keyed by Sunbird's plugin IDs (for example
-              `call-timer`). Set `enable` and put plugin preferences alongside it
-              using their Sunbird keys. When choices are set here, activation
-              replaces Sunbird's `plugins.json`; edits made in Sunbird last
-              until the next activation. Some plugins are platform-specific.
-              [Browse the catalog](https://4evy.github.io/nixcord/?category=sunbird#sec-options)
-              or list the plugins for your system with
-              `nix eval --json github:4evy/nixcord#sunbird.pluginInfo`.
-            '';
-          };
-          themes = mkSunbirdEntriesOption {
-            elemType = sunbirdFile [
-              ".theme.css"
-              ".theme.json"
-            ];
-            example = lib.options.literalExpression "{ my-theme = ./my-theme.theme.css; }";
-            description = ''
-              Native Phoenix themes to copy into Sunbird's themes directory.
-              Select a theme in Sunbird or set
-              `config.plugins.desktop-themes.theme = "file:my-theme.theme.css"`
-              with that plugin enabled. Electron themes and Quick CSS are not
-              compatible. Removing a theme here does not delete its copy.
-            '';
-          };
+        themes = mkSunbirdEntriesOption {
+          elemType = sunbirdFile [
+            ".theme.css"
+            ".theme.json"
+          ];
+          example = lib.options.literalExpression "{ my-theme = ./my-theme.theme.css; }";
+          description = ''
+            Native Phoenix themes to copy into Sunbird's themes directory.
+            Select a theme in Sunbird or set
+            `config.plugins.sunbird.desktop-themes.theme = "file:my-theme.theme.css"`
+            with that plugin enabled. Electron themes and Quick CSS are not
+            compatible. Removing a theme here does not delete its copy.
+          '';
         };
         userPlugins = mkSunbirdEntriesOption {
           elemType = sunbirdFile [
@@ -249,116 +232,126 @@ in
         };
       };
     };
-    package = lib.options.mkOption {
-      type = lib.types.package;
-      default = packages.discord;
-      defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/discord { }";
-      description = ''
-        The Discord package to install. By default, Nixcord packages the pinned
-        Discord host and native modules directly rather than overriding
-        nixpkgs' Discord package. It supports x86_64 Linux without an FHS
-        environment and Apple silicon macOS with a signed native launcher.
-        Host and module updates are managed by Nix, not Discord's updater.
+    discord.electron = {
+      enable = lib.options.mkEnableOption "Discord Electron";
+      clientMod = lib.options.mkOption {
+        type = lib.types.nullOr (
+          lib.types.enum [
+            "vencord"
+            "equicord"
+          ]
+        );
+        default = null;
+        example = "vencord";
+        description = ''
+          Client mod for all selected Electron branches. Null loads neither
+          Vencord nor Equicord. OpenASAR is independent of this choice.
+        '';
+      };
+      installPackage = lib.options.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to install the configured Electron branches. When false, they remain available in `finalPackage.discordBranches`.";
+      };
+      package = lib.options.mkOption {
+        type = lib.types.package;
+        default = packages.discord;
+        defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/discord { }";
+        description = ''
+          The Discord package to install. By default, Nixcord packages the pinned
+          Discord host and native modules directly rather than overriding
+          nixpkgs' Discord package. It supports x86_64 Linux without an FHS
+          environment and Apple silicon macOS with a signed native launcher.
+          Host and module updates are managed by Nix, not Discord's updater.
 
-        To pin another release, use the package's `source` override with one
-        platform and branch record from
-        [the source manifest](https://github.com/4evy/nixcord/blob/main/pkgs/discord/sources/sources.json).
-        The record includes `version`, `distro`, and all `modules` for that
-        release. This updates the host, native modules, and staged versions
-        together. Overriding only `src` leaves the old modules pinned.
-        `withKrisp` still controls whether Krisp is fetched and installed.
-        Setting `source = null` restores the selected branch's bundled pin.
-      '';
-    };
-    branches = lib.options.mkOption {
-      type = lib.types.nonEmptyListOf (lib.types.enum (map (release: release.branch) releases));
-      default = [ "stable" ];
-      apply = lib.lists.unique;
-      description = ''
-        The Discord branches to install and manage simultaneously. All selected
-        branches use the same Vencord or Equicord configuration and Discord
-        package options. The first branch is exposed as `finalPackage.discord`
-        and determines the default value of `discord.configDir`.
-      '';
-      example = [
-        "stable"
-        "ptb"
-        "canary"
-      ];
-    };
-    configDir = lib.options.mkOption {
-      type = lib.types.path;
-      description = "Settings directory for the first branch in `discord.branches`.";
-    };
-    appDataDir = lib.options.mkOption {
-      type = lib.types.nullOr (lib.types.addCheck lib.types.str (lib.strings.hasPrefix "/"));
-      default =
-        if
-          pkgs.stdenvNoCC.hostPlatform.isDarwin
-          && packageSupportsOverride config.programs.nixcord.discord.package "appDataDir"
-        then
-          "${config.programs.nixcord.homeDirectory}/Library/Application Support/nixcord"
-        else
-          null;
-      defaultText = lib.options.literalExpression ''
-        if pkgs.stdenvNoCC.hostPlatform.isDarwin && packageSupportsAppDataDir then
-          "''${config.programs.nixcord.homeDirectory}/Library/Application Support/nixcord"
-        else null
-      '';
-      description = ''
-        Base directory for Discord profiles on macOS. Discord appends its branch
-        name (discord, discordptb, discordcanary, or discorddevelopment).
-        Existing profiles are copied here automatically before activation or
-        first launch. The original profiles are retained. Quit Discord before
-        migrating; macOS 27 may require permission to read the old profile.
-        The default avoids macOS 27's vendor-protected Discord data directory.
-        Only supported by Nixcord's Discord package on macOS. Null uses the
-        legacy location in modules. An explicit discord.configDir takes
-        precedence and must end with the primary branch's directory name.
-      '';
-    };
-    vencord = modOptions "vencord";
-    equicord = modOptions "equicord";
-    silenceNoModClientWarning = lib.options.mkOption {
-      type = lib.types.bool;
-      default = false;
-      example = true;
-      description = ''
-        Suppress the warning about running Discord without Vencord or Equicord.
-        Use this when you intentionally want Discord without a mod.
-      '';
-    };
-    openASAR.enable = lib.options.mkEnableOption "OpenASAR for Discord" // {
-      default = true;
-    };
-    krisp.enable = lib.options.mkEnableOption "Krisp noise cancellation" // {
-      description = ''
-        Whether to fetch and enable Krisp noise cancellation. Nixcord's Discord
-        package omits the Krisp module entirely when this is disabled.
-      '';
-    };
-    commandLineArgs = lib.options.mkOption {
-      type = lib.types.listOf lib.types.str;
-      default = [ ];
-      description = ''
-        Extra arguments passed to Discord at launch. Each list item is one
-        argument. Direct overrides of Nixcord's Discord package on macOS also
-        require a list of strings, not a shell command string.
-      '';
-      example = [
-        "--enable-features=VaapiVideoDecoder,MiddleClickAutoscroll"
-        "--ozone-platform-hint=auto"
-        "--enable-wayland-ime"
-      ];
-    };
-    settings = lib.options.mkOption {
-      type = lib.types.attrsOf (pkgs.formats.json { }).type;
-      default = { };
-      description = "Native Discord preferences written to `settings.json`. Put mod and plugin settings in `programs.nixcord.config`.";
-      example = {
-        openasar.setup = true;
+          To pin another release, use the package's `source` override with one
+          platform and branch record from
+          [the source manifest](https://github.com/4evy/nixcord/blob/main/pkgs/discord/sources/sources.json).
+          The record includes `version`, `distro`, and all `modules` for that
+          release. This updates the host, native modules, and staged versions
+          together. Overriding only `src` leaves the old modules pinned.
+          `withKrisp` still controls whether Krisp is fetched and installed.
+          Setting `source = null` restores the selected branch's bundled pin.
+        '';
+      };
+      branches = lib.options.mkOption {
+        type = lib.types.nonEmptyListOf (lib.types.enum (map (release: release.branch) releases));
+        default = [ "stable" ];
+        apply = lib.lists.unique;
+        description = ''
+          The Discord branches to install and manage simultaneously. All selected
+          branches use the same Vencord or Equicord configuration and Discord
+          package options. The first branch is exposed as `finalPackage.discord`
+          and determines the default value of `discord.electron.configDir`.
+        '';
+        example = [
+          "stable"
+          "ptb"
+          "canary"
+        ];
+      };
+      configDir = lib.options.mkOption {
+        type = lib.types.path;
+        description = "Settings directory for the first branch in `discord.electron.branches`.";
+      };
+      appDataDir = lib.options.mkOption {
+        type = lib.types.nullOr (lib.types.addCheck lib.types.str (lib.strings.hasPrefix "/"));
+        default =
+          if
+            pkgs.stdenvNoCC.hostPlatform.isDarwin
+            && packageSupportsOverride config.programs.nixcord.discord.electron.package "appDataDir"
+          then
+            "${config.programs.nixcord.homeDirectory}/Library/Application Support/nixcord"
+          else
+            null;
+        defaultText = lib.options.literalExpression ''
+          if pkgs.stdenvNoCC.hostPlatform.isDarwin && packageSupportsAppDataDir then
+            "''${config.programs.nixcord.homeDirectory}/Library/Application Support/nixcord"
+          else null
+        '';
+        description = ''
+          Base directory for Discord profiles on macOS. Discord appends its branch
+          name (discord, discordptb, discordcanary, or discorddevelopment).
+          Existing profiles are copied here automatically before activation or
+          first launch. The original profiles are retained. Quit Discord before
+          migrating; macOS 27 may require permission to read the old profile.
+          The default avoids macOS 27's vendor-protected Discord data directory.
+          Only supported by Nixcord's Discord package on macOS. Null uses the
+          legacy location in modules. An explicit discord.electron.configDir takes
+          precedence and must end with the primary branch's directory name.
+        '';
+      };
+      openASAR.enable = lib.options.mkEnableOption "OpenASAR for Discord" // {
+        default = true;
+      };
+      krisp.enable = lib.options.mkEnableOption "Krisp noise cancellation" // {
+        description = ''
+          Whether to fetch and enable Krisp noise cancellation. Nixcord's Discord
+          package omits the Krisp module entirely when this is disabled.
+        '';
+      };
+      commandLineArgs = lib.options.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = ''
+          Extra arguments passed to Discord at launch. Each list item is one
+          argument. Direct overrides of Nixcord's Discord package on macOS also
+          require a list of strings, not a shell command string.
+        '';
+        example = [
+          "--enable-features=VaapiVideoDecoder,MiddleClickAutoscroll"
+          "--ozone-platform-hint=auto"
+          "--enable-wayland-ime"
+        ];
+      };
+      settings = lib.options.mkOption {
+        type = lib.types.attrsOf (pkgs.formats.json { }).type;
+        default = { };
+        description = "Native Discord preferences written to `settings.json`. Put mod and plugin settings in `programs.nixcord.config`.";
+        example = {
+          openasar.setup = true;
+        };
       };
     };
   };
-
 }

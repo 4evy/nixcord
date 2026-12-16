@@ -23,6 +23,9 @@
 
 Save one example as `nixcord.nix` next to `home.nix`, then follow the
 [Home Manager quickstart](#home-manager-quickstart).
+Nixcord enables no clients by default. You can enable Electron and Phoenix
+together, or omit `clientMod` to run either without a mod.
+[Upgrading an existing configuration?](https://4evy.github.io/nixcord/#sec-migration)
 
 <details>
 <summary><strong>Discord Phoenix + Sunbird</strong> · Call timer</summary>
@@ -40,16 +43,13 @@ messages. Enter starts a new line.
 
   programs.nixcord = {
     enable = true;
-    discord.enable = false;
     discord.phoenix = {
       enable = true;
-      sunbird = {
-        enable = true;
-        config.plugins = {
-          call-timer.enable = true;
-          ctrl-enter-send.enable = true;
-        };
-      };
+      clientMod = "sunbird";
+    };
+    config.plugins.sunbird = {
+      call-timer.enable = true;
+      ctrl-enter-send.enable = true;
     };
   };
 }
@@ -89,9 +89,10 @@ nix run github:4evy/nixcord#discord-phoenix-equicord
 ```
 
 Choose Equicord instead of Sunbird. Phoenix has its own plugin options, separate
-from Electron Equicord. Nixcord writes only the values you set. Raw `settings`
-keys such as `"plugins.CallTimer.enabled"` override typed values. Omit both
-`config.plugins` and `settings` to keep in-app changes across rebuilds.
+from Electron Equicord. Nixcord writes only the values you set. Raw keys such as
+`"plugins.CallTimer.enabled"` in `discord.phoenix.equicord.settings` override
+typed values. Omit both that option and `config.plugins.equicordPhoenix` to keep
+in-app changes across rebuilds.
 
 ```nix
 {
@@ -102,17 +103,14 @@ keys such as `"plugins.CallTimer.enabled"` override typed values. Omit both
 
   programs.nixcord = {
     enable = true;
-    discord.enable = false;
     discord.phoenix = {
       enable = true;
-      equicord = {
-        enable = true;
-        config.plugins.callTimer = {
-          enable = true;
-          format = "human";
-          showSeconds = true;
-        };
-      };
+      clientMod = "equicord";
+    };
+    config.plugins.equicordPhoenix.callTimer = {
+      enable = true;
+      format = "human";
+      showSeconds = true;
     };
   };
 }
@@ -132,7 +130,10 @@ playback controls. Works on x86-64 Linux and Apple silicon macOS.
 
   programs.nixcord = {
     enable = true;
-    discord.vencord.enable = true;
+    discord.electron = {
+      enable = true;
+      clientMod = "vencord";
+    };
     config.plugins.spotifyControls = {
       enable = true;
       hoverControls = true;
@@ -157,7 +158,10 @@ hex color to match your theme. Works on x86-64 Linux and Apple silicon macOS.
 
   programs.nixcord = {
     enable = true;
-    discord.equicord.enable = true;
+    discord.electron = {
+      enable = true;
+      clientMod = "equicord";
+    };
     config.plugins.betterAudioPlayer = {
       enable = true;
       oscilloscopeSolidColor = true;

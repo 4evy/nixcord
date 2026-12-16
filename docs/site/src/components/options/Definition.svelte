@@ -11,14 +11,13 @@ import OptionName from './Name.svelte';
 let {
   option,
   name,
-  label = option?.sunbird?.id ?? name,
+  label = name,
   description = stringifyDocValue(option?.description),
-  badge = option?.sunbird?.badge ?? option?.type,
+  badge = option?.type,
   onToggle,
   open = false,
   children,
 }: {
-  // A filtered plugin group may only match settings below the enable option
   option: OptionEntry | undefined;
   name: string;
   label?: string;
@@ -29,7 +28,7 @@ let {
   children?: Snippet;
 } = $props();
 
-const plugin = $derived(!!option?.sunbird || !!children);
+const plugin = $derived(!!children);
 const choices = $derived(!plugin && option?.type?.startsWith('one of '));
 const optionId = $derived(`opt-${option?.name ?? name}`);
 </script>
@@ -70,7 +69,7 @@ const optionId = $derived(`opt-${option?.name ?? name}`);
         <span
           class="col-start-2 max-w-full justify-self-start rounded-md bg-panel px-2 py-0.5 text-xs/5 text-muted wrap-anywhere @min-[30rem]:col-start-3 @min-[30rem]:row-start-1 @min-[30rem]:max-w-36 @min-[30rem]:justify-self-end @min-[62rem]:col-start-4"
         >
-          {#if option?.sunbird}<span class="sr-only">Platforms: </span>{/if}
+          {#if option?.sunbird?.badge}<span class="sr-only">Platforms: </span>{/if}
           {choices ? 'enum' : badge}
         </span>
       {/if}
@@ -80,6 +79,9 @@ const optionId = $derived(`opt-${option?.name ?? name}`);
         {#if option}
           {#if plugin}
             <CodeBlock code={`${option.name} = true;`} {label} compact wrap />
+            {#if option.sunbird}
+              <p class="max-w-[66ch] text-muted">{stringifyDocValue(option.description)}</p>
+            {/if}
           {/if}
 
           <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-2">
@@ -95,7 +97,8 @@ const optionId = $derived(`opt-${option?.name ?? name}`);
                   <dt class="text-muted">Bundle</dt>
                   <dd>{option.sunbird.bundle}</dd>
                 </div>
-              {:else if (plugin || choices) && option.type}
+              {/if}
+              {#if (plugin || choices) && option.type}
                 <div class="flex min-w-0 flex-wrap items-baseline gap-2 wrap-anywhere">
                   <dt class="text-muted">{choices ? 'Values' : 'Type'}</dt>
                   <dd>{option.type}</dd>

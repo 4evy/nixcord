@@ -47,8 +47,8 @@ let
       [
         (lib.attrsets.filterAttrs (
           client: standaloneEnabled:
-          (cfg.discord.enable && cfg.discord.${client}.enable)
-          || (cfg.legcord.enable && cfg.legcord.${client}.enable)
+          (cfg.discord.electron.enable && cfg.discord.electron.clientMod == client)
+          || (cfg.legcord.enable && cfg.legcord.clientMod == client)
           || standaloneEnabled
           || (cfg.goofcord.enable && cfg.goofcord.clientMod == client)
           || (cfg.browser.enable && cfg.browser.client == client)

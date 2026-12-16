@@ -21,18 +21,6 @@ let
     in
     [
       {
-        assertion = !(cfg.discord.vencord.enable && cfg.discord.equicord.enable);
-        message = "programs.nixcord.discord.vencord.enable and programs.nixcord.discord.equicord.enable cannot both be enabled at the same time. They are mutually exclusive.";
-      }
-      {
-        assertion = !(cfg.discord.phoenix.sunbird.enable && cfg.discord.phoenix.equicord.enable);
-        message = "programs.nixcord.discord.phoenix: enable either Sunbird or Equicord, not both.";
-      }
-      {
-        assertion = !(cfg.legcord.vencord.enable && cfg.legcord.equicord.enable);
-        message = "programs.nixcord.legcord.vencord.enable and programs.nixcord.legcord.equicord.enable cannot both be enabled at the same time. They are mutually exclusive.";
-      }
-      {
         assertion = !cfg.goofcord.enable || cfg.goofcord.package != null;
         message = "programs.nixcord.goofcord.enable requires programs.nixcord.goofcord.package to be non-null.";
       }

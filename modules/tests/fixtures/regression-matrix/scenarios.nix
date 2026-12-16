@@ -46,9 +46,9 @@ let
       }
     '';
 
-    discord = {
+    discord.electron = {
       installPackage = false;
-      branch = "canary";
+      branches = [ "canary" ];
       commandLineArgs = [ "--ozone-platform-hint=auto" ];
       openASAR.enable = true;
       settings = {
@@ -204,7 +204,7 @@ let
   discordModes = [
     {
       name = "discord-off";
-      config.discord.enable = false;
+      config.discord.electron.enable = false;
       expected = {
         discord = false;
         discordMod = null;
@@ -212,7 +212,7 @@ let
     }
     {
       name = "discord-bare";
-      config.discord.enable = true;
+      config.discord.electron.enable = true;
       expected = {
         discord = true;
         discordMod = null;
@@ -220,9 +220,9 @@ let
     }
     {
       name = "discord-vencord";
-      config.discord = {
+      config.discord.electron = {
         enable = true;
-        vencord.enable = true;
+        clientMod = "vencord";
       };
       expected = {
         discord = true;
@@ -231,9 +231,9 @@ let
     }
     {
       name = "discord-equicord";
-      config.discord = {
+      config.discord.electron = {
         enable = true;
-        equicord.enable = true;
+        clientMod = "equicord";
       };
       expected = {
         discord = true;
@@ -299,8 +299,7 @@ let
           name = "legcord-${bundleName}";
           config.legcord = {
             enable = true;
-            vencord.enable = builtins.elem "vencord" bundles;
-            equicord.enable = builtins.elem "equicord" bundles;
+            clientMod = if bundles == [ ] then null else builtins.head bundles;
           };
           expected = {
             legcord = true;
