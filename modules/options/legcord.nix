@@ -1,7 +1,7 @@
 { lib, pkgs, ... }:
 {
   options.programs.nixcord.legcord = {
-    enable = lib.options.mkEnableOption "Legcord";
+    enable = lib.options.mkEnableOption "Legcord (being retired upstream; use Discord Phoenix instead)";
     installPackage = lib.options.mkOption {
       type = lib.types.bool;
       default = true;

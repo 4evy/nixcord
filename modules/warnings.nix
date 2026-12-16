@@ -62,6 +62,12 @@ in
   config = lib.modules.mkIf cfg.enable {
     warnings =
       lib.lists.map generateMigrationWarning deprecatedPluginsSorted
+      ++ lib.lists.optional cfg.legcord.enable ''
+        Legcord is being retired and will stop working when Discord retires
+        its current web app. Switch to another client before then.
+        Discord Phoenix setup: https://4evy.github.io/nixcord/#sec-phoenix
+        Legcord announcement: https://pzurek.dev/blog/the-end-of-legcord/
+      ''
       ++
         lib.lists.optional
           (

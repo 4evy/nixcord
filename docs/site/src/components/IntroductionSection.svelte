@@ -331,6 +331,12 @@ const rowsClass =
     </Guide>
 
     <Guide id="sec-legcord">
+      <aside class={noteClass} aria-label="Legcord end of life">
+        <strong><a class={linkClass} href="https://pzurek.dev/blog/the-end-of-legcord/">Legcord is being retired.</a></strong>
+        Its maintainers now accept only critical bug fixes and security fixes.
+        Switch to <a class={linkClass} href="#sec-phoenix">Discord Phoenix</a>
+        or another client before Discord shuts down its current web app.
+      </aside>
       <div class={exampleClass}>
         <div>
           <p class={paragraphClass}>
