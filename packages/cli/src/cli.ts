@@ -35,6 +35,11 @@ const buildCli = () =>
         }),
         CLI_CONFIG.sources.equicord
       ),
+      equicordPhoenix: optional(
+        option('--equicord-phoenix', filePath, {
+          description: message`Path to the Equicord Phoenix plugin bundle catalog`,
+        })
+      ),
       output: withDefault(
         option('-o', '--output', filePath, { description: message`Output file path` }),
         DEFAULT_OUTPUT
@@ -107,6 +112,7 @@ export const runCli = async (argv = process.argv): Promise<void> => {
     const params: GeneratePluginOptionsParams = {
       vencordPath: flags.vencord ?? flags.vencordArg ?? CLI_CONFIG.sources.vencord,
       equicordPath: flags.equicord,
+      ...(flags.equicordPhoenix ? { equicordPhoenixCatalog: flags.equicordPhoenix } : {}),
       outputPath: resolve(process.cwd(), flags.output),
       ...(flags.metadata ? { metadataPath: resolve(process.cwd(), flags.metadata) } : {}),
       verbose: flags.verbose,

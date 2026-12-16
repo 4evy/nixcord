@@ -15,7 +15,7 @@ const nixString = (value: string): string => {
     .replaceAll('${', '\\${')}"`;
 };
 
-const nixValue = (value: unknown): string => {
+export const nixValue = (value: unknown): string => {
   if (value === null) return 'null';
   if (typeof value === 'string') return nixString(value);
   if (typeof value === 'boolean') return String(value);

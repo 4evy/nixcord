@@ -11,6 +11,7 @@
 }:
 let
   bun = lib.meta.getExe (callPackage ../../nix/bun/bun.nix { });
+  inherit (callPackage ../equicord/phoenix.nix { }) pluginBundles;
 in
 (callPackage ../bun/build-package.nix { }) (finalAttrs: {
   pname = "plugin-options";
@@ -92,6 +93,7 @@ in
       --vencord-plugins src/plugins \
       --equicord "$equicordSource" \
       --equicord-plugins src/equicordplugins \
+      --equicord-phoenix ${pluginBundles}/catalog.json \
       --output "$out/dummy.nix" \
       --overrides modules/plugins/overrides.json \
       ${lib.strings.optionalString skipGitMigrations "--skip-git-migrations"} \
@@ -124,7 +126,7 @@ in
   '';
 
   meta = {
-    description = "Generate Vencord and Equicord plugin option files";
+    description = "Generate Vencord, Equicord and Equicord Phoenix plugin option files";
     homepage = "https://github.com/4evy/nixcord";
     license = lib.licenses.mit;
     platforms = lib.platforms.unix;

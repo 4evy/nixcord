@@ -23,6 +23,7 @@ const LoggerSchema = Schema.declare<Logger>(
 export const GeneratePluginOptionsParamsSchema = Schema.Struct({
   vencordPath: Schema.NonEmptyString,
   equicordPath: Schema.optional(Schema.NonEmptyString),
+  equicordPhoenixCatalog: Schema.optional(Schema.NonEmptyString),
   vencordPluginsDir: Schema.NonEmptyString,
   equicordPluginsDir: Schema.NonEmptyString,
   outputPath: Schema.NonEmptyString,

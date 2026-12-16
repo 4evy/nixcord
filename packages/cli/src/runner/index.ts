@@ -14,6 +14,7 @@ import {
   GeneratePluginOptionsParamsSchema,
   type GeneratePluginOptionsSummary,
 } from './params.js';
+import { writePhoenixOptions } from './phoenix.js';
 import { ensurePathExists, parseSource, validateParsedResults } from './sources.js';
 
 export { GeneratePluginOptionsError } from './errors.js';
@@ -215,6 +216,13 @@ export const generatePluginOptions = (
         metadataPath: parsedParams.metadataPath,
       })
     );
+    const catalog = parsedParams.equicordPhoenixCatalog;
+    if (catalog) {
+      const count = yield* generationStep('generation', () =>
+        writePhoenixOptions(catalog, outputSummary.pluginsDir)
+      );
+      if (verbose) parsedParams.logger.info(`Generated ${count} Equicord Phoenix plugins`);
+    }
     const summary = diagnosticSummary ? { ...outputSummary, diagnosticSummary } : outputSummary;
 
     yield* writeMigrations(
