@@ -126,12 +126,6 @@
     }
   },
   "removals": {
-    "copyStickerLinks": {
-      "date": "2026-10-27"
-    },
-    "externalPlayer": {
-      "date": "2026-10-27"
-    },
     "fixYoutubeEmbeds": {
       "date": "2026-11-21"
     },
@@ -226,21 +220,6 @@
       },
       "hideUnreads": {
         "date": "2026-11-21"
-      }
-    },
-    "timezones": {
-      "databaseUrl": {
-        "date": "2026-10-27"
-      }
-    },
-    "triviaAi": {
-      "endpoint": {
-        "date": "2026-10-27"
-      }
-    },
-    "userpfp": {
-      "databaseSource": {
-        "date": "2026-10-27"
       }
     }
   }

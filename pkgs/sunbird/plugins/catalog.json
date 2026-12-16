@@ -377,8 +377,8 @@
         "macos-arm64"
       ],
       "registry": {
-        "hash": "sha256:5f62baf6ba45d78e9e135cc065eab43f175c56e39e4ac9a9bb89e18fb634c4ed",
-        "version": "0.2.0"
+        "hash": "sha256:0e925dc99c146694b8eee6580f38b4f39ed244dc2b4f81de8410e00d96de3444",
+        "version": "0.2.1"
       }
     },
     "show-me-your-name": {

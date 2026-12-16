@@ -5,12 +5,12 @@
 }:
 (callPackage ../build-client-mod/build-client-mod.nix { }) {
   pname = "equicord";
-  version = "2026-12-14-unstable-2026-12-15";
+  version = "2026-12-15-unstable-2026-12-15";
   src = fetchFromGitHub {
     owner = "Equicord";
     repo = "Equicord";
-    rev = "d936b4a82efa719eb5527f5157de77ec23e26814";
-    hash = "sha256-dBSvk46GObPtsRsseoXfJOEOr6PFDPdy7Rs2tRpb7Pw=";
+    rev = "7b12be6202736ac74409e108c7073fb642f818d3";
+    hash = "sha256-NtSsw9cwvT9Ta1BndRyLJsvNWAhMffyjbxX8RuW795w=";
   };
   patches = [ ./equicord-content-warning-settings.patch ];
   bunDepsHash = "sha256-hJ6DkXB47rtWxuGFz57ZzL+jjaET6wktZhfRQ8+g95I=";

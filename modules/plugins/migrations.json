@@ -6239,8 +6239,6 @@
     }
   ],
   "removals": [
-    "copyStickerLinks",
-    "externalPlayer",
     "fixYoutubeEmbeds",
     "fullUserInChatbox",
     "platformSpoofer",

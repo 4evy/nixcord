@@ -24,13 +24,13 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "sunbird";
-  version = "0.8.4-unstable-2026-12-15";
+  version = "0.8.4-unstable-2026-12-16";
 
   src = fetchFromGitHub {
     owner = "sunbird-tools";
     repo = "sunbird";
-    rev = "4f5bf02bd8975a6c69e2c63e9b29759eb345d5e3";
-    hash = "sha256-qq9Pm9Z9H7Rutc2eXlqRnTtZemg3ordPkNygHNS2v8Y=";
+    rev = "84489321ca2ea32e3fb13b1e03b53d0d4e321c60";
+    hash = "sha256-rjW7UCmJH2jtZUavmCb8r/LcgQSQposQwDTBft0pn+8=";
   };
   cargoHash = "sha256-071pNkk2e+vPVlTN3mX2uQ1e/sgsdw6VPWjTCQzV4x0=";
 
