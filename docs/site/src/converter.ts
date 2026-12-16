@@ -1,6 +1,7 @@
 import { toNixIdentifier } from '@nixcord/nix-generator/identifier';
 import parseRules from '../../../modules/plugins/parse-rules.json';
 import generatedMetadata from '../../../modules/plugins/schema/converter.json';
+import phoenixMetadata from '../../../modules/plugins/schema/phoenix.json';
 import sunbirdCatalog from '../../../pkgs/sunbird/plugins/catalog.json';
 
 type JsonObject = Record<string, unknown>;
@@ -86,7 +87,16 @@ const pluginNameLookup = buildPluginNameLookup();
 
 export function convertSettingsJsonToNix(input: string): ConverterResult {
   const parsed = parseSettingsJson(input);
-  if (isObject(parsed) && isSunbirdSettings(parsed)) return convertSunbirdSettings(parsed);
+  if (isObject(parsed)) {
+    if (isSunbirdSettings(parsed)) return convertSunbirdSettings(parsed);
+    if (
+      !isObject(parsed.plugins) &&
+      !(isObject(parsed.settings) && isObject(parsed.settings.plugins)) &&
+      Object.keys(parsed).some((key) => phoenixPluginKey.test(key))
+    ) {
+      return convertPhoenixEquicordSettings(parsed);
+    }
+  }
 
   const plugins = extractPlugins(parsed);
   const configPlugins: JsonObject = Object.create(null);
@@ -172,6 +182,64 @@ export function convertSettingsJsonToNix(input: string): ConverterResult {
       extraPluginCount: Object.keys(extraPlugins).length,
       knownSettingCount,
       pluginCount: Object.keys(plugins).length,
+      preservedSettingCount,
+    },
+  };
+}
+
+const phoenixPluginKey = /^plugins\.([^.]+)\..+/;
+
+const phoenixOptions = new Map<string, { plugin: string; setting: string }>();
+for (const [plugin, metadata] of Object.entries(phoenixMetadata)) {
+  const prefix = `plugins.${metadata.upstreamName}.`;
+  if (!('required' in metadata)) {
+    phoenixOptions.set(`${prefix}enabled`, { plugin, setting: 'enable' });
+  }
+  for (const [setting, name] of Object.entries(metadata.settings)) {
+    phoenixOptions.set(prefix + name, { plugin, setting });
+  }
+}
+
+function convertPhoenixEquicordSettings(input: JsonObject): ConverterResult {
+  const plugins: Record<string, JsonObject> = Object.create(null);
+  const settings: JsonObject = Object.create(null);
+  const pluginNames = new Set<string>();
+  const extraPlugins = new Set<string>();
+  let knownSettingCount = 0;
+  let preservedSettingCount = 0;
+
+  for (const [key, value] of Object.entries(input)) {
+    const name = phoenixPluginKey.exec(key)?.[1];
+    if (name) pluginNames.add(name);
+
+    const option = phoenixOptions.get(key);
+    if (!option) {
+      settings[key] = value;
+      if (name) extraPlugins.add(name);
+      preservedSettingCount += 1;
+      continue;
+    }
+
+    const { plugin, setting } = option;
+    if (setting === 'enable' && typeof value !== 'boolean') {
+      throw new Error(`Expected a boolean for "${key}".`);
+    }
+    plugins[plugin] ??= Object.create(null);
+    plugins[plugin][setting] = value;
+    if (setting !== 'enable') knownSettingCount += 1;
+  }
+
+  const attrs: JsonObject = {};
+  const configPluginCount = Object.keys(plugins).length;
+  if (configPluginCount) attrs.config = { plugins };
+  if (preservedSettingCount) attrs.settings = settings;
+  return {
+    output: printNixcordAttrs(attrs, ['discord', 'phoenix', 'equicord']),
+    stats: {
+      configPluginCount,
+      extraPluginCount: extraPlugins.size,
+      knownSettingCount,
+      pluginCount: pluginNames.size,
       preservedSettingCount,
     },
   };
@@ -288,7 +356,7 @@ function extractPlugins(parsed: unknown): JsonObject {
   if (looksLikePluginMap) return parsed;
 
   throw new Error(
-    'Expected Vencord/Equicord settings with a plugins object. For Sunbird, paste plugins.json.'
+    'Expected Vencord/Equicord settings with a plugins object. For Equicord on Phoenix, paste settings.json with flat plugins.<name>.<setting> keys. For Sunbird, paste plugins.json.'
   );
 }
 

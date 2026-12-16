@@ -32,6 +32,7 @@ in
     fileset = lib.fileset.unions [
       ../modules/plugins/parse-rules.json
       ../modules/plugins/schema/converter.json
+      ../modules/plugins/schema/phoenix.json
       ../pkgs/sunbird/plugins/catalog.json
       # The generator project already includes workspace manifests and TS config
       generate.filesets.project

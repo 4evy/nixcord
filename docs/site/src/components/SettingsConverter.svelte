@@ -12,7 +12,9 @@ const pathsClass =
 const placeholder = $derived(
   selectedMod === 'Sunbird'
     ? '{ "enabled": ["call-timer"] }'
-    : '{ "HideMedia": { "enabled": true } }'
+    : selectedMod === 'Equicord (Phoenix)'
+      ? '{ "plugins.CallTimer.enabled": true, "plugins.CallTimer.showSeconds": false }'
+      : '{ "HideMedia": { "enabled": true } }'
 );
 
 let input = $state('');
@@ -56,7 +58,8 @@ async function copyOutput() {
   <TitlePage id="sec-converter" title="Convert settings" level={2} />
   <p class="max-w-[66ch] text-pretty text-muted">
     Paste a Vencord or Equicord backup, settings file, or plugins object.
-    For Sunbird, use <code>plugins.json</code>.
+    On Phoenix, use Equicord’s <code>settings.json</code> or Sunbird’s
+    <code>plugins.json</code>.
   </p>
   <details class="mt-1 text-sm/6">
     <summary class="cursor-pointer py-2 font-medium text-accent">Find your settings file</summary>
@@ -64,7 +67,7 @@ async function copyOutput() {
       <fieldset>
         <legend class="sr-only">Mod</legend>
         <div class="flex flex-wrap gap-2">
-          {#each ['Vencord', 'Equicord', 'Sunbird'] as mod}
+          {#each ['Vencord', 'Equicord', 'Equicord (Phoenix)', 'Sunbird'] as mod}
             <label
               class="cursor-pointer rounded-lg border border-line px-3 py-2 font-medium hover:border-accent has-checked:bg-selected has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-accent"
             >
@@ -74,7 +77,13 @@ async function copyOutput() {
           {/each}
         </div>
       </fieldset>
-      {#if selectedMod === 'Sunbird'}
+      {#if selectedMod === 'Equicord (Phoenix)'}
+        <p class={paragraphClass}>
+          Open <code>~/.local/share/equicord/settings/settings.json</code>.
+          Paste the whole file, including flat keys like
+          <code>plugins.CallTimer.enabled</code>.
+        </p>
+      {:else if selectedMod === 'Sunbird'}
         <p class={paragraphClass}>
           Open <code>plugins.json</code> in the Sunbird data directory.
         </p>
@@ -215,8 +224,13 @@ async function copyOutput() {
   <details class="mt-3 text-sm/6">
     <summary class="cursor-pointer py-2 font-medium text-accent">Where plugin settings go</summary>
     <p class={paragraphClass}>
-      Vencord and Equicord options go in <code>config.plugins</code>.
+      On Electron, Vencord and Equicord options go in <code>config.plugins</code>.
       Unrecognized settings go in <code>extraConfig.plugins</code>.
+    </p>
+    <p class={paragraphClass}>
+      On Phoenix, Equicord plugin options go in
+      <code>discord.phoenix.equicord.config.plugins</code>. Other keys stay
+      flat in <code>discord.phoenix.equicord.settings</code>.
     </p>
     <p class={paragraphClass}>
       <a class={linkClass} href="#sec-phoenix">Sunbird</a> preferences go in
