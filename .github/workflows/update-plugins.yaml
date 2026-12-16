@@ -139,6 +139,8 @@ jobs:
   verify-platforms:
     name: Verify plugins on ${{ matrix.system }}
     needs: update-plugins
+    # Default success() also checks the independent Discord update
+    if: ${{ !cancelled() && needs.update-plugins.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
@@ -246,6 +248,9 @@ jobs:
   publish:
     name: Publish verified plugin update
     needs: [update-plugins, verify-platforms]
+    if: >-
+      !cancelled() && needs.update-plugins.result == 'success' &&
+      needs.verify-platforms.result == 'success'
     permissions:
       actions: write # Dispatch validation and documentation for the bot commit.
       contents: write # Publish the verified update.
