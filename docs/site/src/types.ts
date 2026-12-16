@@ -20,7 +20,13 @@ export type OptionEntry = RawOption & {
   sunbird?: { id: string; badge: string; bundle: string };
 };
 
-export type OptionCategory = 'core' | 'shared' | 'vencord' | 'equicord' | 'sunbird';
+export type OptionCategory =
+  | 'core'
+  | 'shared'
+  | 'vencord'
+  | 'equicord'
+  | 'sunbird'
+  | 'equicord-phoenix';
 
 export type OptionCategoryFilter = OptionCategory | 'all';
 

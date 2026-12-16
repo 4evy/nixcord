@@ -16,8 +16,16 @@ export const sunbirdPluginPrefix = 'programs.nixcord.discord.phoenix.sunbird.con
 
 const emptyText = 'Not specified';
 const pluginOptionPrefix = 'programs.nixcord.config.plugins.';
+const equicordPhoenixPrefix = 'programs.nixcord.discord.phoenix.equicord.config.plugins.';
 
-const optionCategoryOrder: OptionCategory[] = ['core', 'shared', 'vencord', 'equicord', 'sunbird'];
+const optionCategoryOrder: OptionCategory[] = [
+  'core',
+  'shared',
+  'vencord',
+  'equicord',
+  'sunbird',
+  'equicord-phoenix',
+];
 
 const optionCategoryMetadata: Record<
   OptionCategory,
@@ -47,6 +55,11 @@ const optionCategoryMetadata: Record<
     description: 'Discord Phoenix on Linux and macOS unless noted',
     id: 'options-sunbird',
     title: 'Sunbird plugins',
+  },
+  'equicord-phoenix': {
+    description: 'Equicord-2 on x86-64 Linux and Apple silicon macOS',
+    id: 'options-equicord-phoenix',
+    title: 'Equicord Phoenix plugins',
   },
 };
 
@@ -116,7 +129,7 @@ function prepareOptions(raw: Record<string, RawOption>): OptionEntry[] {
 
       return {
         ...option,
-        category: getOptionCategory(option),
+        category: getOptionCategory(name, option),
         name,
         searchText: `${name} ${type} ${description}`.toLowerCase(),
       };
@@ -153,9 +166,9 @@ function optionMatcher(query: string) {
   if (!text) return null;
   const terms = text.includes(' ') ? text.split(' ') : null;
 
-  // Allow a Sunbird ID, feature and platform in any order
+  // Match Phoenix plugin names, settings and other terms in any order
   return (option: OptionEntry) =>
-    terms && option.sunbird
+    terms && (option.sunbird || option.category === 'equicord-phoenix')
       ? terms.every((term) => option.searchText.includes(term))
       : option.searchText.includes(text);
 }
@@ -240,7 +253,9 @@ function normalizeWhitespace(value: string): string {
   return value.replace(/\s+/g, ' ').trim();
 }
 
-function getOptionCategory(option: RawOption): OptionCategory {
+function getOptionCategory(name: string, option: RawOption): OptionCategory {
+  if (name.startsWith(equicordPhoenixPrefix)) return 'equicord-phoenix';
+
   for (const category of ['shared', 'vencord', 'equicord'] as const) {
     if (
       option.declarations?.some((declaration) => declaration.name === `${category} plugin option`)
@@ -309,12 +324,13 @@ export function getPluginOptionLabel(pluginName: string, optionName: string): st
 }
 
 export function getPluginRoot(optionName: string): string | null {
-  if (!optionName.startsWith(pluginOptionPrefix)) return null;
+  let prefix: string;
+  if (optionName.startsWith(pluginOptionPrefix)) prefix = pluginOptionPrefix;
+  else if (optionName.startsWith(equicordPhoenixPrefix)) prefix = equicordPhoenixPrefix;
+  else return null;
 
-  const parts = optionName.split('.');
-  if (parts.length < 6) return null;
-
-  return parts.slice(0, 5).join('.');
+  const end = optionName.indexOf('.', prefix.length);
+  return end === -1 ? null : optionName.slice(0, end);
 }
 
 function getSectionItemName(item: OptionSectionItem): string {

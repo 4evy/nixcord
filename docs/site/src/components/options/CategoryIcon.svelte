@@ -14,5 +14,8 @@ let { category, compact = false }: { category: OptionCategory; compact?: boolean
     <ProjectLogo project="equicord" size={compact ? 14 : 20} />
   </span>
 {:else}
-  <ProjectLogo project={category} size={compact ? 18 : category === 'sunbird' ? 38 : 28} />
+  <ProjectLogo
+    project={category === 'equicord-phoenix' ? 'equicord' : category}
+    size={compact ? 18 : category === 'sunbird' ? 38 : 28}
+  />
 {/if}
