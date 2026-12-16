@@ -29,7 +29,7 @@ export const introductionToc = [
   { href: '#prerequisites', label: 'Prerequisites', icon: ListChecks },
   { href: '#getting-started', label: 'Install Nixcord', icon: Terminal },
   { href: '#without-flakes', label: 'Without flakes', icon: PackageOpen },
-  { href: '#sec-phoenix', label: 'Phoenix and Sunbird', icon: 'sunbird' as const },
+  { href: '#sec-phoenix', label: 'Phoenix, Sunbird and Equicord', icon: 'sunbird' as const },
   { href: '#sec-configuration', label: 'Plugins and themes', icon: SwatchBook },
   { href: '#sec-user-plugins', label: 'Custom plugins', icon: Blocks },
   { href: '#sec-browser', label: 'Browser extensions', icon: Globe },

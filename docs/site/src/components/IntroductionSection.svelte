@@ -138,6 +138,39 @@ const rowsClass =
         <a class={linkClass} href="?category=sunbird#sec-options">Browse Sunbird plugins</a>
         <a class={linkClass} href="#sec-converter">Convert <code>plugins.json</code></a>
       </div>
+
+      <h4 class={subheadingClass}>Add Equicord Phoenix plugins</h4>
+      <div class={exampleClass}>
+        <div>
+          <p class={paragraphClass}>
+            On x86-64 Linux and Apple silicon macOS, you can use the
+            experimental Equicord-2 runtime instead of Sunbird. Add this
+            block inside <code>discord.phoenix</code> above. On macOS,
+            also allow <code>"insert-dylib"</code>.
+          </p>
+          <p class={paragraphClass}>
+            Phoenix has its own plugin options, separate from Electron.
+            For settings without a typed option, use quoted dotted keys in
+            <a class={linkClass} href="#opt-programs.nixcord.discord.phoenix.equicord.settings">
+              <code>equicord.settings</code></a>.
+          </p>
+          <a class={linkClass} href="?category=equicord-phoenix#sec-options">
+            Browse Equicord Phoenix plugins
+          </a>
+        </div>
+        <CodeBlock
+          code={`equicord = {
+  enable = true;
+  config.plugins.callTimer = {
+    enable = true;
+    format = "human";
+    showSeconds = true;
+  };
+};`}
+          label="Equicord Phoenix"
+          wrap
+        />
+      </div>
     </Guide>
 
     <Guide id="sec-configuration">

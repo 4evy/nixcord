@@ -80,6 +80,47 @@ For plain Phoenix, run `nix run github:4evy/nixcord#discord-phoenix`.
 </details>
 
 <details>
+<summary><strong>Discord Phoenix + Equicord-2</strong> · Call timer</summary>
+
+Try the experimental native runtime on x86-64 Linux or Apple silicon macOS:
+
+```sh
+nix run github:4evy/nixcord#discord-phoenix-equicord
+```
+
+Choose Equicord instead of Sunbird. Phoenix has its own plugin options, separate
+from Electron Equicord. Nixcord writes only the values you set. Raw `settings`
+keys such as `"plugins.CallTimer.enabled"` override typed values. Omit both
+`config.plugins` and `settings` to keep in-app changes across rebuilds.
+
+```nix
+{
+  nixpkgs.config.allowUnfreePackages = [
+    "discord-phoenix"
+    # "insert-dylib" # Uncomment on macOS
+  ];
+
+  programs.nixcord = {
+    enable = true;
+    discord.enable = false;
+    discord.phoenix = {
+      enable = true;
+      equicord = {
+        enable = true;
+        config.plugins.callTimer = {
+          enable = true;
+          format = "human";
+          showSeconds = true;
+        };
+      };
+    };
+  };
+}
+```
+
+</details>
+
+<details>
 <summary><strong>Vencord</strong> · Spotify controls</summary>
 
 Hover over the Spotify player above your Discord account panel to see the
