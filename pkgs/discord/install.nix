@@ -27,7 +27,7 @@ lib.strings.optionalString withOpenASAR ''
   printf '%s\n' ${lib.strings.escapeShellArg "require(${builtins.toJSON mod.patcher})"} > "${resourcesDir}/app.asar/index.js"
 ''
 + ''
-  # Keep the legacy loader on Nix-staged modules on both platforms
+  # Select the local module loader instead of Discord's native updater
   ${python3.interpreter} - "${resourcesDir}/build_info.json" ${
     lib.strings.optionalString (launcherPath != null) ''"${launcherPath}"''
   } <<'PY'

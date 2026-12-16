@@ -12,10 +12,6 @@ else
 fi
 
 modules_dir="$config_dir/${DISCORD_VERSION:?}/modules"
-module_dirs=("$modules_dir")
-if [[ "${DISCORD_STAGE_PLATFORM:?}" = darwin ]]; then
-  module_dirs+=("$config_dir/module_data")
-fi
 staged_modules=" ${DISCORD_STAGED_MODULES:-} "
 
 remove_module() {
@@ -36,12 +32,10 @@ replace_module() {
 }
 
 prune_unstaged_modules() {
-  local dir=$1
   local path
   local module
 
-  [[ -d "$dir" ]] || return 0
-  for path in "$dir"/discord_*; do
+  for path in "$modules_dir"/discord_*; do
     # Removed store paths can leave dangling links that still need pruning
     [[ -e "$path" || -L "$path" ]] || continue
     module=${path##*/}
@@ -49,13 +43,14 @@ prune_unstaged_modules() {
     *" $module "*) ;;
     *)
       remove_module "$path"
-      rm --force "$dir/pending/$module"-*.zip 2>/dev/null || true
+      rm --force "$modules_dir/pending/$module"-*.zip 2>/dev/null || true
       ;;
     esac
   done
 }
 
-mkdir --parents "${module_dirs[@]}"
+# module_data holds persistent user files, including spatial audio profiles
+mkdir --parents "$modules_dir"
 
 settings_file="$config_dir/settings.json"
 if [[ -f "$settings_file" ]]; then
@@ -74,15 +69,12 @@ else
   printf '%s\n' "${DISCORD_DISABLED_UPDATE_SETTINGS_JSON:?}" >"$settings_file"
 fi
 
-for dir in "${module_dirs[@]}"; do
-  prune_unstaged_modules "$dir"
-
-  for module in ${DISCORD_STAGED_MODULES:-}; do
-    # The Krisp deployer owns this writable module and its repair watcher
-    # Keep it in the manifest and prune allow-list without staging it here
-    [[ "$module" != discord_krisp ]] || continue
-    replace_module "$store_modules/$module" "$dir/$module"
-  done
+prune_unstaged_modules
+for module in ${DISCORD_STAGED_MODULES:-}; do
+  # The Krisp deployer owns this writable module and its repair watcher
+  # Keep it in the manifest and prune allow-list without staging it here
+  [[ "$module" != discord_krisp ]] || continue
+  replace_module "$store_modules/$module" "$modules_dir/$module"
 done
 
 printf '%s\n' "${DISCORD_INSTALLED_MODULES_JSON:?}" >"$modules_dir/installed.json.tmp"

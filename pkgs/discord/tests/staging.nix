@@ -79,7 +79,10 @@ pkgs.runCommand "discord-linux-scripts-check"
       "$darwin_modules/discord_old" \
       "$darwin_modules/discord_krisp" \
       "$darwin_module_data/discord_old" \
+      "$darwin_module_data/discord_voice" \
       "$darwin_module_data/discord_krisp"
+    printf 'spatial audio profile\n' > "$darwin_module_data/discord_voice/custom.sofa"
+    printf 'user data\n' > "$darwin_module_data/discord_old/state"
     printf 'writable krisp\n' > "$darwin_modules/discord_krisp/module.node"
     printf 'writable krisp data\n' > "$darwin_module_data/discord_krisp/module.node"
     printf '{"KEEP":true}\n' > "$darwin_config/settings.json"
@@ -89,14 +92,14 @@ pkgs.runCommand "discord-linux-scripts-check"
     for module in discord_desktop_core discord_voice; do
       test ! -L "$darwin_modules/$module"
       test -d "$darwin_modules/$module"
-      test ! -L "$darwin_module_data/$module"
-      test -d "$darwin_module_data/$module"
     done
     grep --fixed-strings --line-regexp 'store core' "$darwin_modules/discord_desktop_core/index.js"
     check_staged_voice "$darwin_modules"
-    check_staged_voice "$darwin_module_data"
     test ! -e "$darwin_modules/discord_old"
-    test ! -e "$darwin_module_data/discord_old"
+    test ! -e "$darwin_module_data/discord_desktop_core"
+    test ! -e "$darwin_module_data/discord_voice/index.js"
+    grep -Fx 'spatial audio profile' "$darwin_module_data/discord_voice/custom.sofa"
+    grep -Fx 'user data' "$darwin_module_data/discord_old/state"
     test ! -L "$darwin_modules/discord_krisp"
     test ! -L "$darwin_module_data/discord_krisp"
     grep --fixed-strings --line-regexp 'writable krisp' "$darwin_modules/discord_krisp/module.node"

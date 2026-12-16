@@ -2,7 +2,7 @@
 // Discord's embedded Electron loads this directly, so use plain CommonJS
 // without requiring runtime TypeScript support or a compilation step
 // These native modules append /cache to the path supplied by desktop core
-// Their installation directory is in the store, so keep data in the profile
+// Staging replaces their code at launch, so keep caches outside that directory
 const { mkdirSync } = require('node:fs');
 const { join } = require('node:path');
 

@@ -62,7 +62,7 @@ let
         else
           ''
             cmp host/preserved.txt "${name}-host/preserved.txt"
-            bun check-updater.cjs "$PWD/${name}-host/bundle.js"
+            bun check-loader.cjs "$PWD/${name}-host/bundle.js"
           ''
       }
       ${
@@ -113,29 +113,23 @@ pkgs.runCommand "discord-install-test"
 
     mkdir host openasar-host
     cat > host/bundle.js <<'JS'
-    const factories = {
-      731(module, exports) {
-        const logFile = 'legacyModulesUpdater.log';
-        let updatable;
-        let hostUpdatable;
-        exports.init = function () {
-          updatable = true;
-          hostUpdatable = true;
-        };
-        exports.flags = () => ({ updatable, hostUpdatable });
-        exports.CHECKING_FOR_UPDATES = 'checking';
-        exports.UPDATE_CHECK_FINISHED = 'checked';
-        exports.INSTALLED_MODULE = 'installed';
-        exports.NO_PENDING_UPDATES = 'no-pending';
-        exports.recordedEvents = [];
-        exports.events = { append: event => exports.recordedEvents.push(event) };
-        exports.isInstalled = (name, version) => name === 'core' && version === 7;
-        exports.checkForUpdates = () => { throw new Error('network check attempted'); };
-        exports.install = () => { throw new Error('module download attempted'); };
-        exports.installPendingUpdates = () => { throw new Error('pending update applied'); };
-      }
+    const path = require('node:path');
+    const paths = {
+      getResources: () => '/resources',
+      getUserDataVersioned: () => '/user data/discordcanary/0.0.123'
     };
-    factories[731](module, module.exports);
+    exports.getUserDataVersioned = paths.getUserDataVersioned;
+    exports.registered = [];
+    const globalPaths = { addGlobalPath: dir => exports.registered.push(dir) };
+    exports.registerLocalModulePaths = function (buildInfo) {
+      if (buildInfo.localModulesRoot != null) {
+        globalPaths.addGlobalPath(buildInfo.localModulesRoot);
+        return true;
+      }
+      if (!buildInfo.standaloneModules) return false;
+      globalPaths.addGlobalPath(path.join(paths.getResources(), 'standalone_modules'));
+      return true;
+    };
     JS
     printf 'unrelated host payload\n' > host/preserved.txt
     printf 'module.exports = "OpenASAR fixture";\n' > openasar-host/bundle.js
@@ -153,31 +147,39 @@ pkgs.runCommand "discord-install-test"
     assert.deepEqual(installed, { ...original, disableUpdater: true });
     JS
 
-    cat > check-updater.cjs <<'JS'
+    cat > check-loader.cjs <<'JS'
     const assert = require('node:assert/strict');
-    const updater = require(process.argv[2]);
-    updater.init();
-    assert.deepEqual(updater.flags(), { updatable: false, hostUpdatable: false });
-    assert.equal(updater.isInstalled('core', 7), true);
-    assert.equal(updater.isInstalled('core', 8), false);
-    updater.checkForUpdates();
-    assert.deepEqual(updater.recordedEvents.splice(0), [
-      { type: 'checking' },
-      { type: 'checked', succeeded: true, updateCount: 0, manualRequired: false }
-    ]);
-    updater.install('core', false, { version: 7 });
-    updater.install('core', false, { version: 8 });
-    updater.install('missing', false);
-    assert.deepEqual(updater.recordedEvents.splice(0), [
-      { type: 'installed', name: 'core', current: 1, total: 1, succeeded: true },
-      { type: 'installed', name: 'core', current: 1, total: 1, succeeded: false },
-      { type: 'installed', name: 'missing', current: 1, total: 1, succeeded: false }
-    ]);
-    updater.install('core', true, { version: 7 });
-    assert.deepEqual(updater.recordedEvents, []);
-    updater.installPendingUpdates();
-    assert.deepEqual(updater.recordedEvents, [{ type: 'no-pending' }]);
+    const loader = require(process.argv[2]);
+    assert.equal(loader.registerLocalModulePaths({ disableUpdater: true }), true);
+    assert.deepEqual(loader.registered, ['/user data/discordcanary/0.0.123/modules']);
     JS
+
+    # Exercise Darwin's updater-free fallbacks from inside the core archive
+    mkdir -p modules/discord_desktop_core/core.asar
+    core=modules/discord_desktop_core/core.asar/bundle.js
+    cat > "$core" <<'JS'
+    const path = require('node:path');
+    const moduleDataPath = '/profile/module_data';
+    function relaunchThroughLauncher() { app.relaunch(); }
+    const assert = require('node:assert/strict');
+    const paths = [
+      path.join(moduleDataPath, 'discord_intents'),
+      path.join(moduleDataPath, 'discord_notifications'),
+      path.join(moduleDataPath, 'discord_webauthn'),
+      path.join(moduleDataPath, 'discord_webauthn'),
+      path.join(moduleDataPath, 'discord_voice')
+    ];
+    assert.deepEqual(paths, [
+      path.resolve('modules/discord_intents'),
+      path.resolve('modules/discord_notifications'),
+      path.resolve('modules/discord_webauthn'),
+      path.resolve('modules/discord_webauthn'),
+      '/profile/module_data/discord_voice'
+    ]);
+    JS
+    bun ${patchTools.scriptSource}/launcher/main.ts \
+      ${patchTools}/node_modules/typescript/dist/api/async/api.js darwin core "$core" /launcher
+    bun "$core"
 
     cat > voice.js <<'JS'
     const VoiceEngine = {

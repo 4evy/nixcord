@@ -58,6 +58,30 @@ if (platform === 'linux' && kind === 'host') {
 }
 
 const calls = descendantsOfKind(file, SyntaxKind.CallExpression).filter(Node.isCallExpression);
+if (platform === 'darwin' && kind === 'core') {
+  // Without an updater these imports fall back to writable module_data
+  // Resolve them beside discord_desktop_core/core.asar instead
+  for (const [name, count] of Object.entries({
+    discord_intents: 1,
+    discord_notifications: 1,
+    discord_webauthn: 2,
+  })) {
+    const lookups = calls.filter((call) => {
+      const [root, module] = call.arguments;
+      return (
+        call.arguments.length === 2 &&
+        referenceName(call.expression)?.endsWith('.join') &&
+        referenceName(root) === 'moduleDataPath' &&
+        Node.isStringLiteral(module) &&
+        module.text === name
+      );
+    });
+    if (lookups.length !== count) throw new Error(`${filename}: review changed ${name} paths`);
+    for (const call of lookups)
+      edits.push({ node: call.arguments[0], value: '__dirname, "..", ".."' });
+  }
+}
+
 if (kind === 'host') {
   // Electron reads the last value for each switch after startup scripts run
   // The Windows fullscreen branch already merges its own enable-features
