@@ -10,6 +10,7 @@ let
     fileset = pkgs.lib.fileset.unions [
       ../.
       ../../bun
+      ../../sunbird/plugins/schema/Cargo.toml
       ../../../nix/bun
       ../../../nix/rust-package.nix
       ../../../Cargo.toml

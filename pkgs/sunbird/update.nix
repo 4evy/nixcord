@@ -1,8 +1,11 @@
 {
   lib,
   cacert,
+  callPackage,
   coreutils,
   curl,
+  gitMinimal,
+  gnugrep,
   gnutar,
   gzip,
   jq,
@@ -15,23 +18,32 @@ writeShellApplication {
   runtimeInputs = [
     coreutils
     curl
+    gitMinimal
+    gnugrep
     gnutar
     gzip
     jq
     nix
+    ((callPackage ../../nix/rust-package.nix { }) {
+      pname = "sunbird-schema";
+      crate = ./plugins/schema;
+    })
   ];
   runtimeEnv.SSL_CERT_FILE = "${cacert}/etc/ssl/certs/ca-bundle.crt";
   text = ''
     dir=pkgs/sunbird
+    schema=modules/plugins/schema/sunbird.json
     work=$(mktemp -d "$dir/.update.XXXXXX")
     trap 'rm -rf -- "$work"' EXIT
 
     # nix-update edits default.nix in place before we can evaluate the new src
     mkdir "$work/original"
     cp -p "$dir"/{default.nix,phoenix-sources.json,runtime-version} "$work/original/"
+    cp -p "$schema" "$work/sunbird.json"
     cleanup() {
       if (( $? != 0 )); then
         mv -t "$dir" "$work/original/"*
+        mv "$work/sunbird.json" "$schema"
       fi
       rm -rf -- "$work"
     }
@@ -105,6 +117,32 @@ writeShellApplication {
     jq -esS --arg version "$version" --arg hash "$hash" \
       --arg runtime "$(<"$work/runtime-version")" --slurpfile registry "$work/registry.json" \
       -f ${./plugins/update.jq} "$site" > "$work/catalog.json"
+
+    # Only the tagged site sources describe the bundled Wasm, not the runtime pin
+    sources=$(nix store prefetch-file --unpack --json \
+      "https://github.com/sunbird-tools/sunbird/archive/refs/tags/v$version.tar.gz")
+    plugins=$(jq -er .storePath <<<"$sources")/plugins
+
+    # Registry releases have no per-plugin tags. Match the manifest version in
+    # source history, including when a newer edit hasn't been published yet
+    git clone --quiet --single-branch --no-checkout \
+      https://github.com/sunbird-tools/plugins.git "$work/history"
+    jq -r '.plugins | to_entries[] | select(.value.registry) |
+      [.key, .value.registry.version] | @tsv' "$work/catalog.json" > "$work/versions"
+    while IFS=$'\t' read -r name pluginVersion; do
+      file=$name/src/lib.rs
+      git -C "$work/history" log --format=%H --diff-filter=AM -- "$file" > "$work/revisions"
+      while read -r revision; do
+        git -C "$work/history" show "$revision:$file" > "$work/source"
+        if grep -Eq "^[[:space:]]*version:[[:space:]]*\"''${pluginVersion//./[.]}\"" "$work/source"; then
+          install -Dm644 "$work/source" "$work/registry/$file"
+          break
+        fi
+      done < "$work/revisions"
+    done < "$work/versions"
+
+    sunbird-schema "$work/catalog.json" "$plugins" "$work/registry" > "$work/schema.json"
+    mv "$work/schema.json" "$schema"
     mv -t "$dir" "$work/phoenix-sources.json" "$work/runtime-version"
     # Replace the catalog last so it needs no rollback
     mv "$work/catalog.json" "$catalog"

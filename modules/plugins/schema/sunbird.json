@@ -1,0 +1,933 @@
+{
+  "always-super": {
+    "enabled": {
+      "type": "bool",
+      "description": "Send every reaction you add as a super reaction",
+      "default": true
+    },
+    "fallback": {
+      "type": "bool",
+      "description": "Send a normal reaction when Discord refuses a super one",
+      "default": true
+    },
+    "show_button": {
+      "type": "bool",
+      "description": "Show the Always super button in the chat bar (Nitro accounts only)",
+      "default": true
+    }
+  },
+  "anonymise-file-names": {
+    "consistent": {
+      "type": "str",
+      "description": "File name used when the consistent method is selected",
+      "default": "image"
+    },
+    "method": {
+      "type": "enum",
+      "values": [
+        "random",
+        "consistent",
+        "timestamp"
+      ],
+      "description": "How uploaded file names are generated",
+      "default": "random"
+    },
+    "prefix": {
+      "type": "str",
+      "description": "Optional prefix added before the generated name",
+      "default": ""
+    },
+    "randomisedLength": {
+      "type": "number",
+      "description": "Length of the random name when using random characters (1 to 32)",
+      "default": 10.0
+    }
+  },
+  "block-keywords": {
+    "blockedWords": {
+      "type": "str",
+      "description": "One per line (commas also split entries when regex is off; when regex is on, commas stay part of the pattern)",
+      "default": ""
+    },
+    "caseSensitive": {
+      "type": "bool",
+      "description": "Case sensitive",
+      "default": false
+    },
+    "checkEmbeds": {
+      "type": "bool",
+      "description": "Also check embeds",
+      "default": true
+    },
+    "notifyInvalidRegex": {
+      "type": "bool",
+      "description": "Show a toast when regex mode is enabled and an entry cannot be compiled",
+      "default": true
+    },
+    "useRegex": {
+      "type": "bool",
+      "description": "Match one regex pattern per line (commas stay inside patterns, e.g. a{2,4})",
+      "default": false
+    }
+  },
+  "blur-nsfw": {
+    "blurGifs": {
+      "type": "bool",
+      "description": "Conceal GIF files and GIF embeds in NSFW channels until revealed",
+      "default": true
+    },
+    "blurImages": {
+      "type": "bool",
+      "description": "Conceal images and image link previews in NSFW channels until revealed",
+      "default": true
+    },
+    "blurVideos": {
+      "type": "bool",
+      "description": "Conceal videos and video link previews in NSFW channels until revealed",
+      "default": true
+    },
+    "ignoreOwnMessages": {
+      "type": "bool",
+      "description": "Do not conceal media sent by your own account",
+      "default": false
+    }
+  },
+  "collapse-channels": {
+    "button": {
+      "type": "bool",
+      "description": "Next to the member list button",
+      "default": true
+    },
+    "remember": {
+      "type": "bool",
+      "description": "Stay collapsed after a restart",
+      "default": true
+    },
+    "shortcut": {
+      "type": "bool",
+      "description": "While Discord is focused",
+      "default": true
+    }
+  },
+  "dearrow": {
+    "thumbnails": {
+      "type": "bool",
+      "description": "Use crowdsourced thumbnails from DeArrow",
+      "default": true
+    },
+    "titles": {
+      "type": "bool",
+      "description": "Use crowdsourced titles from DeArrow",
+      "default": true
+    }
+  },
+  "desktop-themes": {
+    "theme": {
+      "type": "str",
+      "description": "A preset, or a .theme.css file from the themes folder (reload plugins after adding one)",
+      "default": "off"
+    }
+  },
+  "disable-call-idle": {
+    "dmCall": {
+      "type": "bool",
+      "description": "Discord leaves a DM call after 3 minutes with nobody else in it",
+      "default": true
+    },
+    "guildAfk": {
+      "type": "bool",
+      "description": "Discord moves idle members to the AFK channel or disconnects them",
+      "default": true
+    }
+  },
+  "double-click-voice-channel": {
+    "showHint": {
+      "type": "bool",
+      "description": "Show a short toast when a single click on a voice channel is ignored",
+      "default": false
+    },
+    "windowMs": {
+      "type": "number",
+      "description": "Maximum time between two clicks on the same voice channel to join it",
+      "default": 500.0
+    }
+  },
+  "emoji-spam": {
+    "series": {
+      "type": "str",
+      "description": "One per line as Name: emojis. A line starting with ! sends super reactions",
+      "default": "Fire: 🔥💀😭\nHype: 🔥💯🚀🙌\nSad: 😭💔🥀\nClown: 🤡🎪🎈"
+    },
+    "words": {
+      "type": "str",
+      "description": "Comma-separated",
+      "default": "W, L, OK, YES, NO"
+    }
+  },
+  "fakenitro": {
+    "emojiSize": {
+      "type": "enum",
+      "values": [
+        "48",
+        "32",
+        "64",
+        "96",
+        "128",
+        "160"
+      ],
+      "description": "Emoji size",
+      "default": "48"
+    },
+    "enableAppearanceBypass": {
+      "type": "bool",
+      "description": "Allow Nitro color themes and app icons in Settings, Appearance, on this device",
+      "default": true
+    },
+    "enableStreamQualityBypass": {
+      "type": "bool",
+      "description": "Allow streaming in 1080p, 1440p, Source, and 60 FPS without Nitro",
+      "default": true
+    },
+    "forceFake": {
+      "type": "bool",
+      "description": "Send external and animated emojis as links even when you have Nitro (useful when external emojis are blocked)",
+      "default": false
+    },
+    "hyperLinkText": {
+      "type": "str",
+      "description": "{{NAME}} is replaced with the emoji or sticker name",
+      "default": "{{NAME}}"
+    },
+    "renderFakeEmojis": {
+      "type": "bool",
+      "description": "Display fake Nitro emoji links as real custom emojis",
+      "default": true
+    },
+    "renderFakeGifs": {
+      "type": "bool",
+      "description": "Display hyperlinked GIFs as clean native GIF embeds",
+      "default": true
+    },
+    "renderFakeStickers": {
+      "type": "bool",
+      "description": "Display fake Nitro sticker links as real stickers",
+      "default": true
+    },
+    "renderOwnMessages": {
+      "type": "bool",
+      "description": "Also render fake emojis, stickers, and GIFs in your own messages",
+      "default": false
+    },
+    "stickerSize": {
+      "type": "enum",
+      "values": [
+        "160",
+        "80",
+        "320",
+        "512"
+      ],
+      "description": "Sticker size",
+      "default": "160"
+    },
+    "useHyperLinks": {
+      "type": "bool",
+      "description": "Send [name](link) instead of the bare link",
+      "default": true
+    }
+  },
+  "fix-embeds": {
+    "customInstagramDomain": {
+      "type": "str",
+      "description": "Overrides preset when non-empty",
+      "default": ""
+    },
+    "customRules": {
+      "type": "str",
+      "description": "Comma-separated from=to pairs (e.g. reddit.com=rxddit.com, bsky.app=bskx.app)",
+      "default": ""
+    },
+    "customTiktokDomain": {
+      "type": "str",
+      "description": "Overrides preset when non-empty",
+      "default": ""
+    },
+    "customTwitterDomain": {
+      "type": "str",
+      "description": "Overrides preset when non-empty (e.g. goyimx.com)",
+      "default": ""
+    },
+    "instagram": {
+      "type": "bool",
+      "description": "Rewrite instagram.com links",
+      "default": true
+    },
+    "instagramDomain": {
+      "type": "enum",
+      "values": [
+        "kkinstagram.com",
+        "kirkstagram.com",
+        "eeinstagram.com",
+        "vxinstagram.com",
+        "instagramez.com",
+        "custom"
+      ],
+      "description": "Preset replacement domain",
+      "default": "kkinstagram.com"
+    },
+    "tiktok": {
+      "type": "bool",
+      "description": "Rewrite tiktok.com links",
+      "default": true
+    },
+    "tiktokDomain": {
+      "type": "enum",
+      "values": [
+        "tnktok.com",
+        "vxtiktok.com",
+        "tfxktok.com",
+        "custom"
+      ],
+      "description": "Preset replacement domain",
+      "default": "tnktok.com"
+    },
+    "twitter": {
+      "type": "bool",
+      "description": "Rewrite x.com and twitter.com links",
+      "default": true
+    },
+    "twitterDomain": {
+      "type": "enum",
+      "values": [
+        "fixupx.com",
+        "goyimx.com",
+        "fxtwitter.com",
+        "vxtwitter.com",
+        "custom"
+      ],
+      "description": "Preset replacement domain",
+      "default": "fixupx.com"
+    }
+  },
+  "font-changer": {
+    "main": {
+      "type": "str",
+      "description": "Font name to search for, empty for default",
+      "default": ""
+    },
+    "mono": {
+      "type": "str",
+      "description": "Font name to search for, empty for default",
+      "default": ""
+    }
+  },
+  "gif-names": {
+    "replace": {
+      "type": "bool",
+      "description": "Turns :name: in a message into the GIF named so",
+      "default": true
+    }
+  },
+  "gif-provider-switcher": {
+    "provider": {
+      "type": "enum",
+      "values": [
+        "tenor",
+        "giphy",
+        "klipy"
+      ],
+      "description": "Where the GIF picker searches. The picker's own dropdown changes it too",
+      "default": "tenor"
+    }
+  },
+  "global-badges": {
+    "badgeVault": {
+      "type": "bool",
+      "description": "Show BadgeVault badges, which any user can make",
+      "default": false
+    },
+    "showCustom": {
+      "type": "bool",
+      "description": "Show where community badges came from in Badge Directory",
+      "default": true
+    }
+  },
+  "hide-composer-buttons": {
+    "gift": {
+      "type": "bool",
+      "description": "Remove the Nitro Gift button from the chat composer",
+      "default": true
+    },
+    "voice": {
+      "type": "bool",
+      "description": "Remove the Record Voice Message button from the chat composer",
+      "default": false
+    }
+  },
+  "ignore-calls": {
+    "all": {
+      "type": "bool",
+      "description": "Never ring for any incoming call. Calls still show in their DM, where you can join them",
+      "default": false
+    },
+    "ids": {
+      "type": "str",
+      "description": "User or channel IDs, separated by commas or spaces. /ignorecalls in a DM, or Ignore Calls on a person's menu on Desktop, keeps its own list",
+      "default": ""
+    },
+    "notice": {
+      "type": "bool",
+      "description": "Show a toast when a call is silenced, so it isn't missed entirely",
+      "default": true
+    }
+  },
+  "keyword-notify": {
+    "catchUp": {
+      "type": "enum",
+      "values": [
+        "0",
+        "20",
+        "60"
+      ],
+      "description": "Reads what was posted in the watched servers since the last check through Discord's search, one request every few seconds per page. Automated search runs as your account, so it is off by default.",
+      "default": "0"
+    },
+    "keywords": {
+      "type": "str",
+      "description": "One per line, matched in any case. Wrap a line in slashes for a regex, like /nix(os)?-rebuild/i. Lines starting with # are skipped.",
+      "default": ""
+    },
+    "scope": {
+      "type": "enum",
+      "values": [
+        "picked",
+        "all"
+      ],
+      "description": "Your servers show up here once Discord has loaded them.",
+      "default": "picked"
+    },
+    "wholeWords": {
+      "type": "bool",
+      "description": "\"bird\" matches \"bird\" but not \"sunbird\". Regexes are matched as written.",
+      "default": true
+    }
+  },
+  "message-latency": {
+    "showBots": {
+      "type": "bool",
+      "description": "Also mark messages sent by bots",
+      "default": false
+    },
+    "threshold": {
+      "type": "number",
+      "description": "Seconds a message must take to get marked",
+      "default": 2.0
+    }
+  },
+  "message-logger": {
+    "daysToKeep": {
+      "type": "number",
+      "description": "0 keeps it until newer history pushes it out",
+      "default": 30.0
+    },
+    "ignoreBots": {
+      "type": "bool",
+      "description": "Skip messages sent by bots",
+      "default": true
+    },
+    "ignoreChannels": {
+      "type": "str",
+      "description": "Channel IDs separated by commas or spaces",
+      "default": ""
+    },
+    "ignoreGuilds": {
+      "type": "str",
+      "description": "Server IDs separated by commas or spaces",
+      "default": ""
+    },
+    "ignoreSelf": {
+      "type": "bool",
+      "description": "Skip edits and deletes of messages you sent",
+      "default": false
+    },
+    "ignoreUsers": {
+      "type": "str",
+      "description": "User IDs separated by commas or spaces",
+      "default": ""
+    },
+    "keepAcrossRestarts": {
+      "type": "bool",
+      "description": "Save deleted messages and edit history on this device. Turning it off erases what was saved",
+      "default": false
+    },
+    "keepAttachments": {
+      "type": "bool",
+      "description": "Leave attachments an edit took off the message in place",
+      "default": true
+    },
+    "keepDeleted": {
+      "type": "bool",
+      "description": "Keep deleted messages, in red",
+      "default": true
+    },
+    "keepEdits": {
+      "type": "bool",
+      "description": "Show earlier versions under edited messages",
+      "default": true
+    }
+  },
+  "more-quick-reactions": {
+    "count": {
+      "type": "number",
+      "description": "How many of your most used emojis the message hover bar shows, from 1 to 20",
+      "default": 5.0
+    }
+  },
+  "new-guild-settings": {
+    "events": {
+      "type": "bool",
+      "description": "Mute scheduled event notifications in new servers",
+      "default": true
+    },
+    "everyone": {
+      "type": "bool",
+      "description": "Suppress @everyone and @here mentions in new servers",
+      "default": true
+    },
+    "guild": {
+      "type": "bool",
+      "description": "Automatically mute servers when you join them",
+      "default": true
+    },
+    "hideMutedChannels": {
+      "type": "bool",
+      "description": "Automatically hide muted channels in new servers",
+      "default": false
+    },
+    "highlights": {
+      "type": "bool",
+      "description": "Disable highlight notifications in new servers",
+      "default": true
+    },
+    "messages": {
+      "type": "enum",
+      "values": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "description": "Default message notification level for new servers",
+      "default": "3"
+    },
+    "role": {
+      "type": "bool",
+      "description": "Suppress all role mentions in new servers",
+      "default": true
+    }
+  },
+  "no-accidental-calls": {
+    "video": {
+      "type": "bool",
+      "description": "Remove the video call button from the top of a DM, on phones",
+      "default": true
+    },
+    "voice": {
+      "type": "bool",
+      "description": "Remove the call button from the top of a DM, which on phones also joins and leaves a call. Desktop removes the video call button with it",
+      "default": true
+    }
+  },
+  "no-ads": {
+    "gift": {
+      "type": "bool",
+      "description": "Hide the Gift button",
+      "default": true
+    },
+    "nitro": {
+      "type": "bool",
+      "description": "Hide the Nitro row",
+      "default": true
+    },
+    "quests": {
+      "type": "bool",
+      "description": "Hide the Quests row",
+      "default": true
+    },
+    "shop": {
+      "type": "bool",
+      "description": "Hide the Shop row",
+      "default": true
+    }
+  },
+  "no-animations": {
+    "messageFade": {
+      "type": "bool",
+      "description": "Show new and deleted messages immediately instead of fading them in and out",
+      "default": true
+    }
+  },
+  "no-blocked-messages": {
+    "applyToIgnored": {
+      "type": "bool",
+      "description": "Hide messages from users you marked as Ignored (Discord Ignore), not only Blocked",
+      "default": true
+    }
+  },
+  "no-pending-count": {
+    "friendRequests": {
+      "type": "bool",
+      "description": "On the Home button, the Friends row and the inbox's Friends tab",
+      "default": true
+    },
+    "messageRequests": {
+      "type": "bool",
+      "description": "On the Home button and the Message Requests row, which still shows while there are requests",
+      "default": true
+    }
+  },
+  "no-profile-themes": {
+    "keepOwn": {
+      "type": "bool",
+      "description": "Leave your own profile theming in place",
+      "default": true
+    }
+  },
+  "no-telemetry": {
+    "metrics": {
+      "type": "bool",
+      "description": "POST /metrics/v2, performance and error counters",
+      "default": true
+    },
+    "science": {
+      "type": "bool",
+      "description": "POST /science, Discord's batched usage events",
+      "default": true
+    }
+  },
+  "notification-volume": {
+    "volume": {
+      "type": "number",
+      "description": "How loud notification, call and other app sounds play, from 0 to 100 percent",
+      "default": 50.0
+    }
+  },
+  "platform-indicators": {
+    "ignoreBots": {
+      "type": "bool",
+      "description": "Ignore bots",
+      "default": true
+    },
+    "memberList": {
+      "type": "bool",
+      "description": "Next to each member's name, and in the DM list",
+      "default": true
+    },
+    "messageHeaders": {
+      "type": "bool",
+      "description": "Next to each author's name",
+      "default": true
+    },
+    "profileBadges": {
+      "type": "bool",
+      "description": "Profile badges",
+      "default": true
+    },
+    "showSelf": {
+      "type": "bool",
+      "description": "Show my own",
+      "default": true
+    }
+  },
+  "questify": {
+    "hide": {
+      "type": "enum",
+      "values": [
+        "none",
+        "claimed",
+        "all"
+      ],
+      "description": "Quests to leave off the quests page",
+      "default": "none"
+    },
+    "notify": {
+      "type": "bool",
+      "description": "When a new quest shows up and when one is ready to claim",
+      "default": true
+    }
+  },
+  "quick-delete": {
+    "showSuccessToast": {
+      "type": "bool",
+      "description": "Show a notification after a message is deleted",
+      "default": false
+    }
+  },
+  "read-all": {
+    "blacklistedGuildIds": {
+      "type": "str",
+      "description": "Comma-separated server IDs to skip",
+      "default": ""
+    },
+    "includeMuted": {
+      "type": "bool",
+      "description": "When off, muted servers are skipped",
+      "default": true
+    }
+  },
+  "relationship-notifier": {
+    "friends": {
+      "type": "bool",
+      "description": "When someone is no longer your friend",
+      "default": true
+    },
+    "groups": {
+      "type": "bool",
+      "description": "When you are removed from a group chat",
+      "default": true
+    },
+    "offline": {
+      "type": "bool",
+      "description": "Check what changed since last time when Discord starts",
+      "default": true
+    },
+    "requests": {
+      "type": "bool",
+      "description": "When someone cancels a friend request they sent you",
+      "default": true
+    },
+    "servers": {
+      "type": "bool",
+      "description": "When you are kicked or banned from a server",
+      "default": true
+    }
+  },
+  "reviewdb": {
+    "disableAds": {
+      "type": "bool",
+      "description": "Hide ReviewDB ads",
+      "default": false
+    },
+    "disableWarnings": {
+      "type": "bool",
+      "description": "Hide ReviewDB warnings",
+      "default": false
+    },
+    "notify": {
+      "type": "bool",
+      "description": "Say when someone reviewed you, at start",
+      "default": true
+    }
+  },
+  "server-list-indicators": {
+    "mode": {
+      "type": "enum",
+      "values": [
+        "friends",
+        "servers",
+        "both"
+      ],
+      "description": "Show in server list",
+      "default": "friends"
+    }
+  },
+  "session-notifier": {
+    "interval": {
+      "type": "number",
+      "description": "How often to look for new sessions, from 5 to 60",
+      "default": 20.0
+    }
+  },
+  "show-me-your-name": {
+    "always": {
+      "type": "bool",
+      "description": "Also when the name already is the username",
+      "default": false
+    },
+    "color": {
+      "type": "enum",
+      "values": [
+        "muted",
+        "light",
+        "blurple",
+        "custom"
+      ],
+      "description": "Color",
+      "default": "muted"
+    },
+    "customColor": {
+      "type": "str",
+      "description": "A hex color like #f0b232, used when Color is Custom",
+      "default": "#f0b232"
+    },
+    "memberList": {
+      "type": "bool",
+      "description": "After each member's name, and in the DM list",
+      "default": true
+    },
+    "messageHeaders": {
+      "type": "bool",
+      "description": "After each author's name, on Windows and Linux",
+      "default": true
+    },
+    "style": {
+      "type": "enum",
+      "values": [
+        "plain",
+        "at",
+        "parens",
+        "dot"
+      ],
+      "description": "Style",
+      "default": "plain"
+    }
+  },
+  "silent-message-toggle": {
+    "always": {
+      "type": "bool",
+      "description": "Nobody gets a notification or a sound, like @silent",
+      "default": false
+    },
+    "prefix": {
+      "type": "str",
+      "description": "A message starting with this goes out silently, without the prefix. Empty turns it off",
+      "default": "!s "
+    }
+  },
+  "silent-typing": {
+    "enabled": {
+      "type": "bool",
+      "description": "Keep others from seeing that you are typing",
+      "default": true
+    },
+    "show_button": {
+      "type": "bool",
+      "description": "Show the Silent typing button in the chat bar",
+      "default": true
+    }
+  },
+  "spoiler-mode": {
+    "enabled": {
+      "type": "bool",
+      "description": "Wrap outgoing messages and attachments in spoilers automatically",
+      "default": false
+    }
+  },
+  "spotify-tweaks": {
+    "keepActivityWhenIdle": {
+      "type": "bool",
+      "description": "Keep showing what you listen to when you go idle",
+      "default": true
+    },
+    "keepPlayingInVoice": {
+      "type": "bool",
+      "description": "Keep Spotify playing after 30 seconds of talking in voice",
+      "default": true
+    }
+  },
+  "stream-codec-selector": {
+    "audioCodec": {
+      "type": "enum",
+      "values": [
+        "auto",
+        "opus",
+        "G722"
+      ],
+      "description": "Preferred audio codec",
+      "default": "auto"
+    },
+    "fallbackVideoCodec": {
+      "type": "enum",
+      "values": [
+        "none",
+        "AV1",
+        "H265",
+        "H264",
+        "VP9",
+        "VP8"
+      ],
+      "description": "Fallback video codec",
+      "default": "none"
+    },
+    "forceCodec": {
+      "type": "bool",
+      "description": "Limit outgoing codecs to your choices when available. Keep receive-only codecs.",
+      "default": true
+    },
+    "videoCodec": {
+      "type": "enum",
+      "values": [
+        "auto",
+        "AV1",
+        "H265",
+        "H264",
+        "VP9",
+        "VP8"
+      ],
+      "description": "Preferred video codec",
+      "default": "auto"
+    }
+  },
+  "taptap": {
+    "editOwn": {
+      "type": "bool",
+      "description": "Double-tap your own messages to edit them instead of replying",
+      "default": true
+    },
+    "modifier": {
+      "type": "enum",
+      "values": [
+        "none",
+        "ctrl",
+        "shift"
+      ],
+      "description": "Hold this key while double-clicking to reply or edit. Desktop only, Ctrl uses Command on macOS.",
+      "default": "none"
+    },
+    "reply": {
+      "type": "bool",
+      "description": "Double-tap any message to start replying to it",
+      "default": true
+    }
+  },
+  "text-replace": {
+    "rules": {
+      "type": "str",
+      "description": "One per line, find=>replace. A find of /pattern/flags is a regex.",
+      "default": ""
+    }
+  },
+  "translate": {
+    "channels": {
+      "type": "str",
+      "description": "Channel IDs to translate, separated by commas",
+      "default": ""
+    },
+    "service": {
+      "type": "enum",
+      "values": [
+        "google",
+        "kagi",
+        "kagi-best"
+      ],
+      "description": "Service",
+      "default": "google"
+    },
+    "target": {
+      "type": "str",
+      "description": "Language code to translate into, like en or de",
+      "default": "en"
+    }
+  },
+  "voice-indicator": {
+    "memberList": {
+      "type": "bool",
+      "description": "Next to each member's name, and in the DM list",
+      "default": true
+    },
+    "messageHeaders": {
+      "type": "bool",
+      "description": "Next to each author's name",
+      "default": true
+    }
+  }
+}

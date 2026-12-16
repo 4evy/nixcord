@@ -129,6 +129,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "sunbird-schema"
+version = "1.0.0"
+dependencies = [
+ "anyhow",
+ "fs-err",
+ "serde",
+ "serde_json",
+ "syn",
+]
+
+[[package]]
 name = "syn"
 version = "3.0.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"

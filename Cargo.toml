@@ -2,6 +2,7 @@
 members = [
     "pkgs/discord/phoenix/patch",
     "pkgs/discord/platforms/darwin/launcher",
+    "pkgs/sunbird/plugins/schema",
 ]
 resolver = "3"
 
