@@ -17,21 +17,15 @@
   patchelf,
   cups,
   curl,
-  libdrm,
-  libuuid,
   libxdamage,
   libx11,
-  libxscrnsaver,
-  libxtst,
   libxcb,
-  libxshmfence,
   wrapGAppsHook3,
   alsa-lib,
   libgbm,
   nspr,
   nss,
   libpulseaudio,
-  libcxx,
   systemdLibs,
   at-spi2-core,
   cairo,
@@ -40,7 +34,6 @@
   ffmpeg_7-headless,
   fontconfig,
   krb5,
-  freetype,
   gdk-pixbuf,
   glib,
   libglvnd,
@@ -51,60 +44,35 @@
   libxcursor,
   libxext,
   libxfixes,
-  libxi,
   libxrandr,
-  libxrender,
   libxkbcommon,
   pango,
   pipewire,
   pciutils,
-  libappindicator,
   libdbusmenu,
   wayland,
   speechd-minimal,
   xdg-utils,
 }:
 finalAttrs: {
+  # Only expose libraries loaded dynamically by Electron and native modules
+  # Link-time dependencies get a RUNPATH from autoPatchelf instead
   runtimeLibraries = [
-    libcxx
     systemdLibs
     libpulseaudio
-    libdrm
-    libgbm
-    alsa-lib
-    at-spi2-core
-    cairo
-    cups
-    dbus
-    expat
     fontconfig
-    freetype
     gdk-pixbuf
-    glib
     gtk3
     libglvnd
     libnotify
     libx11
-    libxcomposite
-    libuuid
     libva
     libxcursor
-    libxdamage
-    libxext
-    libxfixes
-    libxi
-    libxrandr
-    libxrender
-    libxtst
-    nspr
     libxcb
-    libxkbcommon
-    pango
     pipewire
-    libxscrnsaver
-    libappindicator
     libdbusmenu
     wayland
+    # The separately deployed Krisp module needs libstdc++
     (lib.attrsets.getLib stdenv.cc.cc)
     # Electron dlopens these for keyring storage, GPU discovery and Crashpad
     libsecret
@@ -127,8 +95,23 @@ finalAttrs: {
   ++ lib.lists.optionals (moduleSrcs ? discord_ndi) [ patchelf ];
 
   buildInputs = finalAttrs.runtimeLibraries ++ [
+    alsa-lib
+    at-spi2-core
+    cairo
+    cups
+    dbus
+    expat
+    glib
+    libgbm
+    libxcomposite
+    libxdamage
+    libxext
+    libxfixes
+    libxkbcommon
+    libxrandr
+    nspr
     nss
-    libxshmfence
+    pango
   ];
 
   strictDeps = true;
@@ -181,7 +164,7 @@ finalAttrs: {
       --run '[ -t 1 ] || exec > /dev/null 2>&1' \
       "''${gappsWrapperArgs[@]}" \
       --run 'case ":''${XDG_CURRENT_DESKTOP:-}:" in *:KDE:*) discordKdeWayland=1 ;; *) unset discordKdeWayland ;; esac' \
-      --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--ozone-platform=wayland --enable-features=WaylandWindowDecorations --enable-wayland-ime=true}}" \
+      --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--ozone-platform=wayland --enable-wayland-ime=true}}" \
       --add-flags "\''${WAYLAND_DISPLAY:+\''${discordKdeWayland:+--force-device-scale-factor=1}}" \
       ${lib.strings.optionalString withTTS ''
         --run 'if [[ "''${NIXOS_SPEECH:-default}" != "False" ]]; then NIXOS_SPEECH=True; else unset NIXOS_SPEECH; fi' \
