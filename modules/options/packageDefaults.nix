@@ -14,6 +14,7 @@ in
   sunbird = pkgs.callPackage ../../pkgs/sunbird { };
   vencord = pkgs.callPackage ../../pkgs/vencord { };
   equicord = pkgs.callPackage ../../pkgs/equicord { };
+  moonlight = pkgs.callPackage ../../pkgs/moonlight { };
   goofcord = if pkgs ? goofcord then pkgs.callPackage ../../pkgs/goofcord { } else null;
 }
 // pinned

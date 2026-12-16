@@ -2,6 +2,7 @@ import { toNixIdentifier } from '@nixcord/nix-generator/identifier';
 import parseRules from '../../../modules/plugins/parse-rules.json';
 import generatedMetadata from '../../../modules/plugins/schema/converter.json';
 import phoenixMetadata from '../../../modules/plugins/schema/phoenix.json';
+import moonlightCatalog from '../../../pkgs/moonlight/catalog.json';
 import sunbirdCatalog from '../../../pkgs/sunbird/plugins/catalog.json';
 
 type JsonObject = Record<string, unknown>;
@@ -89,6 +90,9 @@ const pluginNameLookup = buildPluginNameLookup();
 export function convertSettingsJsonToNix(input: string): ConverterResult {
   const parsed = parseSettingsJson(input);
   if (isObject(parsed)) {
+    if (isObject(parsed.extensions) && !isObject(parsed.plugins)) {
+      return convertMoonlightSettings(parsed.extensions, parsed);
+    }
     if (isSunbirdSettings(parsed)) return convertSunbirdSettings(parsed);
     if (
       !isObject(parsed.plugins) &&
@@ -237,6 +241,64 @@ function convertPhoenixEquicordSettings(input: JsonObject): ConverterResult {
   };
 }
 
+function convertMoonlightSettings(extensions: JsonObject, input: JsonObject): ConverterResult {
+  const plugins: JsonObject = Object.create(null);
+  const extra: JsonObject = Object.create(null);
+  const settings = { ...input };
+  delete settings.extensions;
+  let knownSettingCount = 0;
+  let preservedSettingCount = Object.keys(settings).length;
+
+  for (const [id, entry] of Object.entries(extensions)) {
+    const value = typeof entry === 'boolean' ? { enabled: entry } : entry;
+    if (!isObject(value) || ('enabled' in value && typeof value.enabled !== 'boolean')) {
+      throw new Error(`Expected a switch or extension settings for Moonlight "${id}".`);
+    }
+    const { enabled, config = {}, ...other } = value;
+    if (!isObject(config)) throw new Error(`Expected an object for "${id}.config".`);
+    if (!Object.hasOwn(moonlightCatalog.plugins, id)) {
+      extra[id] = entry;
+      preservedSettingCount += Object.keys(config).length;
+      continue;
+    }
+
+    const schema = moonlightCatalog.plugins[id as keyof typeof moonlightCatalog.plugins];
+    const plugin: JsonObject = Object.create(null);
+    const unknown: JsonObject = Object.create(null);
+    if (enabled !== undefined) plugin.enable = enabled;
+    for (const [key, pref] of Object.entries(config)) {
+      if (Object.hasOwn(schema.settings, key)) {
+        plugin[key] = pref;
+        knownSettingCount++;
+      } else {
+        unknown[key] = pref;
+        preservedSettingCount++;
+      }
+    }
+    if (Object.keys(plugin).length) plugins[id] = plugin;
+    if (Object.keys(unknown).length) other.config = unknown;
+    if (Object.keys(other).length) extra[id] = other;
+  }
+
+  const assignments: Assignment[] = [];
+  const configPluginCount = Object.keys(plugins).length;
+  const extraPluginCount = Object.keys(extra).length;
+  if (configPluginCount) assignments.push(['config.plugins.moonlight', plugins]);
+  if (extraPluginCount) settings.extensions = extra;
+  if (Object.keys(settings).length) assignments.push(['moonlight.settings', settings]);
+  if (!assignments.length) throw new Error('No Moonlight settings were found in this JSON.');
+  return {
+    output: printNixcordAttrs(assignments),
+    stats: {
+      configPluginCount,
+      extraPluginCount,
+      knownSettingCount,
+      pluginCount: Object.keys(extensions).length,
+      preservedSettingCount,
+    },
+  };
+}
+
 function isSunbirdSettings(input: JsonObject): boolean {
   if (Array.isArray(input.enabled) || Array.isArray(input.disabled)) return true;
   if (isObject(input.plugins)) return false;
@@ -348,7 +410,7 @@ function extractPlugins(parsed: unknown): JsonObject {
   if (looksLikePluginMap) return parsed;
 
   throw new Error(
-    'Expected Vencord/Equicord settings with a plugins object. For Equicord on Phoenix, paste settings.json with flat plugins.<name>.<setting> keys. For Sunbird, paste plugins.json.'
+    'Expected Vencord/Equicord settings with a plugins object. For Moonlight, paste the branch JSON with an extensions object. For Equicord on Phoenix, paste settings.json with flat plugins.<name>.<setting> keys. For Sunbird, paste plugins.json.'
   );
 }
 

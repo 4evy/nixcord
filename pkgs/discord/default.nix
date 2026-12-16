@@ -13,6 +13,8 @@
   vencord ? null,
   withEquicord ? false,
   equicord ? null,
+  withMoonlight ? false,
+  moonlight ? null,
   withOpenASAR ? false,
   openasar ? null,
   # Darwin requires argument lists, while Linux also accepts shell flags
@@ -50,6 +52,12 @@ let
         dataDirEnv = "EQUICORD_USER_DATA_DIR";
         dataDirSuffix = "/Library/Application Support/Equicord";
       }
+    else if withMoonlight then
+      {
+        patcher = "${moonlight}/injector.js";
+        # Moonlight takes the original host explicitly. Nix owns updates
+        invoke = ''.inject(require("node:path").join(__dirname, "../_app.asar"), { disablePersist: true })'';
+      }
     else
       null;
 
@@ -84,6 +92,12 @@ assert lib.asserts.assertMsg (lib.meta.availableOn stdenv.hostPlatform {
 assert lib.asserts.assertMsg (
   !(withVencord && withEquicord)
 ) "Discord: Vencord and Equicord cannot both be enabled";
+assert lib.asserts.assertMsg (
+  !withMoonlight || !(withVencord || withEquicord)
+) "Discord: Moonlight cannot be combined with Vencord or Equicord";
+assert lib.asserts.assertMsg (
+  !withMoonlight || moonlight != null
+) "Discord: withMoonlight requires a moonlight package";
 assert lib.asserts.assertMsg (
   !withVencord || vencord != null
 ) "Discord: withVencord requires a vencord package";

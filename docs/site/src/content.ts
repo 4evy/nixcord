@@ -5,6 +5,7 @@ import GitPullRequest from '@lucide/svelte/icons/git-pull-request';
 import Globe from '@lucide/svelte/icons/globe';
 import House from '@lucide/svelte/icons/house';
 import ListChecks from '@lucide/svelte/icons/list-checks';
+import Moon from '@lucide/svelte/icons/moon';
 import PackageOpen from '@lucide/svelte/icons/package-open';
 import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 import SwatchBook from '@lucide/svelte/icons/swatch-book';
@@ -30,6 +31,7 @@ export const introductionToc = [
   { href: '#getting-started', label: 'Install Nixcord', icon: Terminal },
   { href: '#without-flakes', label: 'Without flakes', icon: PackageOpen },
   { href: '#sec-migration', label: 'Migrate your configuration', icon: ArrowLeftRight },
+  { href: '#sec-moonlight', label: 'Moonlight for Discord Electron', icon: Moon },
   { href: '#sec-phoenix', label: 'Phoenix, Sunbird and Equicord', icon: 'sunbird' as const },
   { href: '#sec-configuration', label: 'Plugins and themes', icon: SwatchBook },
   { href: '#sec-user-plugins', label: 'Custom plugins', icon: Blocks },

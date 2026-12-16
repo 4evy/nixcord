@@ -78,6 +78,7 @@ jobs:
                 pkgs/generate-options docs/site.nix pkgs/goofcord/default.nix
                 pkgs/goofcord/bun.lock
                 package.json bun.lock modules/plugins
+                pkgs/moonlight/catalog.json
                 pkgs/sunbird/default.nix pkgs/sunbird/phoenix-sources.json
                 pkgs/sunbird/plugins/catalog.json pkgs/sunbird/runtime-version
               )

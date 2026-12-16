@@ -134,6 +134,10 @@ const optionId = $derived(`opt-${option?.name ?? name}`);
                 <a class={`inline-flex min-h-9 items-center ${linkClass}`} href="#sec-sunbird"
                   >Sunbird setup</a
                 >
+              {:else if option.category === 'moonlight'}
+                <a class={`inline-flex min-h-9 items-center ${linkClass}`} href="#sec-moonlight"
+                  >Moonlight setup</a
+                >
               {/if}
               <a
                 class={`inline-flex min-h-9 items-center gap-1.5 ${linkClass}`}

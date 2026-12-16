@@ -54,7 +54,11 @@
 
     configDir = lib.options.mkOption {
       type = lib.types.path;
-      description = "Settings directory for Discord's selected mod, Vencord or Equicord. Other clients have their own `configDir` options.";
+      description = ''
+        Settings directory for Discord's selected mod. Moonlight always uses
+        `moonlight-mod` under Electron's application data directory.
+        Other clients have their own `configDir` options.
+      '';
     };
 
     finalPackage =

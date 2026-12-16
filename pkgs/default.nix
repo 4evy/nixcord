@@ -26,6 +26,7 @@ in
 
   vencord = callPackage ./vencord { };
   equicord = callPackage ./equicord { };
+  moonlight = callPackage ./moonlight { };
   docs-json = docs.json;
 }
 // lib.attrsets.optionalAttrs (availableOnHost (callPackage ./discord/metadata.nix { })) (

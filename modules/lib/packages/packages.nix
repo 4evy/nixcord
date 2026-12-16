@@ -45,6 +45,10 @@ let
         vencord = if electron.clientMod == "vencord" then vencord else null;
         equicord = if electron.clientMod == "equicord" then equicord else null;
       }
+      // lib.attrsets.optionalAttrs (electron.clientMod == "moonlight") {
+        withMoonlight = true;
+        moonlight = cfg.moonlight.package;
+      }
       // lib.attrsets.optionalAttrs (electron.krisp.enable && supports "withKrisp") {
         withKrisp = true;
       }

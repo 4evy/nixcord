@@ -15,6 +15,7 @@ const emptyText = 'Not specified';
 const pluginOptionPrefix = 'programs.nixcord.config.plugins.';
 export const sunbirdPluginPrefix = `${pluginOptionPrefix}sunbird`;
 const sunbirdPrefix = `${sunbirdPluginPrefix}.`;
+const moonlightPrefix = `${pluginOptionPrefix}moonlight.`;
 const equicordPhoenixPrefix = `${pluginOptionPrefix}equicordPhoenix.`;
 
 const optionCategoryOrder: OptionCategory[] = [
@@ -22,6 +23,7 @@ const optionCategoryOrder: OptionCategory[] = [
   'shared',
   'vencord',
   'equicord',
+  'moonlight',
   'sunbird',
   'equicord-phoenix',
 ];
@@ -49,6 +51,11 @@ const optionCategoryMetadata: Record<
     description: 'Equicord only',
     id: 'options-equicord',
     title: 'Equicord plugins',
+  },
+  moonlight: {
+    description: 'Core and registry extensions for Discord Electron',
+    id: 'options-moonlight',
+    title: 'Moonlight plugins',
   },
   sunbird: {
     description: 'Discord Phoenix on Linux and macOS unless noted',
@@ -160,9 +167,12 @@ function optionMatcher(query: string) {
   if (!text) return null;
   const terms = text.includes(' ') ? text.split(' ') : null;
 
-  // Match Phoenix plugin names, settings and other terms in any order
+  // Match namespaced plugin names, settings and other terms in any order
   return (option: OptionEntry) =>
-    terms && (option.category === 'sunbird' || option.category === 'equicord-phoenix')
+    terms &&
+    (option.category === 'moonlight' ||
+      option.category === 'sunbird' ||
+      option.category === 'equicord-phoenix')
       ? terms.every((term) => option.searchText.includes(term))
       : option.searchText.includes(text);
 }
@@ -248,6 +258,7 @@ function normalizeWhitespace(value: string): string {
 }
 
 function getOptionCategory(name: string, option: RawOption): OptionCategory {
+  if (name.startsWith(moonlightPrefix)) return 'moonlight';
   if (name.startsWith(sunbirdPrefix)) return 'sunbird';
   if (name.startsWith(equicordPhoenixPrefix)) return 'equicord-phoenix';
 
@@ -322,6 +333,7 @@ export function getPluginOptionLabel(pluginName: string, optionName: string): st
 export function getPluginRoot(optionName: string): string | null {
   let prefix: string;
   if (optionName.startsWith(sunbirdPrefix)) prefix = sunbirdPrefix;
+  else if (optionName.startsWith(moonlightPrefix)) prefix = moonlightPrefix;
   else if (optionName.startsWith(equicordPhoenixPrefix)) prefix = equicordPhoenixPrefix;
   else if (optionName.startsWith(pluginOptionPrefix)) prefix = pluginOptionPrefix;
   else return null;

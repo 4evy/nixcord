@@ -330,15 +330,16 @@ def plugin_message(paths):
                     ],
                 )
             )
-        elif path == "pkgs/sunbird/plugins/catalog.json":
+        elif path in ("pkgs/moonlight/catalog.json", "pkgs/sunbird/plugins/catalog.json"):
+            name = "Moonlight" if path.startswith("pkgs/moonlight/") else "Sunbird"
             left, right = json.loads(old), json.loads(new)
             version = right["version"]
             detail = describe_entries(left["plugins"], right["plugins"], "plugin")
-            subject = f"refresh Sunbird plugin catalog v{version}"
+            subject = f"refresh {name} plugin catalog v{version}"
             if left["version"] != version:
-                subject = f"update Sunbird plugin catalog to v{version}"
+                subject = f"update {name} plugin catalog to v{version}"
                 detail = f"v{left['version']} -> v{version}; {detail}"
-            summaries.append(("configuration", subject, [f"Sunbird catalog: {detail}"]))
+            summaries.append(("configuration", subject, [f"{name} catalog: {detail}"]))
         elif path == "pkgs/sunbird/phoenix-sources.json":
             left, right = json.loads(old), json.loads(new)
             subject = "refresh Sunbird's Discord Phoenix hosts"

@@ -1,7 +1,7 @@
 { pkgs, packages }:
 let
   inherit (pkgs) lib;
-  pluginPackages = [
+  gitPluginPackages = [
     "equicord"
     "vencord"
   ];
@@ -71,7 +71,9 @@ let
 in
 {
   update = mkApp "Update all local package pins, or selected package names, with nix-update" update;
-  update-plugins = updateApp "Update Vencord and Equicord" pluginPackages;
+  update-plugins = updateApp "Update Vencord, Equicord and Moonlight plugins" (
+    gitPluginPackages ++ [ "moonlight" ]
+  );
   update-discord = updateApp "Update Discord packages available on this system" (
     builtins.filter (
       name: lib.strings.hasPrefix "discord" name && name != "discord-phoenix-patched"
@@ -106,7 +108,7 @@ in
               git -C "$generate_tmp/${name}" fetch --no-tags --shallow-since="60 days ago" origin ${lib.strings.escapeShellArg src.rev}
               git -C "$generate_tmp/${name}" checkout --detach FETCH_HEAD
             ''
-          ) pluginPackages}
+          ) gitPluginPackages}
 
           generated=$(nix build --impure --no-link --print-out-paths \
             --file ${../generate-with-git.nix} \

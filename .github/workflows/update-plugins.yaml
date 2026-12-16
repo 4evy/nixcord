@@ -27,6 +27,7 @@ on:
       - "pkgs/default.nix"
       - "pkgs/generate-options/**"
       - "pkgs/discord/**"
+      - "pkgs/moonlight/**"
       - "pkgs/sunbird/**"
       - "pkgs/build-client-mod/**"
       - "pkgs/bun/**"
@@ -94,7 +95,7 @@ jobs:
 
       - uses: $/.github/actions/install-nix
 
-      - name: Update Equicord, Vencord, and Sunbird
+      - name: Update Equicord, Vencord, Moonlight, and Sunbird
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -131,6 +132,7 @@ jobs:
             package.json
             bun.lock
             modules/plugins
+            pkgs/moonlight/catalog.json
             pkgs/sunbird/default.nix
             pkgs/sunbird/phoenix-sources.json
             pkgs/sunbird/plugins/catalog.json
@@ -200,7 +202,7 @@ jobs:
       - name: Build packages and run checks
         run: |
           set -o errexit -o nounset -o pipefail
-          packages=(.#equicord .#vencord)
+          packages=(.#equicord .#vencord .#moonlight)
           if [[ "$EXPECTED_SYSTEM" != "aarch64-linux" ]] &&
             ! git diff --quiet HEAD -- pkgs/equicord/phoenix.nix; then
             packages+=(.#equicord-phoenix)

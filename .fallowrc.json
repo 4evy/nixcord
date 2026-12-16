@@ -4,6 +4,7 @@
     "vite.config.shared.ts",
     "pkgs/build-client-mod/prepare-package.ts",
     "pkgs/build-client-mod/normalize-lockfile.ts",
+    "pkgs/moonlight/update.ts",
     "pkgs/discord/patching/updater/main.ts",
     "pkgs/discord/patching/launcher/main.ts",
     "pkgs/discord/phoenix/patch/patch.ts",

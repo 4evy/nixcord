@@ -24,7 +24,7 @@ lib.strings.optionalString withOpenASAR ''
   mv "${resourcesDir}/app.asar" "${resourcesDir}/_app.asar"
   mkdir "${resourcesDir}/app.asar"
   echo '{"name":"discord","main":"index.js"}' > "${resourcesDir}/app.asar/package.json"
-  printf '%s\n' ${lib.strings.escapeShellArg "require(${builtins.toJSON mod.patcher})"} > "${resourcesDir}/app.asar/index.js"
+  printf '%s\n' ${lib.strings.escapeShellArg "require(${builtins.toJSON mod.patcher})${mod.invoke or ""}"} > "${resourcesDir}/app.asar/index.js"
 ''
 + ''
   # Select the local module loader instead of Discord's native updater

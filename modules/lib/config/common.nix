@@ -219,6 +219,7 @@ let
     if values == { } then null else jsonFormat.generate "equicord-phoenix-settings.json" values;
 
   files = goofcord.files // {
+    moonlightSettings = import ./moonlight.nix { inherit cfg lib pkgs; };
     inherit
       phoenixEquicordSettings
       settings

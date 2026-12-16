@@ -19,11 +19,12 @@ let
       include ? _: true,
     }:
     let
-      # Native plugins and theme files never enter the web mod normalizers
+      # Only Vencord and Equicord settings enter the web mod normalizers
       configuredConfig = configFromOptions include (
         builtins.removeAttrs configOptions [ "themes" ]
         // {
           plugins = builtins.removeAttrs configOptions.plugins [
+            "moonlight"
             "sunbird"
             "equicordPhoenix"
           ];

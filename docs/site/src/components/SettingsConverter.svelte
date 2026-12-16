@@ -14,7 +14,9 @@ const placeholder = $derived(
     ? '{ "enabled": ["call-timer"] }'
     : selectedMod === 'Equicord (Phoenix)'
       ? '{ "plugins.CallTimer.enabled": true, "plugins.CallTimer.showSeconds": false }'
-      : '{ "HideMedia": { "enabled": true } }'
+      : selectedMod === 'Moonlight'
+        ? '{ "extensions": { "callTimer": true } }'
+        : '{ "HideMedia": { "enabled": true } }'
 );
 
 let input = $state('');
@@ -57,7 +59,8 @@ async function copyOutput() {
 <section class={topSectionClass} aria-labelledby="sec-converter">
   <TitlePage id="sec-converter" title="Convert settings" level={2} />
   <p class="max-w-[66ch] text-pretty text-muted">
-    Paste a Vencord or Equicord backup, settings file, or plugins object.
+    Paste a Moonlight branch file or a Vencord or Equicord backup,
+    settings file, or plugins object.
     On Phoenix, use Equicord’s <code>settings.json</code> or Sunbird’s
     <code>plugins.json</code>.
   </p>
@@ -67,7 +70,7 @@ async function copyOutput() {
       <fieldset>
         <legend class="sr-only">Mod</legend>
         <div class="flex flex-wrap gap-2">
-          {#each ['Vencord', 'Equicord', 'Equicord (Phoenix)', 'Sunbird'] as mod}
+          {#each ['Vencord', 'Equicord', 'Moonlight', 'Equicord (Phoenix)', 'Sunbird'] as mod}
             <label
               class="cursor-pointer rounded-lg border border-line px-3 py-2 font-medium hover:border-accent has-checked:bg-selected has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-accent"
             >
@@ -83,6 +86,21 @@ async function copyOutput() {
           Paste the whole file, including flat keys like
           <code>plugins.CallTimer.enabled</code>.
         </p>
+      {:else if selectedMod === 'Moonlight'}
+        <p class={paragraphClass}>
+          Open <code>stable.json</code> or the file named after your Discord
+          branch, such as <code>canary.json</code>.
+        </p>
+        <dl class={pathsClass}>
+          <div>
+            <dt>Linux</dt>
+            <dd><code>~/.config/moonlight-mod/stable.json</code></dd>
+          </div>
+          <div>
+            <dt>macOS</dt>
+            <dd><code>~/Library/Application Support/moonlight-mod/stable.json</code></dd>
+          </div>
+        </dl>
       {:else if selectedMod === 'Sunbird'}
         <p class={paragraphClass}>
           Open <code>plugins.json</code> in the Sunbird data directory.
@@ -226,6 +244,12 @@ async function copyOutput() {
     <p class={paragraphClass}>
       On Electron, Vencord and Equicord options go in <code>config.plugins</code>.
       Unrecognized settings go in <code>extraConfig.plugins</code>.
+    </p>
+    <p class={paragraphClass}>
+      <a class={linkClass} href="#sec-moonlight">Moonlight</a> extensions go in
+      <code>config.plugins.moonlight</code>. Global preferences, unknown
+      extensions and extra settings stay in <code>moonlight.settings</code>.
+      Install third-party extensions separately.
     </p>
     <p class={paragraphClass}>
       On Phoenix, Equicord plugin options go in

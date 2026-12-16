@@ -69,7 +69,13 @@ let
         in
         lib.lists.optionals electron.enable (
           lib.lists.optionals (electron.settings != { }) (map branchSettings branches)
-          ++ lib.lists.optionals (mod != null) (
+          ++ lib.lists.optionals (mod == "moonlight" && files.moonlightSettings != null) (
+            map (
+              branch:
+              writable "moonlight-${branch}-settings" files.moonlightSettings "${configDir}/${branch}.json"
+            ) branches
+          )
+          ++ lib.lists.optionals (builtins.elem mod mods) (
             [ (writable "${mod}-settings" settings."${mod}SettingsFile" "${configDir}/settings/settings.json") ]
             ++ lib.lists.optional (isQuickCssUsed cfg."${mod}Config") (
               file "discord-quick-css" quickCss "${configDir}/settings/quickCss.css"

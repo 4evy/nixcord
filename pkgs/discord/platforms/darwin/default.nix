@@ -26,7 +26,7 @@ let
           suffix = "Library/Application Support/nixcord";
         }
       ]
-      ++ lib.lists.optional (mod != null) {
+      ++ lib.lists.optional (mod ? dataDirEnv) {
         name = mod.dataDirEnv;
         configured = modDataDir;
         suffix = lib.strings.removePrefix "/" mod.dataDirSuffix;

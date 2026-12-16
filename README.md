@@ -175,6 +175,39 @@ hex color to match your theme. Works on x86-64 Linux and Apple silicon macOS.
 
 </details>
 
+<details>
+<summary><strong>Moonlight</strong> · Folder sidebar</summary>
+
+Open server folders in a separate sidebar. Nixcord fetches enabled
+[Moonlight](https://moonlight-mod.github.io/) extensions and their dependencies
+from the pinned official registry. Core extensions ship with Moonlight.
+
+```nix
+{
+  nixpkgs.config.allowUnfreePackages = [ "discord" ];
+
+  programs.nixcord = {
+    enable = true;
+    discord.electron = {
+      enable = true;
+      clientMod = "moonlight";
+    };
+    config.plugins.moonlight.betterFolders = {
+      enable = true;
+      showFolderIcon = "never";
+    };
+  };
+}
+```
+
+[Browse Moonlight extensions](https://4evy.github.io/nixcord/?category=moonlight#sec-options)
+or list all manifests with
+`nix eval --json github:4evy/nixcord#moonlight.pluginInfo`. Omit
+`config.plugins.moonlight` and `moonlight.settings` to manage extensions in
+Moonbase without replacing your settings on activation.
+
+</details>
+
 ## Home Manager quickstart
 
 Using Hjem, NixOS, or nix-darwin?
@@ -250,5 +283,5 @@ Reopen Discord or Phoenix to load your plugins.
 
 **[Explore plugins and themes](https://4evy.github.io/nixcord/#sec-configuration)**
 
-Vencord and Equicord violate Discord’s terms of service. Read the
+Vencord, Equicord, and Moonlight violate Discord’s terms of service. Read the
 [Vencord FAQ](https://vencord.dev/support/) before using them.

@@ -40,9 +40,13 @@ in
     discord.electron.configDir = lib.modules.mkDefault "${discordBase}/${
       branchDirName.${getPrimaryDiscordBranch cfg}
     }";
-    configDir = lib.modules.mkDefault "${basePath}/${
-      if cfg.discord.electron.clientMod == "equicord" then "Equicord" else "Vencord"
-    }";
+    configDir =
+      if cfg.discord.electron.clientMod == "moonlight" then
+        "${basePath}/moonlight-mod"
+      else
+        lib.modules.mkDefault "${basePath}/${
+          if cfg.discord.electron.clientMod == "equicord" then "Equicord" else "Vencord"
+        }";
     vesktop.configDir = lib.modules.mkDefault "${basePath}/vesktop";
     equibop.configDir = lib.modules.mkDefault "${basePath}/equibop";
     goofcord.configDir = lib.modules.mkDefault "${basePath}/goofcord/GoofCord";

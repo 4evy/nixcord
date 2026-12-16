@@ -19,6 +19,7 @@ const categories: { label: string; value: OptionCategoryFilter }[] = [
   { label: 'Shared plugins', value: 'shared' },
   { label: 'Vencord', value: 'vencord' },
   { label: 'Equicord', value: 'equicord' },
+  { label: 'Moonlight', value: 'moonlight' },
   { label: 'Sunbird', value: 'sunbird' },
   { label: 'Equicord Phoenix', value: 'equicord-phoenix' },
 ];
@@ -30,7 +31,9 @@ const examples = $derived(
     ? ['voice call', 'themes', 'registry']
     : category === 'equicord-phoenix'
       ? ['callTimer', 'format', 'showSeconds']
-      : ['hideMedia', 'themeLinks', 'vesktop']
+      : category === 'moonlight'
+        ? ['callTimer', 'betterCodeblocks', 'lineNumbers']
+        : ['hideMedia', 'themeLinks', 'vesktop']
 );
 
 function focusSearch(event: KeyboardEvent) {
@@ -109,7 +112,7 @@ function focusSearch(event: KeyboardEvent) {
     <legend class="sr-only">Category</legend>
     {#each categories as item (item.value)}
       <label
-        class:col-span-3={item.value === 'equicord-phoenix'}
+        class:col-span-2={item.value === 'equicord-phoenix'}
         class="relative inline-flex min-h-10 cursor-pointer items-center justify-center gap-1 rounded-lg px-1 text-xs @min-[28rem]:px-3 @min-[28rem]:text-sm @min-[28rem]:gap-2 font-medium text-muted hover:bg-panel hover:text-ink has-checked:bg-selected has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
       >
         <input

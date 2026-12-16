@@ -25,6 +25,7 @@ export type OptionCategory =
   | 'shared'
   | 'vencord'
   | 'equicord'
+  | 'moonlight'
   | 'sunbird'
   | 'equicord-phoenix';
 

@@ -90,6 +90,23 @@ in
         lib.lists.optional
           (
             hasTarget
+            && !(electron.enable && electron.clientMod == "moonlight")
+            && (
+              (
+                hasNonDefaultDefinition options.programs.nixcord.config.plugins.moonlight
+                && cfg.config.plugins.moonlight != { }
+              )
+              || cfg.moonlight.settings != { }
+            )
+          )
+          ''
+            Moonlight settings have no active runtime. Set programs.nixcord.discord.electron.enable = true;
+            and programs.nixcord.discord.electron.clientMod = "moonlight"; to use them.
+          ''
+      ++
+        lib.lists.optional
+          (
+            hasTarget
             && !(phoenix.enable && phoenix.clientMod == "sunbird")
             && (
               (

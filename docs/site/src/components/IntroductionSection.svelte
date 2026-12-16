@@ -102,6 +102,49 @@ const rowsClass =
       </dl>
     </Guide>
 
+    <Guide id="sec-moonlight">
+      <div class={exampleClass}>
+        <div>
+          <p class={paragraphClass}>
+            In <code>programs.nixcord</code>, select Moonlight instead of
+            Vencord or Equicord. Rebuild and restart Discord. This example
+            adds a call timer and hides line numbers in code blocks.
+          </p>
+          <p class={paragraphClass}>
+            Use the extension ID under <code>config.plugins.moonlight</code>.
+            Put settings like
+            <a class={linkClass} href="#opt-programs.nixcord.config.plugins.moonlight.betterCodeblocks.lineNumbers">
+              <code>lineNumbers</code></a>
+            alongside <code>enable</code>. Nixcord bundles enabled registry
+            extensions and their dependencies. Leave core extensions unset
+            to keep Moonlight’s defaults.
+          </p>
+          <p class={paragraphClass}>
+            For global preferences, use
+            <a class={linkClass} href="#opt-programs.nixcord.moonlight.settings">
+              <code>moonlight.settings</code></a>.
+          </p>
+          <a class={linkClass} href="?category=moonlight#sec-options">Browse Moonlight plugins</a>
+        </div>
+        <CodeBlock
+          code={`enable = true;
+discord.electron = {
+  enable = true;
+  clientMod = "moonlight";
+};
+config.plugins.moonlight = {
+  callTimer.enable = true;
+  betterCodeblocks = {
+    enable = true;
+    lineNumbers = false;
+  };
+};`}
+          label="Moonlight"
+          wrap
+        />
+      </div>
+    </Guide>
+
     <Guide id="sec-phoenix">
       <div class={exampleClass}>
         <div>
@@ -244,8 +287,10 @@ config.plugins.equicordPhoenix.callTimer = {
         <div>
           <p class={paragraphClass}>
             Enable Discord Electron with <code>discord.electron.enable</code>.
-            Set <code>discord.electron.clientMod</code> to <code>"vencord"</code>
-            or <code>"equicord"</code>, or leave it at <code>null</code> for
+            Set <code>discord.electron.clientMod</code> to <code>"vencord"</code>,
+            <code>"equicord"</code>, or
+            <a class={linkClass} href="#sec-moonlight"><code>"moonlight"</code></a>.
+            Leave it at <code>null</code> for
             an unmodded client. This example uses Vencord with both Discord
             and Vesktop.
           </p>
@@ -266,6 +311,7 @@ config.plugins.equicordPhoenix.callTimer = {
           <h4 class={subheadingClass}>Where settings go</h4>
           <dl class="space-y-2 text-sm/6 [&_dt]:font-mono [&_dd]:text-muted">
             <div><dt>config.plugins</dt><dd>Vencord and Equicord plugins for Electron</dd></div>
+            <div><dt>config.plugins.moonlight</dt><dd>Moonlight extensions for Electron</dd></div>
             <div><dt>config.plugins.sunbird</dt><dd>Sunbird plugins for Phoenix</dd></div>
             <div><dt>config.plugins.equicordPhoenix</dt><dd>Equicord plugins for Phoenix</dd></div>
             <div><dt>extraConfig</dt><dd>Settings missing from the reference</dd></div>

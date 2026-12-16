@@ -59,6 +59,25 @@ in
   options.programs.nixcord = {
     vencord.package = modPackage "vencord";
     equicord.package = modPackage "equicord";
+    moonlight.package = modPackage "moonlight";
+    moonlight.settings = lib.options.mkOption {
+      type = lib.types.attrsOf (pkgs.formats.json { }).type;
+      default = { };
+      example.loggerLevel = "debug";
+      description = ''
+        Raw Moonlight settings, merged over `config.plugins.moonlight`.
+        Use `extensions` for third-party entries and `devSearchPaths` for
+        additional extension directories. Nixcord prepends the store paths
+        of enabled official extensions. Configuring either option replaces
+        each selected branch's writable JSON file on activation. Omit both
+        to keep in-app changes across rebuilds.
+      '';
+    };
+
+    config.plugins.moonlight = import ../plugins/options/moonlight.nix {
+      inherit lib options;
+      jsonType = (pkgs.formats.json { }).type;
+    };
 
     config.plugins.sunbird = import ../plugins/options/sunbird.nix {
       inherit lib options validateNames;
@@ -239,13 +258,15 @@ in
           lib.types.enum [
             "vencord"
             "equicord"
+            "moonlight"
           ]
         );
         default = null;
         example = "vencord";
         description = ''
-          Client mod for all selected Electron branches. Null loads neither
-          Vencord nor Equicord. OpenASAR is independent of this choice.
+          Client mod for all selected Electron branches. Null loads no mod.
+          OpenASAR is independent of this choice. Configure Moonlight extensions
+          under `config.plugins.moonlight`.
         '';
       };
       installPackage = lib.options.mkOption {
@@ -280,7 +301,7 @@ in
         apply = lib.lists.unique;
         description = ''
           The Discord branches to install and manage simultaneously. All selected
-          branches use the same Vencord or Equicord configuration and Discord
+          branches use the same client mod configuration and Discord
           package options. The first branch is exposed as `finalPackage.discord`
           and determines the default value of `discord.electron.configDir`.
         '';

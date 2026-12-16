@@ -1,0 +1,3028 @@
+{
+  "version": "2026.10.1",
+  "revision": "f4eea71314a85fc74fd373995717b62ce22de1fe",
+  "apiLevel": 2,
+  "plugins": {
+    "allActivities": {
+      "name": "Activity Icons",
+      "description": "Shows activity icons in the member list (and activity viewing/sending related tweaks) (formerly All Activities)",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "spacepack",
+        "common",
+        "componentEditor"
+      ],
+      "hash": "sha256-Eko9NPR+O1arbHBlHGbV39JKZp5OlHrMfJgAmBojKgk="
+    },
+    "allowNsfw": {
+      "name": "Allow NSFW",
+      "description": "Allows access to NSFW channels and bypasses the age verification prompt",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-/ZaPV6OrEUyWMllcwiP5usRkJpyAq5KmOZcH+H0Z6w0="
+    },
+    "alwaysFocus": {
+      "name": "Always Focus",
+      "description": "Pretend to always focus main window",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-jHmPYUfo4oZABjkmcRaTNrieE0MkWnTflSqmMjNtLr0="
+    },
+    "alwaysShowForwardTime": {
+      "name": "Always Show Forward Time",
+      "description": "Shows the timestamp of forwards regardless of if its from a DM or unshared/private guild",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "spacepack"
+      ],
+      "hash": "sha256-HBW/R7f+U68aysUMMVk50lz0lqEryPM/qbIiSFMHucQ="
+    },
+    "antinonce": {
+      "name": "antinonce",
+      "description": "puts garbage in your nonce to prevent your ping to be read by a specific plugin",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-kIrwADPIUNnD0sa0AhXhLLKA/shH1fmO4aAOkwjBGSQ="
+    },
+    "appPanels": {
+      "name": "App Panels",
+      "description": "An API for adding panels around the user/voice controls",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": []
+    },
+    "betterCodeblocks": {
+      "name": "Better Codeblocks",
+      "description": "Add line numbers. See what language is used. Expanded ANSI support. Uncap file preview limits.",
+      "apiLevel": 2,
+      "settings": {
+        "lineNumbers": {
+          "displayName": "Line Numbers",
+          "type": "boolean",
+          "default": true,
+          "advice": "reload"
+        },
+        "label": {
+          "displayName": "Language Label",
+          "description": "Shows the language on hover next to the copy button",
+          "type": "boolean",
+          "default": true,
+          "advice": "reload"
+        },
+        "previewCopy": {
+          "displayName": "File Preview Copy Button",
+          "type": "boolean",
+          "default": true,
+          "advice": "reload"
+        },
+        "ansi": {
+          "displayName": "Expanded ANSI support",
+          "description": "Adds more styles, bright colors and support for 256 colors",
+          "type": "boolean",
+          "default": true,
+          "advice": "reload"
+        },
+        "uncapPreview": {
+          "displayName": "Uncap Preview",
+          "description": "Large files **WILL** hang your client with this enabled",
+          "type": "boolean",
+          "default": false,
+          "advice": "reload"
+        }
+      },
+      "dependencies": [
+        "spacepack"
+      ],
+      "hash": "sha256-zUCOaor/2VeHu4q8jA4uPCe0bJiFtxPj/biR9/KG8C8="
+    },
+    "betterEmbedsYT": {
+      "name": "Better YouTube Embeds",
+      "description": "Bypass copyright blocks, descriptions, block ads and trackers (works with Watch Together).",
+      "apiLevel": 2,
+      "settings": {
+        "description": {
+          "displayName": "Show video descriptions",
+          "type": "boolean",
+          "default": true
+        },
+        "fullDescription": {
+          "displayName": "Fetch full descriptions",
+          "description": "Fetches the full description through YouTube's API using one of Google's own API keys",
+          "type": "boolean",
+          "default": true
+        },
+        "expandDescription": {
+          "displayName": "Expand description by default",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-uN5QQ5PoJpjzOLwcb/e8riFN+fj8gkdw4N9DqzT2i5g="
+    },
+    "betterFolders": {
+      "name": "Better Folders",
+      "description": "Server folders get their own sidebar",
+      "apiLevel": 2,
+      "settings": {
+        "sidebar": {
+          "displayName": "Folder sidebar",
+          "description": "Show an open folder's servers on a sidebar of their own. With this off you still get the open and close rules below.",
+          "type": "boolean",
+          "default": true,
+          "advice": "restart"
+        },
+        "sidebarAnim": {
+          "displayName": "Animate the sidebar",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "showFolderIcon": {
+          "displayName": "Show the folder icon in the sidebar",
+          "type": "select",
+          "default": "always",
+          "options": [
+            {
+              "value": "never",
+              "label": "Never"
+            },
+            {
+              "value": "always",
+              "label": "Always"
+            },
+            {
+              "value": "moreThanOneExpanded",
+              "label": "Only when more than one folder is open"
+            }
+          ],
+          "advice": "restart"
+        },
+        "keepIcons": {
+          "displayName": "Keep server icons in the main guild list",
+          "description": "Carry on showing a folder's server icons in the main guild bar while it is open in the sidebar.",
+          "type": "boolean",
+          "default": false,
+          "advice": "restart"
+        },
+        "closeAllFolders": {
+          "displayName": "Close all folders when selecting a server outside one",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "closeAllHomeButton": {
+          "displayName": "Close all folders when clicking the home button",
+          "type": "boolean",
+          "default": false,
+          "advice": "restart"
+        },
+        "closeOthers": {
+          "displayName": "Close other folders when opening one",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "closeServerFolder": {
+          "displayName": "Close the folder when selecting a server inside it",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "forceOpen": {
+          "displayName": "Open a folder when switching to a server inside it",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        }
+      },
+      "dependencies": [
+        "common",
+        "spacepack"
+      ],
+      "hash": "sha256-GX4qg0YEzJHKdk/VhJ7b433k8EWESA8yIxaPg0gu0Iw="
+    },
+    "betterTags": {
+      "name": "Better Tags",
+      "description": "Reverts App back to Bot and adds webhook tags",
+      "apiLevel": 2,
+      "settings": {
+        "appToBot": {
+          "displayName": "App to Bot",
+          "description": "Revert bot tags back to saying bot",
+          "type": "boolean",
+          "default": true,
+          "advice": "reload"
+        },
+        "webhookTag": {
+          "displayName": "Webhook Tag",
+          "type": "boolean",
+          "default": true,
+          "advice": "reload"
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-+I1lXFP8VURzu153v4gKCieYV2XvIM3nx0bR+Dha0nk="
+    },
+    "betterUploadButton": {
+      "name": "Better Upload Button",
+      "description": "Makes the upload button single click to upload and right click for other options",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-sJADxY9tGjx5S9KnmcokM1y83+4wnJMvxebBhNS+5RU="
+    },
+    "callIdling": {
+      "name": "Call Idling",
+      "description": "Disables auto-disconnect in empty calls",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-yGOosBo2KLpUA+NYy3w+FBWMNNM+h1aTtnkeR0cobQY="
+    },
+    "callTimer": {
+      "name": "Call Timer",
+      "description": "Shows how long you've been in a voice call",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-FJycn7olpU1vexHqZI9YTWlSgd2N/OY/KDw3vTRRrTE="
+    },
+    "chatTweaks": {
+      "name": "Chat Tweaks",
+      "description": "This extension has since been split into separate extensions and now acts as a migrator. Will do nothing with no existing config.",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "spacepack",
+        "notices",
+        "moonbase"
+      ],
+      "hash": "sha256-85GPOQ3wNDOA2UQzLnZyQi+89UTitJMhWbQ/bMwp68Y="
+    },
+    "cleanChatBar": {
+      "name": "Clean Chat Bar",
+      "description": "Allows you to remove any button from the chat bar.",
+      "apiLevel": 2,
+      "settings": {
+        "removedButtons": {
+          "displayName": "Buttons To Remove",
+          "description": "Select all that you don't want to see",
+          "type": "multiselect",
+          "options": [
+            {
+              "value": "gift",
+              "label": "Gift"
+            },
+            {
+              "value": "gif",
+              "label": "Gif Picker"
+            },
+            {
+              "value": "sticker",
+              "label": "Sticker Picker"
+            },
+            {
+              "value": "emoji",
+              "label": "Emoji Picker"
+            },
+            {
+              "value": "activity",
+              "label": "Activity Launcher"
+            }
+          ],
+          "default": [
+            "gift"
+          ],
+          "advice": "none"
+        },
+        "noRandomEmoji": {
+          "displayName": "No Random Emoji",
+          "description": "Makes the emoji picker button not randomly select an emoji when you hover over it.",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        }
+      },
+      "dependencies": [
+        "componentEditor"
+      ],
+      "hash": "sha256-gZdg7Lkbpwg/Pc2PP21Nt5Iwfcbga+OC09CjJCOskHE="
+    },
+    "clearUrls": {
+      "name": "Clear URLs",
+      "description": "Removes analytics parameters from urls when sending messages",
+      "apiLevel": 2,
+      "settings": {
+        "rules": {
+          "displayName": "Additional rules",
+          "type": "list",
+          "description": "Examples: `utm_source`, `utm_*`, `param@google.com`, `utm_*@google.com`, `param@google.*`, `param@*.google.*`",
+          "advice": "reload"
+        },
+        "useDefaultRules": {
+          "displayName": "Use built-in rules",
+          "type": "boolean",
+          "default": true,
+          "advice": "reload"
+        }
+      },
+      "dependencies": [
+        "commands"
+      ],
+      "hash": "sha256-hwISOx6lhG7Ex8KquG5/APe9x5oTrmnpE6q3gJJGRaM="
+    },
+    "cloneExpressions": {
+      "name": "Clone Expressions",
+      "description": "Allows you to clone an emoji and sticker to one of your servers",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "common",
+        "contextMenu"
+      ],
+      "hash": "sha256-dfgfjJp96gKJcZ9pqNCLozmWJJe3kaTRiUz6hP2/7zY="
+    },
+    "colorConsistency": {
+      "name": "Color Consistency",
+      "description": "Add role colors to places missing them",
+      "apiLevel": 2,
+      "settings": {
+        "voice": {
+          "type": "boolean",
+          "displayName": "Voice channel users",
+          "default": true,
+          "advice": "reload"
+        },
+        "typing": {
+          "type": "boolean",
+          "displayName": "Typing users",
+          "default": true,
+          "advice": "reload"
+        },
+        "mentions": {
+          "type": "boolean",
+          "displayName": "Mentions",
+          "default": true,
+          "advice": "none"
+        }
+      },
+      "dependencies": [
+        "common",
+        "spacepack"
+      ],
+      "hash": "sha256-wjNqY4FCk4xWuK6fMUU51Qncvxz8+Fiml0xa7vNvVbI="
+    },
+    "commands": {
+      "name": "Commands",
+      "description": "A library to add commands",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": []
+    },
+    "common": {
+      "name": "Common",
+      "description": "Common client modding utilities for the Discord client",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "spacepack"
+      ]
+    },
+    "componentEditor": {
+      "name": "Component Editor",
+      "description": "A library to add to commonly patched components",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": []
+    },
+    "contextMenu": {
+      "name": "Context Menu",
+      "description": "A library for patching and creating context menus",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": []
+    },
+    "copyAvatarUrl": {
+      "name": "Copy Avatar URL",
+      "description": "Adds menu entries to copy avatar and banner URLs",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "contextMenu",
+        "common"
+      ],
+      "hash": "sha256-in52SZ/LOLGlOxakcxEgmlQwLoi0aKq09Ip+mDPfFE8="
+    },
+    "copyWebp": {
+      "name": "Copy WebP",
+      "description": "Allows WebP images to be copied",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-4zb4vgMQdJMc+8vA2TiWYcdyoTfSvAwJj2voKCwkH08="
+    },
+    "crashMe": {
+      "name": "Crash Me",
+      "description": "crash (verb, used without object) -\n\t12. *Computers.* **to shut down because of a malfunction of hardware or software.**",
+      "apiLevel": 2,
+      "settings": {
+        "hardCrash": {
+          "displayName": "Hard Crash",
+          "description": "Whether to crash the entire client, or just this extension",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-Jf2wzZkORndOyMAw2a9wcaPoLNZmJ0XOz75ExEaI62A="
+    },
+    "customIdleTimeout": {
+      "name": "Custom Idle Timeout",
+      "description": "Change idle status timeout",
+      "apiLevel": 2,
+      "settings": {
+        "timeout": {
+          "advice": "none",
+          "displayName": "Timeout (seconds)",
+          "type": "string",
+          "default": "600"
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-0qzL7b8Ss407HAfHmjpfWXQzgAPZn1Y0LKTWf703KtQ="
+    },
+    "customReplyMention": {
+      "name": "Custom Reply Mention",
+      "description": "Allows you to customize the behavior of reply mentions",
+      "apiLevel": null,
+      "settings": {
+        "shouldPing": {
+          "displayName": "Reply Pings",
+          "description": "Whether to enable or disable reply pings by default",
+          "type": "boolean",
+          "default": true
+        },
+        "shouldInvertOnShift": {
+          "displayName": "Invert on Shift",
+          "description": "Whether to invert the default behavior when holding shift",
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-C+vUdCOtbwREWS6Rhsr/+4LbYPoZHzH82imLN29OMBs="
+    },
+    "customSearchEngine": {
+      "name": "Custom Search Engine",
+      "description": "Replaces the \"Search with Google\" context menu item with a custom search engine",
+      "apiLevel": 2,
+      "settings": {
+        "label": {
+          "displayName": "Context menu item label",
+          "type": "string",
+          "default": "Search with Google",
+          "advice": "none"
+        },
+        "url": {
+          "displayName": "Search URL",
+          "description": "'%s' gets replaced with the search query",
+          "type": "string",
+          "default": "https://google.com/search?q=%s",
+          "advice": "none"
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-YjW62bpYChc+aYawnytzlHTSqbokyVhEzcamE+MQNVo="
+    },
+    "customSounds": {
+      "name": "Custom Sounds",
+      "description": "Replace client sounds",
+      "apiLevel": 2,
+      "settings": {
+        "sounds": {
+          "type": "custom",
+          "advice": "none"
+        }
+      },
+      "dependencies": [
+        "spacepack"
+      ],
+      "hash": "sha256-xqOET30SKVcUh4ysdq2LNhunzmG5i8KLV/4/fbbBAnQ="
+    },
+    "decor": {
+      "name": "Decor",
+      "description": "Custom avatar decorations",
+      "apiLevel": 2,
+      "settings": {
+        "baseUrl": {
+          "description": "Base URL",
+          "type": "string",
+          "default": "https://decor.fieryflames.dev/"
+        },
+        "cdnUrl": {
+          "description": "CDN URL",
+          "type": "string",
+          "default": "https://decorcdn.fieryflames.dev/"
+        },
+        "appId": {
+          "description": "Application ID",
+          "type": "string",
+          "default": "1096966363416899624"
+        }
+      },
+      "dependencies": [
+        "spacepack",
+        "common",
+        "contextMenu"
+      ],
+      "hash": "sha256-JYdNf3tsiDgiQYyhIFJw5b9+dFPFgDy/4lOo2jFUtWE="
+    },
+    "devBanner": {
+      "name": "Dev Banner",
+      "description": "Enables the Discord dev banner, which shows the build ID",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-a3JantwEnmKUksjjDHelhyjsN0cQ2PNo3Zhh2zGwXHE="
+    },
+    "devToolsExtensions": {
+      "name": "DevTools Extensions",
+      "description": "Loads Chrome extensions into Electron DevTools",
+      "apiLevel": 2,
+      "settings": {
+        "paths": {
+          "advice": "restart",
+          "displayName": "Extension Paths",
+          "type": "list"
+        }
+      },
+      "dependencies": []
+    },
+    "disableSentry": {
+      "name": "Disable Sentry",
+      "description": "Turns off Discord's error reporting systems",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": []
+    },
+    "displaySummaries": {
+      "name": "Display Summaries",
+      "description": "Enables the Server Summary feature",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-A772qKvRav0UmvRQoe9VGAWDkUnCAHuKGSxEh1GEV34="
+    },
+    "dmCallLayout": {
+      "name": "DM Call Layout",
+      "description": "Force the DM call layout in servers",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "common"
+      ],
+      "hash": "sha256-zoV03KmMQ5PKv7T+SzTeISKXUP0IwHgTWZ32rIr1BUw="
+    },
+    "dmDates": {
+      "name": "DM Dates",
+      "description": "Implements dates next to direct messages like mobile",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "spacepack",
+        "componentEditor",
+        "common"
+      ],
+      "hash": "sha256-r+DeHKslDCSpsHruOMM+Y8wNBJg4WrBoC7qGqwUgoBQ="
+    },
+    "dmFavorites": {
+      "name": "DM Favorites",
+      "description": "**[Deprecated, now a vanilla feature]** Implements favorited direct messages from mobile",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-wSxStUQJUdbkN04nGE39VAkcTRY+viZUEezB5+9K9so="
+    },
+    "domOptimizer": {
+      "name": "DOM Optimizer",
+      "description": "Replaces the Element.prototype.removeChild function with an optimized variant.",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-TMz1vizIoFiJZWImmVjPVPrc83mRo5Cd45TOGwAleic="
+    },
+    "doubleClickActions": {
+      "name": "Double Click Actions",
+      "description": "Allows double clicking messages to reply or edit",
+      "apiLevel": 2,
+      "settings": {
+        "allowEdit": {
+          "displayName": "Double click own messages to edit",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "allowReply": {
+          "displayName": "Double click messages to reply",
+          "description": "If edit is enabled, hold shift to reply to your own messages",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "swapSelf": {
+          "displayName": "Double Click Edit/Reply -> Swap Self",
+          "description": "Hold shift to edit instead of reply",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-2s63c5YlwszQrvzvpPjXBjNHgWdNFoPgr499bkfQq6k="
+    },
+    "doubleClickToJoin": {
+      "name": "Double Click To Join",
+      "description": "prevent accidentally joining vc!",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "spacepack",
+        "common"
+      ],
+      "hash": "sha256-EQVAnpZb9SHAy7utM5s+vj+lZ5W+eTTorEm2l0ouqnI="
+    },
+    "emojiBlacklist": {
+      "name": "Emoji Blacklist",
+      "description": "Allows blacklisting of certain emojis from the autocompletion window.",
+      "apiLevel": 2,
+      "settings": {
+        "emojis": {
+          "displayName": "Emoji IDs",
+          "description": "Emoji IDs to blacklist",
+          "type": "list",
+          "default": []
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-sSixd1gdjkatCNpWTKKzOlLGBkOI5KLN919NUzND6bo="
+    },
+    "expandStatus": {
+      "name": "Expand Status",
+      "description": "Expands the status in user profile cards beyond two lines when hovering",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-XGeiUlkSOnW2w2iYwqocufN0X4yzQGNGGqE0g1N1uOY="
+    },
+    "experiments": {
+      "name": "Experiments",
+      "description": "Allows you to configure Discord's internal A/B testing features",
+      "apiLevel": 2,
+      "settings": {
+        "staffSettings": {
+          "advice": "reload",
+          "displayName": "Allow access to other staff settings elsewhere",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "dependencies": []
+    },
+    "favouriteGifSearch": {
+      "name": "Favorite GIF Search",
+      "description": "Search through your favourited gifs!",
+      "apiLevel": 2,
+      "settings": {
+        "autoFocus": {
+          "displayName": "Automatically focus the search box",
+          "description": "When you open the favourites GIF picker, the search box will automatically be selected.",
+          "type": "boolean",
+          "advice": "none",
+          "default": true
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-ThrniWdwuxHx4PopDop+tLq7ranN2RxrnApGMtYjy+k="
+    },
+    "freeMoji": {
+      "name": "Freemoji",
+      "description": "Free Nitro emoji!",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "spacepack"
+      ],
+      "hash": "sha256-nTIPRhEZV1/T7p6fSy/H716QZtvpz1O3VyMyfUfDXZM="
+    },
+    "freeScreenShare": {
+      "name": "Free Screen Share",
+      "description": "Makes all screen share presets free",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-dHnxl3TjJpdDgNpd7avujTQRlQOOPcoCDZ/H9M8Emfk="
+    },
+    "freeSpotify": {
+      "name": "FreeSpotify",
+      "description": "Bends Discord's Spotify integration to your will",
+      "apiLevel": null,
+      "settings": {
+        "disableAutoPause": {
+          "displayName": "Disable auto-pause",
+          "description": "Prevents Spotify from automatically pausing music while you're listening in a voice channel",
+          "type": "boolean",
+          "default": true
+        },
+        "premiumSpoof": {
+          "displayName": "Spoof premium",
+          "description": "Makes Discord think you have premium (unlocks listen along)",
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-bUyOaDwMYOnCTHIFITJ8d9s0kKCRPvcr5deDgqNg/dc="
+    },
+    "freeStickers": {
+      "name": "Free Stickers",
+      "description": "Free Nitro Stickers!",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "spacepack",
+        "common"
+      ],
+      "hash": "sha256-/cLgZ4SSAnZIHJC4om2mRbGDiw2tM+WUFfLZonjNb6c="
+    },
+    "gameActivityToggle": {
+      "name": "Game Activity Toggle",
+      "description": "Adds a button next to the mic and deafen button to toggle game activity.",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "spacepack",
+        "common"
+      ],
+      "hash": "sha256-t1Vn54p1QGq6IcckYXPHPWayxQit4a9Vae1DC/G5J4I="
+    },
+    "gifSorter": {
+      "name": "Gif Sorter",
+      "description": "A QoL extension to help users sort and use gifs.",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-O+07pSefi8cM8mlKYyW5gsLCFPacYtXKBE9MLmfUiQM="
+    },
+    "greentext": {
+      "name": "Greentext",
+      "description": ">has to explain what it does",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "markdown"
+      ],
+      "hash": "sha256-Wad/34hqupRhEmH8umDlJDLgbQWE+Es3Mk3iHV2WNGM="
+    },
+    "hideBlocked": {
+      "name": "Hide Blocked/Ignored Messages",
+      "description": "Hide messages from blocked and/or ignored users",
+      "apiLevel": 2,
+      "settings": {
+        "blocked": {
+          "displayName": "Hide blocked",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "ignored": {
+          "displayName": "Hide ignored",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-jqMg6Itztyb8S8rd4PWFK6KuJpFRMAbQn4uDnxdGujM="
+    },
+    "highlight": {
+      "name": "Highlight",
+      "description": "IRC-like highlighting and notifications for select keywords",
+      "apiLevel": 2,
+      "settings": {
+        "keywords": {
+          "advice": "none",
+          "displayName": "Keywords (case insensitive)",
+          "type": "list",
+          "default": []
+        },
+        "ignoreFocusMode": {
+          "advice": "none",
+          "displayName": "Ignore status",
+          "description": "Higlight messages regardless of Do Not Disturb or Focus Mode",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "dependencies": [
+        "markdown"
+      ],
+      "hash": "sha256-+Cvqt2wqt7D+x1B4Gy3Rj6O/LkOHFVgpPNoMxv2UEoA="
+    },
+    "httpCats": {
+      "name": "HTTP Cats",
+      "description": "Post a cat image from https://http.cat/ using /httpcats depending on the status code",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "commands"
+      ],
+      "hash": "sha256-rjypFCKLIXCLjJP89iLEF/5v2oitZIKQY5EK1VsElpw="
+    },
+    "imageViewer": {
+      "name": "Image Viewer",
+      "description": "Pan and zoom in image popouts, plus some other tools",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "spacepack"
+      ],
+      "hash": "sha256-W/4Fg8LIdywV4NfN5NXZB2ooE2XZK8jHBiBQqDVYS6g="
+    },
+    "imgTitle": {
+      "name": "Image Filename",
+      "description": "Displays the filename (or full URL) of image attachments on hover",
+      "apiLevel": 2,
+      "settings": {
+        "showFullUrl": {
+          "displayName": "Show full URL",
+          "description": "Show the full URL of the image instead of just the filename. Always enabled for GIF embeds.",
+          "type": "boolean",
+          "default": false,
+          "advice": "reload"
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-dOxK3mdItBJJavd2jkIwwhcAbyIUAVO2ufUHbAJUPbs="
+    },
+    "inAppNotifications": {
+      "name": "In App Notifications",
+      "description": "In app notifications akin to mobile",
+      "apiLevel": 2,
+      "settings": {
+        "replace": {
+          "displayName": "New notifications replace existing",
+          "description": "Instead of stacking and having to wait for each notification",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        }
+      },
+      "dependencies": [
+        "spacepack",
+        "common"
+      ],
+      "hash": "sha256-xm8Q4KB4tRLgQNZIypk8kVBl8w0yEHbMBPTqJkco9O0="
+    },
+    "inviteToNowhere": {
+      "name": "Invite To Nowhere",
+      "description": "Removes the \"Invite to Server\" context menu option",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-dzPfpAWFknIu6EWoSIOETFyTOVnyfNWrBtvAUxWI7l4="
+    },
+    "jumpToBlocked": {
+      "name": "Jump To Blocked",
+      "description": "Jump to blocked replies without unblocking",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-Tc6eumqC3SesURbcH3Ix4wCQQ0wGze43KaSxUWErq/s="
+    },
+    "katex": {
+      "name": "KaTeX",
+      "description": "KaTeX support for Discord",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "markdown"
+      ],
+      "hash": "sha256-kPJh1lq9h6x+Azn6j4kjf2q+Y8hMho7B+vDjJFevgCo="
+    },
+    "keybindTweaks": {
+      "name": "Keybind Tweaks",
+      "description": "Modifies the behaviour of some keyboard shortcuts",
+      "apiLevel": 2,
+      "settings": {
+        "disableCallStart": {
+          "displayName": "Disable start call shortcut",
+          "description": "Triggered with Ctrl-' and Ctrl-Shift-' in DMs",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "disableToggleCategoryCollapsed": {
+          "displayName": "Disable toggle categories shortcut",
+          "description": "Triggered with Ctrl-Shift-A in servers",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "navigateUnreadChannelBehavior": {
+          "displayName": "Navigate unread channel behavior",
+          "description": "Allows configuring how the shortcuts for navigating between unread channels work",
+          "type": "multiselect",
+          "options": [
+            "Skip current voice channel",
+            "Skip event channels with unseen events"
+          ],
+          "default": [],
+          "advice": "none"
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-w4BSgbphorcempjYqkdidieaT5V+15v2sVlFYBFqXas="
+    },
+    "lastFmRpc": {
+      "name": "Last.fm Rich Presence",
+      "description": "Adds last.fm rich presence",
+      "apiLevel": 2,
+      "settings": {
+        "username": {
+          "displayName": "Username",
+          "type": "string",
+          "description": "Your Last.fm username"
+        },
+        "apiKey": {
+          "displayName": "API key",
+          "type": "string",
+          "description": "Your Last.fm API key"
+        },
+        "shareUsername": {
+          "displayName": "Share username",
+          "type": "boolean",
+          "default": false,
+          "description": "show link to your Last.fm profile"
+        },
+        "shareSong": {
+          "displayName": "Share song",
+          "type": "boolean",
+          "default": true,
+          "description": "show link to song on Last.fm"
+        },
+        "hideWithSpotify": {
+          "displayName": "Hide if listening on Spotify",
+          "type": "boolean",
+          "default": true,
+          "description": "hide Last.fm rich presence when Spotify is playing"
+        },
+        "hideWithActivity": {
+          "displayName": "Hide if other activity",
+          "type": "boolean",
+          "default": false,
+          "description": "hide Last.fm rich presence if you have any other presence"
+        },
+        "statusName": {
+          "displayName": "Custom status text",
+          "description": "added after Listening to / Playing",
+          "type": "string",
+          "default": "some music"
+        },
+        "nameFormat": {
+          "displayName": "Status text format",
+          "type": "select",
+          "options": [
+            {
+              "value": "status-name",
+              "label": "use custom status text"
+            },
+            {
+              "value": "artist-first",
+              "label": "Use 'artist - song' format"
+            },
+            {
+              "value": "song-first",
+              "label": "Use 'song - artist' format"
+            },
+            {
+              "value": "artist",
+              "label": "Use artist name only"
+            },
+            {
+              "value": "song",
+              "label": "Use song name only"
+            },
+            {
+              "value": "album",
+              "label": "Use album name (fallbacks to custom status text if song is not part of an album)"
+            }
+          ],
+          "default": "status-name"
+        },
+        "useListeningStatus": {
+          "displayName": "Use listening status",
+          "type": "boolean",
+          "default": true,
+          "description": "show 'Listening to' status instead of 'Playing'"
+        },
+        "missingArt": {
+          "displayName": "Placeholder art",
+          "type": "select",
+          "options": [
+            {
+              "value": "lastfmLogo",
+              "label": "Use large Last.fm logo"
+            },
+            {
+              "value": "placeholder",
+              "label": "Use generic placeholder"
+            }
+          ],
+          "default": "lastfmLogo",
+          "description": "When album or album art is missing"
+        },
+        "showLastFmLogo": {
+          "displayName": "Show Last.fm logo",
+          "type": "boolean",
+          "default": true,
+          "description": "show Last.fm logo in rich presence by the album cover"
+        },
+        "updateInterval": {
+          "displayName": "Update interval",
+          "type": "number",
+          "default": 10,
+          "description": "seconds to wait between fetching now playing and updating presence",
+          "advice": "restart"
+        }
+      },
+      "dependencies": [
+        "spacepack",
+        "common"
+      ],
+      "hash": "sha256-LlloHDzx3vXOmGZQTnEye0zWBHjM3owoQutEu5VUUow="
+    },
+    "levantine": {
+      "name": "Levantine",
+      "description": "protect your messages from shoulder surfers by making them illegible",
+      "apiLevel": 2,
+      "settings": {
+        "removeArticles": {
+          "displayName": "Remove Articles",
+          "description": "Removes articles (words like \"a\", \"an\", and \"the\") from sentences to conform more to Japanese grammar",
+          "type": "boolean",
+          "default": true
+        },
+        "replaceSeparators": {
+          "displayName": "Replace Separators",
+          "description": "Uses the custom mapping (default: \"の\") to replace spaces between words that aren't mapped.",
+          "type": "boolean",
+          "default": true
+        },
+        "replaceNumbers": {
+          "displayName": "Replace Numbers",
+          "description": "Converts numbers to those listed in the mappings (e.g. 1234 -> 一二三四)",
+          "type": "boolean",
+          "default": true
+        },
+        "mappingsPath": {
+          "displayName": "path to mappings.txt",
+          "description": "file to load replacement mappings",
+          "type": "string",
+          "default": ""
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-L4hS5LKnH3S6bF0cJjayOqsbOyv46fYtlME6r0Uoa7c="
+    },
+    "linkRedirect": {
+      "name": "Link Redirect",
+      "description": "A library for redirecting links",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": []
+    },
+    "manuallyJoinVoice": {
+      "name": "Manually Join Voice",
+      "description": "Only opens the channel when clicking on a voice channel forcing you to click the Join Voice button to actually connect",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-moab7z9lj0kew990haRq2+cGnJhoLU4GGrf21MCL7D4="
+    },
+    "manyAccounts": {
+      "name": "Many Accounts",
+      "description": "Disables the 5 account limit in the account switcher",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-u6r4mZHIxF+R7F77pJu2oeDJzxp6IHvizAkTMohpE3o="
+    },
+    "markdown": {
+      "name": "Markdown",
+      "description": "A library for adding new markdown rules",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": []
+    },
+    "mediaControls": {
+      "name": "Media Controls",
+      "description": "Control your music from within Discord",
+      "apiLevel": 2,
+      "settings": {
+        "sources": {
+          "displayName": "Media sources",
+          "description": "Where to grab media information from",
+          "type": "multiselect",
+          "options": [
+            "mediaFetcher",
+            "spotify"
+          ],
+          "advice": "reload"
+        },
+        "disableBar": {
+          "displayName": "Disable progress bar",
+          "description": "Disables the bar that shows the song duration at the top of the controls",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "mediaFetcherPath": {
+          "displayName": "Media fetcher path",
+          "description": "[Media fetcher only] Path to the media fetcher executable on your system",
+          "type": "string",
+          "advice": "reload"
+        },
+        "richPresence": {
+          "displayName": "Rich Presence",
+          "description": "[Media fetcher only]",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "richPresenceTitle": {
+          "displayName": "Rich Presence -> Title",
+          "type": "string",
+          "default": "music",
+          "advice": "none"
+        },
+        "richPresencePlayerRegex": {
+          "displayName": "Rich Presence -> Player Allow Filter Regex",
+          "description": "(Optional) Regex to match player names that should be allowed to display a presence",
+          "type": "string",
+          "default": "",
+          "advice": "reload"
+        },
+        "richPresenceProvidedTitle": {
+          "displayName": "Rich Presence -> Use Provided Title",
+          "description": "Will use title string if none is provided by the player",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "richPresencePausedSuffix": {
+          "displayName": "Rich Presence -> Title -> Paused Suffix",
+          "description": "Set to an empty string to disable",
+          "type": "string",
+          "default": "[paused]",
+          "advice": "none"
+        },
+        "richPresenceDisplayType": {
+          "displayName": "Rich Presence -> Display Type",
+          "type": "select",
+          "options": [
+            "name",
+            "state",
+            "details"
+          ],
+          "default": "name",
+          "advice": "none"
+        },
+        "richPresenceAlbumArtist": {
+          "displayName": "Rich Presence -> Show Album Artist",
+          "description": "When applicable. Will display as `<artist> // <album artist>`",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "richPresenceByPrefix": {
+          "displayName": "Rich Presence -> Prefix artist with \"by \"",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "richPresenceOnPrefix": {
+          "displayName": "Rich Presence -> Prefix album with \"on \"",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "richPresenceAppId": {
+          "displayName": "Rich Presence -> App ID",
+          "description": "Required for URL assets",
+          "type": "string",
+          "default": "1325969326150258708",
+          "advice": "none"
+        },
+        "richPresenceStateImage": {
+          "displayName": "Rich Presence -> Show Playing/Paused image",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "richPresenceAssetPlaying": {
+          "displayName": "Rich Presence -> Playing Asset",
+          "description": "Application assets must be their ID, not name. Otherwise use a URL",
+          "type": "string",
+          "advice": "none"
+        },
+        "richPresenceAssetPaused": {
+          "displayName": "Rich Presence -> Paused Asset",
+          "description": "Application assets must be their ID, not name. Otherwise use a URL",
+          "type": "string",
+          "advice": "none"
+        },
+        "richPresenceAssetDefault": {
+          "displayName": "Rich Presence -> Fallback Artwork Asset",
+          "description": "Application assets must be their ID, not name. Otherwise use a URL",
+          "type": "string",
+          "advice": "none"
+        },
+        "richPresenceLastFm": {
+          "displayName": "Rich Presence -> Fetch artwork from last.fm",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "richPresenceLastFmLinks": {
+          "displayName": "Rich Presence -> Link track metadata to last.fm",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "richPresenceGramophone": {
+          "displayName": "Rich Presence -> Link Gramophone instead of last.fm",
+          "description": "[Gramophone](https://bignutty.gitlab.io/gramophone/) is an alternative last.fm frontend",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "richPresenceSpotify": {
+          "displayName": "Rich Presence -> Fetch artwork from Spotify",
+          "description": "Requires Spotify to be linked to Discord",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "richPresenceArtworkUpload": {
+          "displayName": "Rich Presence -> Upload artwork as ephemeral attachment",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "richPresenceArtworkUploadFallback": {
+          "displayName": "Rich Presence -> Only upload artwork as fallback",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        }
+      },
+      "dependencies": [
+        "spacepack",
+        "appPanels",
+        "common",
+        "contextMenu"
+      ],
+      "hash": "sha256-X7oHLmA7qFp1K3Uv79U1KV36A76mUm4Rhs23tmUkHpM="
+    },
+    "mediaTweaks": {
+      "name": "Media Tweaks",
+      "description": "Various tweaks to images and videos. Every feature togglable.",
+      "apiLevel": 2,
+      "settings": {
+        "imageUrls": {
+          "displayName": "Image URLs",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "noGifAutosend": {
+          "displayName": "No GIF Autosend",
+          "description": "Puts the URL in the textbox when clicking a GIF instead of automatically sending it",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "videoMetadata": {
+          "displayName": "Video Metadata",
+          "description": "Restores filename and filesize on video attachments",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "inlineMosaicPlayback": {
+          "displayName": "Inline Mosaic Playback",
+          "description": "Allows videos in a media mosaic to be played inline instead of playing in a modal",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "enlargeVideoButton": {
+          "displayName": "Enlarge Video Button",
+          "description": "Adds a button to open videos in the image preview modal",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "noWebp": {
+          "displayName": "No WebP",
+          "description": "Disables fetching WebP versions of images for better clarity",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "noThumbnailSize": {
+          "displayName": "No Thumbnail Size",
+          "description": "Removes size parameters from thumbnails. **This will cause your client to freeze in channels with lots of high resolution images in them**",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "noStickerAutosend": {
+          "displayName": "No Sticker Autosend",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "voiceMessageDownload": {
+          "displayName": "Voice Message Download Button",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "openGifPickerFavorites": {
+          "displayName": "Open GIF Picker to Favorites",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        }
+      },
+      "dependencies": [
+        "spacepack"
+      ],
+      "hash": "sha256-fSdTZ19pbK4HdONzUTtf8eWk14Xt9WdeE8aL/qDJzgE="
+    },
+    "memberCount": {
+      "name": "Member Count",
+      "description": "Show the online and total member count of each server.",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "spacepack",
+        "common"
+      ],
+      "hash": "sha256-3GSUYdxH+Xs+fe2s0xh6FwivhgA9Y6L8mgjG6N2+K0U="
+    },
+    "mentionAvatars": {
+      "name": "Mention Avatars",
+      "description": "Shows avatars on user mentions",
+      "apiLevel": 2,
+      "settings": {
+        "keepAt": {
+          "displayName": "Keep \"@\"",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        }
+      },
+      "dependencies": [
+        "common"
+      ],
+      "hash": "sha256-kxeBFD/JCeJIe6QzFLSM1MHiG+hIu0BuxzH7muWIiE0="
+    },
+    "modPlayer": {
+      "name": "MOD Player",
+      "description": "Allows playing MOD, XM, IT, and other music tracker module file types inside Discord",
+      "apiLevel": 2,
+      "settings": {
+        "interpolation": {
+          "displayName": "Interpolation",
+          "description": "The interpolation filter used during playback",
+          "type": "select",
+          "options": [
+            {
+              "value": "0",
+              "label": "Default"
+            },
+            {
+              "value": "1",
+              "label": "Disabled"
+            },
+            {
+              "value": "2",
+              "label": "Linear"
+            },
+            {
+              "value": "4",
+              "label": "Cubic"
+            },
+            {
+              "value": "8",
+              "label": "Sinc"
+            }
+          ],
+          "default": "0",
+          "advice": "reload"
+        },
+        "stereo": {
+          "displayName": "Stereo separation",
+          "description": "The amount of stereo separation",
+          "type": "number",
+          "min": 0,
+          "max": 200,
+          "default": 100,
+          "advice": "reload"
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-pfOuLK+iBgRn8IAnvg2Kg3PDAVzBwAEz+R++7r7wGGo="
+    },
+    "moonbase": {
+      "name": "Moonbase",
+      "description": "The official settings UI for moonlight",
+      "apiLevel": 2,
+      "settings": {
+        "sections": {
+          "advice": "reload",
+          "displayName": "Split into sections",
+          "description": "Show the Moonbase tabs as separate sections (legacy settings only)",
+          "type": "boolean",
+          "default": false
+        },
+        "oldLocation": {
+          "advice": "reload",
+          "displayName": "Put Moonbase back at the bottom",
+          "type": "boolean",
+          "default": false
+        },
+        "saveFilter": {
+          "advice": "none",
+          "displayName": "Persist filter",
+          "description": "Save extension filter in config",
+          "type": "boolean",
+          "default": false
+        },
+        "updateChecking": {
+          "advice": "none",
+          "displayName": "Automatic update checking",
+          "description": "Checks for updates to moonlight",
+          "type": "boolean",
+          "default": true
+        },
+        "updateBanner": {
+          "advice": "none",
+          "displayName": "Show update banner",
+          "description": "Shows a banner for moonlight and extension updates",
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "dependencies": [
+        "spacepack",
+        "settings",
+        "common",
+        "notices",
+        "contextMenu"
+      ]
+    },
+    "moonlight-css": {
+      "name": "CSS",
+      "description": "Load custom styles into Discord",
+      "apiLevel": 2,
+      "settings": {
+        "paths": {
+          "displayName": "Paths",
+          "description": "Files/folders/URLs to load CSS from. Paths can be prefixed with `@light` or `@dark` to only load on that theme",
+          "type": "list",
+          "advice": "none"
+        },
+        "recurseDirectory": {
+          "displayName": "Recursively search folders",
+          "description": "Search for CSS files in subdirectories of specified folders",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "themeAttributes": {
+          "displayName": "Theme Attributes",
+          "description": "Adds data attributes and CSS variables to some elements. Some themes have extra functionality with this enabled.",
+          "type": "boolean",
+          "default": false,
+          "advice": "reload"
+        },
+        "customThemeBackground": {
+          "displayName": "Enable custom theme background colors",
+          "description": "Forcibly enables the `custom-theme-background` class on the root element, which may be required for some themes but may break others.",
+          "type": "boolean",
+          "default": false,
+          "advice": "reload"
+        }
+      },
+      "dependencies": [
+        "common",
+        "spacepack"
+      ],
+      "hash": "sha256-0OaOG2OY5ODA4LzCBHMqhxb7I414aAWsP3N6l9kv7HQ="
+    },
+    "muteGuildOnJoin": {
+      "name": "Mute Guild on Join",
+      "description": "Permanently mutes guilds on join",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "spacepack"
+      ],
+      "hash": "sha256-Mwan9Bqy221jd9SHPetoH0amWOHMttXaDIuTl+PoPxY="
+    },
+    "nameColor": {
+      "name": "Name Colors",
+      "description": "Library for modifying username colors",
+      "apiLevel": 2,
+      "settings": {
+        "colorize": {
+          "displayName": "Colorize",
+          "description": "Whether to colorize uncolored usernames",
+          "type": "select",
+          "options": [
+            "Uncolored",
+            "All",
+            "None"
+          ],
+          "default": "Uncolored"
+        }
+      },
+      "dependencies": [
+        "spacepack"
+      ],
+      "hash": "sha256-1j8cqFqw7YtfskX9X/5pZu7gn/kzbZopYfI7602Yqk4="
+    },
+    "nativeFixes": {
+      "name": "Native Fixes",
+      "description": "Various configurable fixes for Discord and Electron",
+      "apiLevel": 2,
+      "settings": {
+        "devtoolsThemeFix": {
+          "advice": "restart",
+          "displayName": "Devtools Theme Fix",
+          "description": "Temporary workaround for devtools defaulting to light theme on Electron 32",
+          "type": "boolean",
+          "default": true
+        },
+        "disableRendererBackgrounding": {
+          "advice": "restart",
+          "displayName": "Disable Renderer Backgrounding",
+          "description": "This is enabled by default as a power saving measure, but it breaks screensharing and websocket connections fairly often",
+          "type": "boolean",
+          "default": true
+        },
+        "linuxAutoscroll": {
+          "advice": "restart",
+          "displayName": "Enable middle click autoscroll on Linux",
+          "description": "Requires manual configuration of your system to disable middle click paste, has no effect on other operating systems",
+          "type": "boolean",
+          "default": false
+        },
+        "linuxSpeechDispatcher": {
+          "advice": "restart",
+          "displayName": "Enable speech-dispatcher for TTS on Linux",
+          "description": "Fixes text-to-speech. Has no effect on other operating systems",
+          "type": "boolean",
+          "default": true
+        },
+        "vaapi": {
+          "advice": "restart",
+          "displayName": "Enable VAAPI features on Linux",
+          "description": "Provides hardware accelerated video encode and decode. Has no effect on other operating systems",
+          "type": "boolean",
+          "default": true
+        },
+        "vaapiIgnoreDriverChecks": {
+          "advice": "restart",
+          "displayName": "Ignore VAAPI driver checks on Linux",
+          "description": "Forces hardware video acceleration on some graphics drivers at the cost of stability. Has no effect on other operating systems",
+          "type": "boolean",
+          "default": false
+        },
+        "vaapiNvidia": {
+          "advice": "restart",
+          "displayName": "Enable VAAPI on Nvidia GPU",
+          "description": "\"This feature switch is provided for developers to test VAAPI drivers on NVIDIA GPUs\", your mileage may vary. Has no effect on other operating systems",
+          "type": "boolean",
+          "default": false
+        },
+        "linuxHevcSupport": {
+          "advice": "restart",
+          "displayName": "HEVC support on Linux",
+          "description": "Has no effect on other operating systems",
+          "type": "boolean",
+          "default": true
+        },
+        "disableFontations": {
+          "advice": "restart",
+          "displayName": "Disable Fontations on Linux",
+          "description": "May improve blurry font rendering. Has no effect on other operating systems",
+          "type": "boolean",
+          "default": false
+        },
+        "waylandExplicitSync": {
+          "advice": "restart",
+          "displayName": "Enable Wayland explicit sync",
+          "description": "Prevents flickering on Wayland in some scenarios. Has no effect on other operating systems",
+          "type": "boolean",
+          "default": false
+        },
+        "zeroCopy": {
+          "advice": "restart",
+          "displayName": "Enable Zero Copy Rasterization",
+          "description": "May increase performance. Enables VAAPI zero copy flag when VAAPI is enabled (improves Wayland performance).",
+          "type": "boolean",
+          "default": false
+        },
+        "ignoreGpuBlocklist": {
+          "advice": "restart",
+          "displayName": "Ignore GPU Blocklist",
+          "description": "May help with VAAPI and Zero Copy",
+          "type": "boolean",
+          "default": false
+        },
+        "disableWaylandColorManagement": {
+          "advice": "restart",
+          "displayName": "Disable Wayland Color Management",
+          "description": "Fixes colors being washed out with HDR enabled on Electron 40+. Has no effect on other operating systems",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "dependencies": []
+    },
+    "neatSettingsContext": {
+      "name": "Neat Settings Context Menu",
+      "description": "Groups the user settings context menu by their headings",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "contextMenu",
+        "settings"
+      ],
+      "hash": "sha256-e4/D4Hx/IgekSWqQtKMrxs8zi00diN/w+KHGWBSzlHg="
+    },
+    "nicknameTools": {
+      "name": "Nickname Tools",
+      "description": "Toy around with nicknames",
+      "apiLevel": 2,
+      "settings": {
+        "differentColor": {
+          "name": "Different Color",
+          "description": "Let secondary name be a different color",
+          "type": "boolean",
+          "default": true
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "Choose how to display the names",
+          "type": "select",
+          "options": [
+            "Nickname (Username)",
+            "Username (Nickname)",
+            "Nickname - Username",
+            "Username - Nickname",
+            "Just Nickname",
+            "Just Username"
+          ],
+          "default": "Nickname (Username)"
+        },
+        "usernameEqualsDisplayname": {
+          "name": "Username Equals Displayname",
+          "description": "How should the plugin handle when the display name and username are the same when lowercased?",
+          "type": "select",
+          "options": [
+            "Show Nickname",
+            "Show Username",
+            "Show Both"
+          ],
+          "default": "Show Nickname"
+        },
+        "reply": {
+          "name": "Reply",
+          "description": "How should replys be displayed?",
+          "type": "select",
+          "options": [
+            "Show Nickname",
+            "Show Username",
+            "Show Both"
+          ],
+          "default": "Show Nickname"
+        },
+        "prefix": {
+          "name": "Prefix",
+          "description": "Choose a prefix to add before the names",
+          "type": "string",
+          "default": ""
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-eiYEHWZ5j0fbRKNlxYiuhav1us+lho1sASXNZ9H2p6w="
+    },
+    "noHelp": {
+      "name": "No Help",
+      "description": "Disable F1 help keybind",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-3H0RyLP591yj+BpO8eXMkm6tqCBVIW7JJjtGm6hFaPI="
+    },
+    "noHideToken": {
+      "name": "No Hide Token",
+      "description": "Prevents you from being logged-out on hard-crash",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": []
+    },
+    "noInlineLinks": {
+      "name": "No Inline Links",
+      "description": "Removes inline Markdown links.",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-/qHeXONbyAWNaD8IX8Ce1bPHWG2zZzQr8TD9w9BiI3A="
+    },
+    "noJoinMessageWave": {
+      "name": "No Join Message Wave",
+      "description": "Hides the wave button on join messages, regardless of the guild setting",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-kACV5qrQy0/1Yh3nD+dtpNekLkion6nfaRmRV+ggHZA="
+    },
+    "noMaskedLinkPaste": {
+      "name": "No Masked Link Paste",
+      "description": "Prevents selected text from being wrapped as a masked link when pasting a link",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-R4bvCzrWp5fw7hmFxxr/9VRkQf35afGfKDa6aROKj1M="
+    },
+    "noNitroUpsell": {
+      "name": "No Nitro Upsell",
+      "description": "Removes ALL of Discord's nitro upsells by tricking the client into thinking you have nitro.",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "spacepack",
+        "common"
+      ],
+      "hash": "sha256-KG1KEHaLMzL4vy5+1ntQ/r6E0PXtNwYWPV1iHQ8Mu8c="
+    },
+    "noNotificationSoundExceptDms": {
+      "name": "No Notification Sound Except DMs",
+      "description": "Mutes notification sounds except when coming from DMs.",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-eFcyj0jiHEsy6k2hGfK6m7A2mmhCIcHKE0mC70pGFHo="
+    },
+    "noOnboardingDelay": {
+      "name": "No Onboarding Delay",
+      "description": "Remove the slow and annoying onboarding delay",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-eB1lvxtt2CTOIgP8wlo13KWHItENRXZ+JzhT2FjGYGU="
+    },
+    "noPendingCount": {
+      "name": "No Pending Count",
+      "description": "Removes the ping count of incoming friend requests, message requests, and nitro offers.",
+      "apiLevel": 2,
+      "settings": {
+        "hideFriendRequestsCount": {
+          "type": "boolean",
+          "displayName": "Hide friend requests count",
+          "description": "Hide incoming friend requests count",
+          "default": true,
+          "advice": "reload"
+        },
+        "hideMessageRequestsCount": {
+          "type": "boolean",
+          "displayName": "Hide message requests count",
+          "description": "Hide message requests count",
+          "default": true,
+          "advice": "reload"
+        },
+        "hidePremiumOffersCount": {
+          "type": "boolean",
+          "displayName": "Hide Nitro offers count",
+          "description": "Hide nitro offers count",
+          "default": true,
+          "advice": "reload"
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-UW8qRim1vSy7EFcovjrGfm+RLUsFY3KBHhJ8YcSOq90="
+    },
+    "noReplyChainNag": {
+      "name": "No Reply Chain Nag",
+      "description": "Removes the reply chain nag when replying to a chain of replies",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-UYC1EAVqp+kV+/4uCkpMekxDctrrmMeQe0J8WNJOWww="
+    },
+    "noReplyPing": {
+      "name": "No Reply Ping",
+      "description": "Sets reply ping to off by default. Has configurability for specific user overrides if desired.",
+      "apiLevel": 2,
+      "settings": {
+        "invertList": {
+          "displayName": "Invert List Functionality",
+          "description": "Pings will be disabled except for people in the list when enabled",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "disabledPingList": {
+          "displayName": "Disabled Ping List",
+          "description": "When not empty, the user IDs in this list will have pings disabled, but pings will be enabled otherwise.",
+          "type": "list",
+          "advice": "none"
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-6vmAkUWZsjaZq7QvQ/t8FV5CE38xEeAYNxRWhJg17yU="
+    },
+    "noRpc": {
+      "name": "No RPC",
+      "description": "Disable RPC and game detection",
+      "apiLevel": 2,
+      "settings": {
+        "ps5": {
+          "displayName": "Disable game detection",
+          "type": "boolean",
+          "default": true,
+          "advice": "reload"
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-SNGfJoKN0rFVlul1FPnMt8ZEzIezTjERChmLqFV1mpA="
+    },
+    "noScreenSharePreview": {
+      "name": "No Screen Share Preview",
+      "description": "Stop previews of your screen share from being sent",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-G3BGhOS4FQk99uBk6bazVhJN0HYxgj+478iXdee/TvA="
+    },
+    "noSmoothScrolling": {
+      "name": "No Smooth Scrolling",
+      "description": "Disables smooth scrolling",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-R16Cb2jQ6KnrawreXiAuGxq3wGVdh9vakng5C5WwarY="
+    },
+    "noTrack": {
+      "name": "No Track",
+      "description": "Disables /api/science and analytics",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": []
+    },
+    "notices": {
+      "name": "Notices",
+      "description": "An API for adding notices at the top of the page",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": []
+    },
+    "notificationContent": {
+      "name": "Notification Content",
+      "description": "Change what appears in notifications",
+      "apiLevel": 2,
+      "settings": {
+        "showTitle": {
+          "displayName": "Show name",
+          "description": "Show guild/group chat/user name",
+          "type": "boolean",
+          "default": true
+        },
+        "showIcon": {
+          "displayName": "Show icon",
+          "description": "Show guild icon/profile picture",
+          "type": "boolean",
+          "default": true
+        },
+        "showBody": {
+          "displayName": "Show content",
+          "description": "Show notification (message) content",
+          "type": "boolean",
+          "default": true
+        },
+        "fallbackIcon": {
+          "displayName": "Fallback icon",
+          "description": "What icon to show if 'Show icon' is disabled",
+          "type": "string",
+          "default": "https://cdn.prod.website-files.com/6257adef93867e50d84d30e2/66e278299a53f5bf88615e90_Symbol.svg"
+        },
+        "doRot13": {
+          "displayName": "ROT13",
+          "description": "Apply ROT13 to name/content",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-6UsAGbDVssTyf0jpQcGXo71AIh+9yF+zhsAoqlrZ5lM="
+    },
+    "notificationVolume": {
+      "name": "Notification Volume",
+      "description": "Separate UI/Notification sound volume to avoid ear bleeding",
+      "apiLevel": 2,
+      "settings": {
+        "volume": {
+          "displayName": "Volume",
+          "type": "number",
+          "default": 100,
+          "min": 0,
+          "max": 200,
+          "advice": "none"
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-zChBQMU5jybRjkrJVEcPlGarz5YI1R8xb0CeyPBSGeA="
+    },
+    "onePingPerDM": {
+      "name": "One Ping Per DM",
+      "description": "If unread messages are sent in the same DM channel multiple times, only receive one audio ping.",
+      "apiLevel": 2,
+      "settings": {
+        "typeOfDM": {
+          "displayName": "Type of DM to apply ping restrictions to",
+          "description": "The effects of this plugin will only apply to the selected types of channel.",
+          "type": "select",
+          "advice": "none",
+          "default": "both",
+          "options": [
+            {
+              "label": "User & Group DMs",
+              "value": "both"
+            },
+            {
+              "label": "User DMs",
+              "value": "user_dm"
+            },
+            {
+              "label": "Group DMs",
+              "value": "group_dm"
+            }
+          ]
+        },
+        "allowMentionsBypass": {
+          "displayName": "Allow @mentions to bypass the ping restrictions",
+          "advice": "none",
+          "type": "boolean",
+          "default": false
+        },
+        "allowAtEveryoneBypass": {
+          "displayName": "Allow @everyone and @here to bypass the ping restrictions",
+          "advice": "none",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-AAQEDL7j+GbrGYuZnaHauHntRoZFlJUt2suAY7bwDkA="
+    },
+    "oneko": {
+      "name": "Oneko",
+      "description": "Cat follow mouse real!",
+      "apiLevel": 2,
+      "settings": {
+        "skin": {
+          "displayName": "Character",
+          "type": "select",
+          "default": "Neko",
+          "options": [
+            "Neko",
+            "Tora",
+            "Dog",
+            "Sakura",
+            "Tomoyo",
+            "BSD",
+            "Custom"
+          ],
+          "advice": "reload"
+        },
+        "customskin": {
+          "displayName": "Custom Character",
+          "description": "URL to custom character .gif file (Also requires \"Custom\" to be selected in Character)",
+          "type": "string",
+          "advice": "reload"
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-MP4C8b8/VJozWUVbvdl1YdppVujCy2jDDGTNpaOCGP4="
+    },
+    "openExternally": {
+      "name": "Open Externally",
+      "description": "Open specific links in their respective apps when possible",
+      "apiLevel": 2,
+      "settings": {
+        "steam": {
+          "type": "boolean",
+          "displayName": "Enable Steam",
+          "default": true,
+          "advice": "none"
+        },
+        "spotify": {
+          "type": "boolean",
+          "displayName": "Enable Spotify",
+          "default": true,
+          "advice": "none"
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-AuCYR9Pb+SIC2QRZzTDABR0wnf3VabqzZLBRsKD/Mfc="
+    },
+    "osuTyping": {
+      "name": "osu! typing",
+      "description": "click click click click click click",
+      "apiLevel": 2,
+      "settings": {
+        "randomize": {
+          "displayName": "Randomize sounds",
+          "description": "Randomize the sounds played when typing",
+          "type": "boolean",
+          "default": true
+        },
+        "noBubbling": {
+          "displayName": "Disallow bubbling",
+          "description": "Disables repeated sounds on key hold",
+          "type": "boolean",
+          "default": false
+        },
+        "disabledKeys": {
+          "displayName": "Disabled keys",
+          "description": "Keys that will not play a sound when pressed",
+          "type": "list",
+          "default": [
+            "CTRL-Z"
+          ]
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-n5qPig8mIHCOufk5WD3hOIG+ufRadvvUXIEtvXdpZyA="
+    },
+    "ownerCrown": {
+      "name": "Always Show Owner Crown",
+      "description": "",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-Wpiq2w2mUTOJIHsERDL3MzY5IBr8Hdll5MQhVJHlFRU="
+    },
+    "pauseTts": {
+      "name": "Pause Text to Speech",
+      "description": "Press Ctrl+B to pause/resume TTS",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-aJR5hSvxLSx+yF9DKoQILa/CeHG5UuDmDHusHitIVXY="
+    },
+    "platformIcons": {
+      "name": "Platform Icons",
+      "description": "Shows what platform(s) a user is on",
+      "apiLevel": 2,
+      "settings": {
+        "self": {
+          "displayName": "Show own platforms",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "bots": {
+          "displayName": "Show bot platforms",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "voice": {
+          "displayName": "Show non-desktop platforms for voice users in channel list",
+          "description": "Only shows when connected to voice, as the data is only sent through voice",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "alwaysShowMobile": {
+          "displayName": "Always show mobile on avatar",
+          "description": "Normally only shows mobile if its online, this makes it show for all statuses",
+          "type": "boolean",
+          "default": true,
+          "advice": "reload"
+        },
+        "messages": {
+          "displayName": "Show icons in messages",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "memberList": {
+          "displayName": "Show icons in member list",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "directMessages": {
+          "displayName": "Show icons in Direct Messages list",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "profile": {
+          "displayName": "Show icons in profile",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        }
+      },
+      "dependencies": [
+        "spacepack",
+        "common",
+        "componentEditor"
+      ],
+      "hash": "sha256-7AfHk9twyhzCPUIALxtytia76teNFGqlAuqpSMCnQPg="
+    },
+    "platformStyles": {
+      "name": "Platform Styles",
+      "description": "Change the window border appearance to another operating system's style and other window tweaks",
+      "apiLevel": 2,
+      "settings": {
+        "style": {
+          "displayName": "Style",
+          "description": "Use `linux` for system window border",
+          "type": "select",
+          "default": "default",
+          "options": [
+            "default",
+            "win",
+            "osx",
+            "linux",
+            "web"
+          ],
+          "advice": "restart"
+        },
+        "noMinimumSize": {
+          "displayName": "No Minimum Window Size",
+          "type": "boolean",
+          "default": false,
+          "advice": "restart"
+        },
+        "unround": {
+          "displayName": "Disable Rounded Corners",
+          "description": "macOS and Windows 11 only",
+          "type": "boolean",
+          "default": false,
+          "advice": "restart"
+        },
+        "transparency": {
+          "displayName": "Window Transparency",
+          "description": "Requires CSS to make the client transparent",
+          "type": "boolean",
+          "default": false,
+          "advice": "restart"
+        },
+        "macosVibrancy": {
+          "displayName": "Window Vibrancy",
+          "description": "macOS only",
+          "type": "select",
+          "default": "none",
+          "options": [
+            "none",
+            "under-page",
+            "content",
+            "window",
+            "selection",
+            "titlebar",
+            "header",
+            "sidebar",
+            "tooltip",
+            "menu",
+            "popover",
+            "fullscreen-ui",
+            "hud",
+            "sheet",
+            "under-window"
+          ],
+          "advice": "restart"
+        },
+        "windowsMaterial": {
+          "displayName": "Background Material",
+          "description": "Windows 11 only",
+          "type": "select",
+          "default": "auto",
+          "options": [
+            "auto",
+            "none",
+            "mica",
+            "acrylic",
+            "tabbed"
+          ],
+          "advice": "restart"
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-M7fdoEPYcT54bBcmrpg9d0VTe7Rz+SCXwCGt8Tjc45Y="
+    },
+    "popoutDates": {
+      "name": "Popout Dates",
+      "description": "Restore join dates to the profile popout",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "spacepack",
+        "common"
+      ],
+      "hash": "sha256-qguepvgNnjcB63K7aYqWi39gY3GJ1nCgLTT7PmwQ804="
+    },
+    "pronouns": {
+      "name": "Pronouns",
+      "description": "Show pronouns next to the name in messages",
+      "apiLevel": 2,
+      "settings": {
+        "delimiter": {
+          "displayName": "Delimiter",
+          "description": "The delimiter to use between the name and the pronouns",
+          "type": "select",
+          "options": [
+            "None",
+            "•",
+            "-",
+            "—",
+            "~"
+          ],
+          "default": "None",
+          "advice": "none"
+        }
+      },
+      "dependencies": [
+        "common",
+        "componentEditor"
+      ],
+      "hash": "sha256-WxSB+USswEMXKOThPu9xlLvg1sxoYZsj6aO8pNYnc1s="
+    },
+    "quickDelete": {
+      "name": "Quick Delete",
+      "description": "streamline deleting messages",
+      "apiLevel": 2,
+      "settings": {
+        "useDelete": {
+          "displayName": "Use Delete instead of Backspace",
+          "type": "boolean",
+          "default": false,
+          "advice": "reload"
+        }
+      },
+      "dependencies": [
+        "spacepack",
+        "common"
+      ],
+      "hash": "sha256-0igyAPao6yoZW6C7adSfvfN/UWl7nKdwXsRZ2xsVSRk="
+    },
+    "quietLoggers": {
+      "name": "Quiet Loggers",
+      "description": "Quiet errors on startup, and disable unnecesary loggers",
+      "apiLevel": 2,
+      "settings": {
+        "xssDefensesOnly": {
+          "advice": "reload",
+          "displayName": "Only hide self-XSS",
+          "description": "Only disable self XSS prevention log",
+          "type": "boolean",
+          "default": false
+        },
+        "silenceDiscordLogger": {
+          "advice": "reload",
+          "displayName": "Silence Discord logger",
+          "description": "Hides all messages from Discord's logger (the logs that start with purple text in brackets)",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "dependencies": []
+    },
+    "remind-me": {
+      "name": "Remind Me",
+      "description": "Stop forgetting things",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "spacepack",
+        "common"
+      ],
+      "hash": "sha256-J8f0gAoTqOjywpAclubs9RdmyGPFG6y7lE/0+4s0X+s="
+    },
+    "removeChannelIcons": {
+      "name": "Remove Channel Icons",
+      "description": "Get rid of those pesky icons next to channel names.",
+      "apiLevel": null,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-76VfwBYWiuS56JK6VmqWp3uO8mKQazhVqCaJXEJJSYc="
+    },
+    "removeTopBar": {
+      "name": "Remove Title Bar",
+      "description": "Removes the Title Bar and moves the related buttons to other places so they are still accessible.",
+      "apiLevel": 2,
+      "settings": {
+        "moveButtons": {
+          "displayName": "Move Title Bar Buttons",
+          "description": "Move the buttons available in the title bar somewhere else",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        }
+      },
+      "dependencies": [
+        "common"
+      ],
+      "hash": "sha256-YiAElNzsUZmADeOpfA5duFOzeBr/mija5xFodI3G780="
+    },
+    "replyChain": {
+      "name": "Reply Chain",
+      "description": "Shows a list of replies when following reply chains.",
+      "apiLevel": 2,
+      "settings": {
+        "showWithTwo": {
+          "type": "boolean",
+          "displayName": "Show With Two",
+          "description": "The minimum length of the reply chain before showing the list: enabled for `2` (meaning clicking on any reply will show it), disabled for `3` (meaning you need to click on two chained to show it).",
+          "default": false
+        },
+        "whitelist": {
+          "type": "list",
+          "displayName": "Whitelist",
+          "description": "A list of channel IDs in which the plugin is active. If empty, this option is ignored, and the plugin is enabled everywhere.",
+          "default": []
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-NdcQDclqnCvKsKPaxuo2VsHq1lR9d3a20i4IaiX07Mo="
+    },
+    "resolver": {
+      "name": "Resolver",
+      "description": "Resolve uncached users",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "contextMenu",
+        "spacepack"
+      ],
+      "hash": "sha256-NuiNSuNBLJNUUGxFuQTmDmc9SyI42f4BmXcj0lwIdAQ="
+    },
+    "reverseImageSearch": {
+      "name": "Reverse Image Search",
+      "description": "Look up images on reverse image search services",
+      "apiLevel": 2,
+      "settings": {
+        "services": {
+          "advice": "none",
+          "type": "dictionary",
+          "displayName": "Services",
+          "description": "Service name to service URL",
+          "default": {
+            "ImgOps": "https://imgops.com/start?url=%s",
+            "TinEye": "https://tineye.com/search?url=%s",
+            "Google Images": "https://lens.google.com/uploadbyurl?url=%s",
+            "Yandex Images": "https://yandex.com/images/search?rpt=imageview&url=%s",
+            "SauceNAO": "https://saucenao.com/search.php?url=%s",
+            "IQDB": "https://iqdb.org/?url=%s"
+          }
+        }
+      },
+      "dependencies": [
+        "contextMenu"
+      ],
+      "hash": "sha256-iDtgJoiKgzVWQoQkH0KubTIfDQuBw3h6a1Y8olQr/sE="
+    },
+    "richNotifications": {
+      "name": "Rich Notifications",
+      "description": "Windows 8+ notifications for Discord",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-ezDVHnE/Usqtr9LFwIUmHx6eCHKxFPxwhKodwxsRlmE="
+    },
+    "rocketship": {
+      "name": "Rocketship",
+      "description": "Adds new features when using rocketship",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": []
+    },
+    "roleColoredMessages": {
+      "name": "Role Colored Messages",
+      "description": "Color your messages :D (hh3 port) - Requires Name Colors",
+      "apiLevel": 2,
+      "settings": {
+        "pastelize": {
+          "displayName": "Pastelize message color",
+          "description": "Whether to pastelize (read: normalize) the message color, to improve readability for roles with very dark or very bright colors",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "dependencies": [
+        "nameColor"
+      ],
+      "hash": "sha256-2LCA754ttmoL3oeIfmLvTNbgomEqOmkGssPHHbsz1PU="
+    },
+    "rpcObeysDetection": {
+      "name": "Rich Presence Obeys Game Detection",
+      "description": "Fixes rich presence from sending if it is attached to game with detection disabled",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "common",
+        "spacepack"
+      ],
+      "hash": "sha256-PdHSeO3jWRLMxi+IoBdDq4sXCf1TJ65GqrmcqrnGd04="
+    },
+    "ruby": {
+      "name": "Ruby",
+      "description": "Ruby (Furigana) support for Discord",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "markdown"
+      ],
+      "hash": "sha256-a9KKgTzTJ1H9YE3KKK9pPAEiyW2XYC4cjMfnLEyZL18="
+    },
+    "ruffle": {
+      "name": "Ruffle",
+      "description": "Play SWF files",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-jwzRM5HmOir4eeLtMiN3iDNJyfU/Ou5fXTeXHLMOhzo="
+    },
+    "selectivelyReduceMotion": {
+      "name": "Selectively Reduce Motion",
+      "description": "Allows you to selectively change reduced motion settings",
+      "apiLevel": 2,
+      "settings": {
+        "avatarDecorations": {
+          "displayName": "Avatar decorations",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "profileEffects": {
+          "displayName": "Profile effects",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "nameplates": {
+          "displayName": "Nameplates",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "burstReactions": {
+          "displayName": "Super reactions",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "roleGradients": {
+          "displayName": "Role gradients",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "roleGlows": {
+          "displayName": "Role glows",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "iconButtons": {
+          "displayName": "Icon buttons",
+          "description": "All buttons that play animations when you hover them (e.g. mute/deafen, sticker picker, gift button)",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "scrolling": {
+          "displayName": "Scrolling",
+          "description": "Includes \"Jump to Present\" button and Page Up/Down keys. Does not include smooth scrolling with the scroll wheel. For disabling scroll wheel animations use the \"No Smooth Scrolling\" extension.",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-W70yaTSokQlquKFtrGktDFzYhieBq2Fqdl3OuCfhzdE="
+    },
+    "sendTimestamps": {
+      "name": "Send Timestamps",
+      "description": "Adds a /time command to send timestamps written in natural language",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "commands"
+      ],
+      "hash": "sha256-H8dWZJiFE3vdCJ64Qh6kHh2hacwIvtL2sjue/XGQim4="
+    },
+    "settings": {
+      "name": "Settings",
+      "description": "An API for adding to Discord's settings menu",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": []
+    },
+    "shiftjis": {
+      "name": "ShiftJIS Codeblocks",
+      "description": "Renders codeblocks with the `sjis` language as normal text in a ShiftJIS supported font",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "markdown"
+      ],
+      "hash": "sha256-7Bi4ZmhQkgGmu8JVpndbNljQ1R5mmCYdOVTFTAKB3Ng="
+    },
+    "showAllRoles": {
+      "name": "Show All Roles",
+      "description": "Do not collapse role list",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-YYNETuy1GBENc+japgwp3hu5sM3QdDqGpWirV8AUxM8="
+    },
+    "showMediaOptions": {
+      "name": "Show Media Options",
+      "description": "Forces the \"Copy Link\" and \"Open Link\" context menu items to show up on all media",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-MQYY5+5S59FN22F1GrMidnO0YZ2ZP95yNsmrNriDHzc="
+    },
+    "showNote": {
+      "name": "Show Note",
+      "description": "Puts a dedicated note section in the user profiles",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "common"
+      ],
+      "hash": "sha256-s+zqqH6JUxRLnNYKTqWOshhCa3MC9v8xIRcM5NrHZlc="
+    },
+    "showReplySelf": {
+      "name": "Show Reply to Self",
+      "description": "Always shows the reply button even if the message is sent by you",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-B8NdurU956H9H/FpQFadvYFpqMzu7F5DXzNCx2J3kwA="
+    },
+    "showVoiceMemberCount": {
+      "name": "Show Voice Member Count",
+      "description": "Shows the member count in voice channels even if there is no limit",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-TtkPEK1+JWRzuc5Hkn8pfVaalTR7oYk9Eu8VvibkdsM="
+    },
+    "silenceTyping": {
+      "name": "Silence Typing Indicator",
+      "description": "Disables sending typing indicator so no one can see you typing",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-57+Gf+U3r7/lnmy794L8DizAS9wJ5m99Th7m80ujDFk="
+    },
+    "silentMode": {
+      "name": "silentMode",
+      "description": "Brings back the silent mode option in the status menu",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-G9YaqwDchhL5NsqV++HVIzJ5JL/eWiO8vMSb7GUBZos="
+    },
+    "slapCommand": {
+      "name": "Slap",
+      "description": "Adds a command from the land before Discord.",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "commands",
+        "common"
+      ],
+      "hash": "sha256-ZIHdS2qNaZlqs1AS4vw/iSx35ae/Les/g9w/TxUSVMo="
+    },
+    "spacepack": {
+      "name": "Spacepack",
+      "description": "Search utilities across all Webpack modules",
+      "apiLevel": 2,
+      "settings": {
+        "addToGlobalScope": {
+          "advice": "reload",
+          "displayName": "Add to global scope",
+          "description": "Populates window.spacepack for easier usage in DevTools",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "dependencies": []
+    },
+    "spotifySpoof": {
+      "name": "Spotify Spoof",
+      "description": "Enables Listen Along without Spotify Premium and bypass annoyances",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-ybsMDtVHHpo1k8fMe6rQKM2rAHdxQLsB+BmBAtp/Y/g="
+    },
+    "staffTags": {
+      "name": "Staff Tags",
+      "description": "Display tags next to staff usernames based on permissions.",
+      "apiLevel": 2,
+      "settings": {
+        "style": {
+          "type": "select",
+          "options": [
+            {
+              "label": "Text",
+              "value": "text"
+            },
+            {
+              "label": "Icon",
+              "value": "icon"
+            }
+          ],
+          "displayName": "Style",
+          "default": "text",
+          "advice": "none"
+        },
+        "rounded": {
+          "type": "boolean",
+          "displayName": "Rounded tags",
+          "description": "This will only show for the Text style.",
+          "default": false,
+          "advice": "none"
+        },
+        "capitalizeText": {
+          "type": "boolean",
+          "displayName": "Capitalize labels",
+          "description": "This will only show for the Text style.",
+          "default": true,
+          "advice": "none"
+        },
+        "tags": {
+          "type": "custom",
+          "advice": "none"
+        }
+      },
+      "dependencies": [
+        "moonbase",
+        "spacepack",
+        "common",
+        "componentEditor"
+      ],
+      "hash": "sha256-7iy+cUP+m9vSqq6Pxiz6Lin9QGaAAeDWP8w0bFL9WYQ="
+    },
+    "streamQualityWorkaround": {
+      "name": "Stream Quality Workaround",
+      "description": "Automatically restarts your stream when it starts getting limited by bitrate",
+      "apiLevel": 2,
+      "settings": {
+        "resolutionRatio": {
+          "displayName": "Aggressiveness",
+          "description": "When to force a reset on the stream based on the expected to actual quality ratio",
+          "type": "number",
+          "default": 50,
+          "min": 0,
+          "max": 100,
+          "advice": "none"
+        }
+      },
+      "dependencies": [
+        "spacepack",
+        "common"
+      ],
+      "hash": "sha256-mye27If7b+rPYd8okU2PEXsJCxubtP6niXk3VkjY6PQ="
+    },
+    "svgEmbed": {
+      "name": "SVG Embed",
+      "description": "Makes SVG files embed as images.",
+      "apiLevel": 2,
+      "settings": {
+        "embedLinks": {
+          "type": "boolean",
+          "displayName": "Embed SVG links",
+          "description": "Only embeds from `discord.com` and `cdn.discordapp.com`",
+          "default": true,
+          "advice": "none"
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-dTDBMK7EaIx3rDs5iYzL/6UOhOjqLCD8fkxusLZV/GQ="
+    },
+    "textReplacer": {
+      "name": "Text Replacer",
+      "description": "Allows you to find and replace text in your messages before sending",
+      "apiLevel": 2,
+      "settings": {
+        "ignore": {
+          "displayName": "Ignore text",
+          "description": "If this text is found at the start of your message, the replacements will be disabled.",
+          "type": "string",
+          "default": "%raw",
+          "advice": "none"
+        },
+        "patterns": {
+          "displayName": "Patterns",
+          "description": "Search text -> Replace text",
+          "type": "dictionary",
+          "default": {
+            "://x.com/": "://twitter.com/"
+          },
+          "advice": "none"
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-o0KOGJ3WL3rqC4OYyGlblAZoxhBOXsgS2DgPeQLeGrs="
+    },
+    "toggleReadNotificationsAloud": {
+      "name": "Toggle Text-to-Speech Notifications",
+      "description": "Press Ctrl+Shift+M to toggle the Text-to-Speech Notifications setting.",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-Uv1Mh2Owg6ZzeLt+oF9FZjL8pT/CeQjemrNCsEiBL3M="
+    },
+    "translateText": {
+      "name": "Translate Text",
+      "description": "Adds a translate button to context menus when you select text. Interacts with the Google Translate API.",
+      "apiLevel": 2,
+      "settings": {
+        "translateTo": {
+          "displayName": "Target language",
+          "type": "string",
+          "description": "The language to translate the text to (ISO lang code).",
+          "default": "en",
+          "advice": "reload"
+        }
+      },
+      "dependencies": [
+        "contextMenu"
+      ],
+      "hash": "sha256-lNgVS1tVtYCsf1IMeklJ7PWmoaxRlu4LvOqQlZy30LU="
+    },
+    "trustAllDomains": {
+      "name": "Trust All Domains",
+      "description": "Trust all links and downloads",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-edJZaIWaLs1/jpVd2GlCbUO8WYJzUZsV4ZbirGWvZpw="
+    },
+    "typingTweaks": {
+      "name": "Typing Tweaks",
+      "description": "Show avatars and role colours in the typing indicator",
+      "apiLevel": 2,
+      "settings": {
+        "showAvatars": {
+          "displayName": "Show Avatars",
+          "description": "Show avatars in the typing indicator",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "alternativeFormatting": {
+          "displayName": "Alternative Formatting",
+          "description": "Show a more useful message when several users are typing",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "showSelfTyping": {
+          "displayName": "Show Yourself Typing",
+          "description": "Display when you are typing along with all other typing users",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        }
+      },
+      "dependencies": [
+        "spacepack",
+        "common"
+      ],
+      "hash": "sha256-200CW5qIi6zC7wp6tKoFrw28aNrOmJbTX7bGWz7Gq90="
+    },
+    "unindent": {
+      "name": "Unindent",
+      "description": "Fixes indentation in codeblocks",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "commands"
+      ],
+      "hash": "sha256-sYlQS6FRMQLHkq00InZi/xZkr0cTq9quHSGj8yoAj4s="
+    },
+    "unlockedAvatarZoom": {
+      "name": "Unlocked Avatar Zoom",
+      "description": "Lets you zoom in further in the avatar image cropper",
+      "apiLevel": 2,
+      "settings": {
+        "zoomMultiplier": {
+          "displayName": "Zoom Multiplier",
+          "description": "How much more you can zoom in",
+          "default": 4,
+          "min": 2,
+          "max": 20,
+          "type": "number",
+          "advice": "reload"
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-suVtFO973YyIHYFOSQxA+ezDQyW5qd5FGBQFDITgki8="
+    },
+    "unminifyReactErrors": {
+      "name": "Unminify React Errors",
+      "description": "Unminifies React errors",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [],
+      "hash": "sha256-07Ua2HXFrzERazCoach16uUaJ0AXqgCFBA2JPFhDPqo="
+    },
+    "userpfp": {
+      "name": "UserPFP",
+      "description": "Allows you to use an animated avatar without Nitro",
+      "apiLevel": 2,
+      "settings": {
+        "apiUrl": {
+          "displayName": "API URL",
+          "type": "string",
+          "default": "https://userpfp.github.io/UserPFP/source/data.json",
+          "advice": "reload"
+        },
+        "preferNitro": {
+          "displayName": "Nitro Avatar Preferred",
+          "description": "If both Nitro and UserPFP images are present, use the Nitro Avatar",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-4e6Qfas/bVdJkZjN2r6oAMqA7kqMUN6Um/8mO+uhs4Q="
+    },
+    "uwuifier": {
+      "name": "uwuifier",
+      "description": "uwuify your messages with ease",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "commands"
+      ],
+      "hash": "sha256-zM0GZJeONR7wIo1kX7kkQMKlk41hoUWp90VtSxVXJ+I="
+    },
+    "viewJson": {
+      "name": "View JSON",
+      "description": "Add context menu entry to view or copy message/user/guild JSON",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "contextMenu",
+        "spacepack"
+      ],
+      "hash": "sha256-mPgZnxYwDqJA3ofqSOTXdANk9O0IBJU9LQ3l2QnQkcw="
+    },
+    "voiceStateSuppressor": {
+      "name": "Voice State Suppressor",
+      "description": "Drop all voice states of a guild. Useful for large guilds.",
+      "apiLevel": 2,
+      "settings": {
+        "ids": {
+          "displayName": "Guild IDs",
+          "type": "list",
+          "advice": "reload"
+        }
+      },
+      "dependencies": [],
+      "hash": "sha256-WAo0a+vj2Y6y5haa8wP8p2kHLzIb4sQqQ162ohncWqg="
+    },
+    "voiceTextLink": {
+      "name": "Voice Text Link",
+      "description": "Link voice text chat to a normal text channel",
+      "apiLevel": 2,
+      "settings": {
+        "channelMap": {
+          "type": "dictionary",
+          "displayName": "Channel Map",
+          "description": "Voice ID -> Channel ID (You might want to use the context menu on the voice channel for convenience)",
+          "advice": "none"
+        }
+      },
+      "dependencies": [
+        "contextMenu",
+        "common"
+      ],
+      "hash": "sha256-dinZZtPm4olBUn7IA61Vv0np7NCb0pxhhfXKPZQfm2k="
+    },
+    "volumeManipulator": {
+      "name": "Volume Manipulator",
+      "description": "Boost volume beyond 200%",
+      "apiLevel": 2,
+      "settings": {
+        "maxVolume": {
+          "displayName": "New Max Volume",
+          "type": "number",
+          "min": 200,
+          "max": 1000,
+          "default": 500,
+          "advice": "none"
+        }
+      },
+      "dependencies": [
+        "spacepack",
+        "common"
+      ],
+      "hash": "sha256-jr86uHUZxFzYSudRbTnAUF7/kDo4iFKbiSc4Xw+SAis="
+    },
+    "whoJoined": {
+      "name": "Who Joined?",
+      "description": "Reads out who joined or left voice with TTS",
+      "apiLevel": 2,
+      "settings": {
+        "ttsVoice": {
+          "displayName": "Text to Speech Voice",
+          "type": "custom",
+          "advice": "none"
+        },
+        "allowStage": {
+          "displayName": "Allow in stage channels",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "username": {
+          "displayName": "Use username instead of display name",
+          "description": "Also overrides friend nicknames and server nicknames",
+          "type": "boolean",
+          "default": false,
+          "advice": "none"
+        },
+        "friendNicknames": {
+          "displayName": "Use friend nicknames if available",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "serverNicknames": {
+          "displayName": "Use server nicknames if available",
+          "type": "boolean",
+          "default": true,
+          "advice": "none"
+        },
+        "aliases": {
+          "displayName": "Aliases",
+          "description": "User ID | Name to read out",
+          "type": "dictionary",
+          "advice": "none"
+        }
+      },
+      "dependencies": [
+        "common",
+        "spacepack"
+      ],
+      "hash": "sha256-EUVX1vVrdj1TlOs8bJPGXTuv1hXHzx6yQ5krLeNYEKw="
+    },
+    "whosWatching": {
+      "name": "Who's Watching",
+      "description": "Hover over the screenshare icon to view what users are watching your stream",
+      "apiLevel": 2,
+      "settings": {},
+      "dependencies": [
+        "spacepack",
+        "common"
+      ],
+      "hash": "sha256-IqoXRX97N9kDZj7EVZ30VNdmAwjYjGlFuPa2Y5Gfsow="
+    }
+  }
+}

@@ -34,20 +34,31 @@ let
     "config"
     "plugins"
   ];
-  sunbirdPrefix = pluginPrefix ++ [ "sunbird" ];
+  nestedPlugins = [
+    "sunbird"
+    "moonlight"
+  ];
   isPluginOption =
     opt:
     lib.lists.hasPrefix pluginPrefix opt.loc
     && builtins.length opt.loc > builtins.length pluginPrefix + 1;
 
-  # Expand the Phoenix submodules once to retain child declaration positions
+  # Expand plugin submodules once to retain child declaration positions
   subOptions = option: option.type.getSubOptions option.loc;
   plugins = evaluatedModules.options.programs.nixcord.config.plugins;
-  declarations = plugins // {
-    equicordPhoenix = subOptions plugins.equicordPhoenix;
-    sunbird = lib.attrsets.mapAttrs (_: subOptions) (subOptions plugins.sunbird);
-  };
-  phoenixGenerators = {
+  declarations =
+    plugins
+    // {
+      equicordPhoenix = subOptions plugins.equicordPhoenix;
+    }
+    // lib.attrsets.genAttrs nestedPlugins (
+      name: lib.attrsets.mapAttrs (_: subOptions) (subOptions plugins.${name})
+    );
+  pluginGenerators = {
+    moonlight = {
+      file = "moonlight.nix";
+      category = "moonlight";
+    };
     sunbird = {
       file = "sunbird.nix";
       category = "sunbird";
@@ -63,14 +74,14 @@ let
     let
       pluginPath = lib.lists.removePrefix pluginPrefix opt.loc;
       name = builtins.head pluginPath;
-      pluginOptionsFile = "modules/plugins/options/${phoenixGenerators.${name}.file or "options.nix"}";
+      pluginOptionsFile = "modules/plugins/options/${pluginGenerators.${name}.file or "options.nix"}";
       schemaPath = lib.trivial.pipe (builtins.tail pluginPath) [
         (path: if path != [ ] && lib.lists.last path == "enable" then lib.lists.init path else path)
         settingsPath
         (rest: [ name ] ++ rest)
       ];
       category =
-        phoenixGenerators.${name}.category
+        pluginGenerators.${name}.category
           or (lib.lists.findFirst (key: lib.attrsets.hasAttrByPath schemaPath pluginPaths.${key}) null [
             "equicord"
             "vencord"
@@ -97,8 +108,9 @@ let
       visible =
         opt.visible
         && !(
-          lib.lists.hasPrefix sunbirdPrefix opt.loc
-          && builtins.length opt.loc == builtins.length sunbirdPrefix + 1
+          lib.lists.hasPrefix pluginPrefix opt.loc
+          && builtins.length opt.loc == builtins.length pluginPrefix + 2
+          && builtins.elem (builtins.elemAt opt.loc (builtins.length pluginPrefix)) nestedPlugins
         );
       declarations =
         if isPluginOption opt then
