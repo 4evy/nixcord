@@ -11,6 +11,9 @@ const logos = {
   equicord: [
     `${upstream}/Equicord/Equicord/96c4bc842e6a35942754d246ed9f691896ceb21e/browser/icons/icon-128.png`,
   ],
+  moonlight: [
+    `${upstream}/moonlight-mod/moonlight-mod.github.io/d762f286e14a459c722dcde0e79baf747861204b/public/favicon.png`,
+  ],
   legcord: [
     `${upstream}/Legcord/Legcord/d6095250200bbdb5064d55c344acae35283bb927/assets/ac_plug_colored.png`,
   ],
