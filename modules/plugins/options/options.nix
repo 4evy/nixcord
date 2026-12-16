@@ -3097,6 +3097,10 @@ in
     enable = lib.options.mkEnableOption "Moves the Copy Server Info submenu items back into the server context menu. (Equicord-only)";
 
   };
+  "folderNotificationSettings" = {
+    enable = lib.options.mkEnableOption "Adds notification settings to folders for bulk changes (Equicord-only)";
+
+  };
   "followVoiceUser" = {
     enable = lib.options.mkEnableOption "Follow a friend in voice chat. (Equicord-only)";
     "onlyWhenInVoice" = lib.options.mkOption {

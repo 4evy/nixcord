@@ -121,6 +121,7 @@
   "fixImagesQuality": {"settings":{"originalImagesInChat":{"type":"types.bool","default":false}}},
   "fixSpotifyEmbeds": {"settings":{"volume":{"type":"types.float","default":{"__nixRaw":"10.0"}}}},
   "flattenCopyServerInfo": {"settings":{}},
+  "folderNotificationSettings": {"settings":{}},
   "followVoiceUser": {"settings":{"onlyWhenInVoice":{"type":"types.bool","default":true},"leaveWhenUserLeaves":{"type":"types.bool","default":false}}},
   "fontLoader": {"settings":{"selectedFont":{"type":"types.str","default":""},"applyOnCodeBlocks":{"type":"types.bool","default":false}}},
   "forceOwnerCrown": {"settings":{}},

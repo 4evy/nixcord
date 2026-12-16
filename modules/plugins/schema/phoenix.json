@@ -1759,13 +1759,6 @@
     "upstreamName": "NoTypingAnimation",
     "settings": {}
   },
-  "noTypingIndicators": {
-    "upstreamName": "NoTypingIndicators",
-    "settings": {
-      "servers": "servers",
-      "directMessages": "directMessages"
-    }
-  },
   "noUnblockToJump": {
     "upstreamName": "NoUnblockToJump",
     "settings": {}

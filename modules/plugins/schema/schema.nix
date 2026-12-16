@@ -3376,6 +3376,9 @@
     "flattenCopyServerInfo" = {
       "settings" = { };
     };
+    "folderNotificationSettings" = {
+      "settings" = { };
+    };
     "followVoiceUser" = {
       "settings" = {
         "onlyWhenInVoice" = {

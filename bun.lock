@@ -8,7 +8,7 @@
         "@types/bun": "1.4.5",
         "@types/fs-extra": "11.0.4",
         "@types/node": "26.6.12",
-        "equicord": "https://github.com/Equicord/Equicord/archive/7b12be6202736ac74409e108c7073fb642f818d3.tar.gz",
+        "equicord": "https://github.com/Equicord/Equicord/archive/3237f6c6ee13ee1bd836b38a003d9d58a26276f3.tar.gz",
         "fallow": "3.57.0",
         "svelte": "^5.60.2",
         "typescript": "7.1.0-beta",
@@ -466,7 +466,7 @@
 
     "enhanced-resolve": ["enhanced-resolve@5.27.2", "", { "dependencies": { "graceful-fs": "^4.2.4", "tapable": "^2.3.3" } }, "sha512-Cpp3nuaI7ZdgEsvVP6zzk08uxrfGTSUnDwijv6PZfe8qHjcUYv5X9bJF71WTt5HwOeaeVandf9zACK4jcWroNw=="],
 
-    "equicord": ["equicord@https://github.com/Equicord/Equicord/archive/7b12be6202736ac74409e108c7073fb642f818d3.tar.gz", { "dependencies": { "@ffmpeg/ffmpeg": "^0.12.15", "@ffmpeg/util": "^0.12.2", "@intrnl/xxhash64": "^0.1.2", "@song-spotlight/api": "^2.2.0", "@streamparser/json": "^0.0.22", "@vap/core": "0.0.12", "@vap/shiki": "0.10.5", "@vencord/monaco-editor": "0.57.0-beta.4", "fflate": "^0.8.4", "gifenc": "github:mattdesl/gifenc#64842fca317b112a8590f8fef2bf3825da8f6fe3", "gifuct-js": "^2.1.2", "idb": "8.0.3", "jsqr": "1.4.0", "nanoid": "^5.1.16", "native-file-system-adapter": "^3.0.1", "yaml-js": "^0.3.1" } }, "sha512-Yz93Zk/VeNYWrMCRKfVr9yMeLxqDuKJXomyr5NCufbHuW9LA+h5DDvhIzQYvKaTMaI7CJBsYCtfrENm669DQ2A=="],
+    "equicord": ["equicord@https://github.com/Equicord/Equicord/archive/3237f6c6ee13ee1bd836b38a003d9d58a26276f3.tar.gz", { "dependencies": { "@ffmpeg/ffmpeg": "^0.12.15", "@ffmpeg/util": "^0.12.2", "@intrnl/xxhash64": "^0.1.2", "@song-spotlight/api": "^2.2.0", "@streamparser/json": "^0.0.22", "@vap/core": "0.0.12", "@vap/shiki": "0.10.5", "@vencord/monaco-editor": "0.57.0-beta.4", "fflate": "^0.8.4", "gifenc": "github:mattdesl/gifenc#64842fca317b112a8590f8fef2bf3825da8f6fe3", "gifuct-js": "^2.1.2", "idb": "8.0.3", "jsqr": "1.4.0", "nanoid": "^5.1.16", "native-file-system-adapter": "^3.0.1", "yaml-js": "^0.3.1" } }, "sha512-2JLH5z+QJm5WSuR4N0fKJVHPqlZFZrBFbljiFQcvaeiGy5qaivn7vci/hGJBuqBY3oegZ4RZvLrf8j69P/WyJQ=="],
 
     "es-module-lexer": ["es-module-lexer@2.3.2", "", {}, "sha512-poHGpORABojJJucnV9KbOavETW8lBVnphkW77ER5/BQ5Fz7oXSoCNek7IH3vR5nRjdsEz926ibFYX8KtLQmdyw=="],
 

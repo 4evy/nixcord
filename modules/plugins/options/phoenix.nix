@@ -5748,23 +5748,6 @@
       default = false;
     };
   };
-  "noTypingIndicators" = {
-    enable = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Hide when other people are typing.";
-      default = false;
-    };
-    "servers" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Hide typing in servers.";
-      default = true;
-    };
-    "directMessages" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Hide typing in direct messages.";
-      default = true;
-    };
-  };
   "noUnblockToJump" = {
     enable = lib.options.mkOption {
       type = lib.types.bool;
