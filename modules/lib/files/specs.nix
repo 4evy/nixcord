@@ -88,6 +88,17 @@ let
           )
         );
 
+      phoenixEquicordFiles =
+        let
+          inherit (discord.phoenix) equicord;
+        in
+        lib.lists.optional
+          (discord.phoenix.enable && equicord.enable && files.phoenixEquicordSettings != null)
+          (
+            writable "equicord-phoenix-settings" files.phoenixEquicordSettings
+              "${equicord.configDir}/settings/settings.json"
+          );
+
       sunbirdFiles =
         let
           inherit (discord.phoenix) sunbird;
@@ -133,6 +144,7 @@ let
       );
     in
     discordFiles
+    ++ phoenixEquicordFiles
     ++ sunbirdFiles
     ++ desktopFiles "vesktop"
     ++ desktopFiles "equibop"

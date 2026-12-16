@@ -110,7 +110,7 @@ in
         the standalone Discord Phoenix account access and build expiry patches.
         The patched client uses a separate compatibility pin and may lag
         behind the unpatched client. This option has no effect when Sunbird
-        is enabled
+        or Equicord is enabled
       '';
       package = lib.options.mkOption {
         type = lib.types.package;
@@ -124,6 +124,45 @@ in
           `discord-phoenix-development`, `discord-phoenix-ptb`, or
           `discord-phoenix-stable`. Sunbird uses its own compatibility pin.
         '';
+      };
+      equicord = {
+        enable = lib.options.mkEnableOption ''
+          the experimental Equicord-2 runtime for Discord Phoenix on x86-64
+          Linux and Apple silicon macOS. Enable this instead of Sunbird
+        '';
+        package = lib.options.mkOption {
+          type = lib.types.package;
+          default = packages.equicord-phoenix;
+          defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/equicord/phoenix.nix { }";
+          description = ''
+            Native Equicord library with embedded plugins. This is separate
+            from `discord.equicord.package`, which targets Electron.
+          '';
+        };
+        configDir = lib.options.mkOption {
+          type = lib.types.path;
+          default = "${config.programs.nixcord.homeDirectory}/.local/share/equicord";
+          defaultText = lib.options.literalMD ''
+            `equicord` under the XDG data directory, normally `~/.local/share`.
+          '';
+          description = ''
+            Equicord's data directory. If your launcher sets `EQUICORD_HOME`,
+            set this to the same path.
+          '';
+        };
+        config.plugins = import ../plugins/options/phoenix.nix { inherit lib; };
+        settings = lib.options.mkOption {
+          type = lib.types.attrsOf (pkgs.formats.json { }).type;
+          default = { };
+          example."plugins.CallTimer.enabled" = true;
+          description = ''
+            Raw Equicord Phoenix settings. Quote flat, case-sensitive keys as
+            in `settings/settings.json`. Raw values override `config.plugins`.
+            Only explicit values are written. Configuring either option
+            replaces the writable file on activation; omit both to keep
+            in-app changes. Electron's `equicordConfig` does not apply.
+          '';
+        };
       };
       sunbird = {
         enable = lib.options.mkEnableOption "the Sunbird plugin runtime for Discord Phoenix";

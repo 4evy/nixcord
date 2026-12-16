@@ -68,9 +68,12 @@ let
           inherit (discord) phoenix;
           overrides =
             lib.attrsets.optionalAttrs phoenix.sunbird.enable { sunbird = sunbirdRuntime; }
-            // lib.attrsets.optionalAttrs (phoenix.patch.enable && !phoenix.sunbird.enable) {
-              withPatches = true;
+            // lib.attrsets.optionalAttrs phoenix.equicord.enable {
+              equicordPhoenix = phoenix.equicord.package;
             }
+            // lib.attrsets.optionalAttrs (
+              phoenix.patch.enable && !phoenix.sunbird.enable && !phoenix.equicord.enable
+            ) { withPatches = true; }
             // lib.attrsets.optionalAttrs (phoenix.commandLineArgs != [ ]) {
               inherit (phoenix) commandLineArgs;
             };

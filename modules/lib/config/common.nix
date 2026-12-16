@@ -11,6 +11,7 @@ let
 
   inherit (import ../. { inherit lib; })
     applyPostPatch
+    configFromOptions
     mkBrowserBuild
     hasNonDefaultDefinition
     mkIsQuickCssUsed
@@ -198,8 +199,31 @@ let
     else
       jsonFormat.generate "sunbird-plugins.json" { inherit enabled disabled settings; };
 
+  phoenixEquicordSettings =
+    let
+      schema = lib.trivial.importJSON ../../plugins/schema/phoenix.json;
+      plugins = configFromOptions hasNonDefaultDefinition options.programs.nixcord.discord.phoenix.equicord.config.plugins;
+      pluginSettings =
+        name: values:
+        let
+          plugin = schema.${name};
+          keys = plugin.settings // {
+            enable = "enabled";
+          };
+        in
+        lib.attrsets.mapAttrsToList (
+          key: lib.attrsets.nameValuePair "plugins.${plugin.upstreamName}.${keys.${key}}"
+        ) values;
+      typed = builtins.listToAttrs (
+        lib.lists.concatLists (lib.attrsets.mapAttrsToList pluginSettings plugins)
+      );
+      values = typed // cfg.discord.phoenix.equicord.settings;
+    in
+    if values == { } then null else jsonFormat.generate "equicord-phoenix-settings.json" values;
+
   files = goofcord.files // {
     inherit
+      phoenixEquicordSettings
       settings
       themes
       quickCss

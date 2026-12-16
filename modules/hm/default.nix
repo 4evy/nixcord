@@ -37,6 +37,7 @@ in
       user = lib.modules.mkDefault config.home.username;
       homeDirectory = lib.modules.mkDefault config.home.homeDirectory;
       xdgConfigHome = lib.modules.mkDefault config.xdg.configHome;
+      discord.phoenix.equicord.configDir = lib.modules.mkDefault "${config.xdg.dataHome}/equicord";
       discord.phoenix.configDir = lib.modules.mkIf pkgs.stdenv.hostPlatform.isLinux (
         lib.modules.mkDefault "${config.xdg.dataHome}/discord-phoenix"
       );
