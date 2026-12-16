@@ -208,15 +208,15 @@ def main() -> None:
         "executable", type=Path, help="host executable inside the bundle"
     )
     parser.add_argument(
-        "--sunbird", action="store_true", help="allow Sunbird's native JIT mappings"
+        "--allow-jit", action="store_true", help="allow native plugin runtime JIT mappings"
     )
     arguments = parser.parse_args()
 
     executable = arguments.executable
     entitlements, flags = signature_settings(arguments.rcodesign, executable)
     usable = carry_entitlements(entitlements, executable)
-    if arguments.sunbird:
-        # Sunbird's native arm64 hooks use MAP_JIT even with Pulley for Wasm
+    if arguments.allow_jit:
+        # Both runtimes use MAP_JIT for native arm64 hooks
         usable["com.apple.security.cs.allow-jit"] = True
 
     krisp_binary = patch_krisp_requirement(arguments.app, executable)

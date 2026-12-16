@@ -8,6 +8,7 @@ let
   availableOnHost = lib.meta.availableOn pkgs.stdenv.hostPlatform;
   phoenix = callPackage ./discord/phoenix { sunbird = null; };
   sunbird = callPackage ./sunbird { };
+  equicord-phoenix = callPackage ./equicord/phoenix.nix { };
   phoenixPackages = {
     discord-phoenix = phoenix;
   }
@@ -40,7 +41,8 @@ in
 )
 // lib.attrsets.filterAttrs (_: availableOnHost) (
   {
-    inherit docs sunbird;
+    inherit docs equicord-phoenix sunbird;
+    discord-phoenix-equicord = phoenix.override { equicordPhoenix = equicord-phoenix; };
     discord-phoenix-sunbird = phoenix.override { inherit sunbird; };
   }
   // phoenixPackages

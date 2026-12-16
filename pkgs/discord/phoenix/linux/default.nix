@@ -8,7 +8,8 @@
   pkgs,
   useFHSEnv,
   wrapperArgs,
-  sunbird,
+  runtimeLibrary,
+  withSunbird,
   commandLineArgs,
 }:
 let
@@ -119,14 +120,16 @@ in
         let
           command = lib.strings.escapeShellArgs ([ (lib.meta.getExe unwrapped) ] ++ commandLineArgs);
         in
-        if sunbird == null then
+        if runtimeLibrary == null then
           command
         else
-          # The restart waiter stays inside the FHS namespace; don't nest bwrap
-          pkgs.writeShellScript "discord-phoenix-sunbird" ''
-            export SUNBIRD="$0"
-            export SUNBIRD_TRAY_PYTHON=${trayPython}/bin/python3
-            export LD_PRELOAD="${sunbird}/lib/libphoenix.so''${LD_PRELOAD:+:$LD_PRELOAD}"
+          pkgs.writeShellScript "discord-phoenix-runtime" ''
+            ${lib.strings.optionalString withSunbird ''
+              # Keep the restart waiter inside the FHS namespace
+              export SUNBIRD="$0"
+              export SUNBIRD_TRAY_PYTHON=${trayPython}/bin/python3
+            ''}
+            export LD_PRELOAD="${runtimeLibrary}''${LD_PRELOAD:+:$LD_PRELOAD}"
             exec ${command} "$@"
           '';
       targetPkgs =
@@ -150,7 +153,8 @@ in
       inherit
         wrapperArgs
         installDesktop
-        sunbird
+        runtimeLibrary
+        withSunbird
         trayPython
         unwrapped
         ;

@@ -7,7 +7,8 @@
   runtime,
   installDesktop,
   unwrapped,
-  sunbird,
+  runtimeLibrary,
+  withSunbird,
   trayPython,
   wrapperArgs,
 }:
@@ -48,10 +49,12 @@ finalAttrs: {
       ' \
       "''${gappsWrapperArgs[@]}" \
       ${
-        lib.strings.optionalString (sunbird != null) ''
+        lib.strings.optionalString withSunbird ''
           --set SUNBIRD "$out/bin/${finalAttrs.pname}" \
           --set SUNBIRD_TRAY_PYTHON ${trayPython}/bin/python3 \
-          --prefix LD_PRELOAD : ${sunbird}/lib/libphoenix.so \
+        ''
+        + lib.strings.optionalString (runtimeLibrary != null) ''
+          --prefix LD_PRELOAD : ${runtimeLibrary} \
         ''
       }\
       ${wrapperArgs} \

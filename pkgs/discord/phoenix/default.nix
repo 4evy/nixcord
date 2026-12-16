@@ -6,6 +6,7 @@
   fetchFromGitHub,
   callPackage,
   sunbird ? null,
+  equicordPhoenix ? null,
   channel ? null,
   withPatches ? false,
   commandLineArgs ? [ ],
@@ -19,11 +20,21 @@ let
     isLinux
     system
     ;
-  patchStandalone = withPatches && sunbird == null;
+  withSunbird = sunbird != null;
+  withRuntime = withSunbird || equicordPhoenix != null;
+  runtimeName = if withSunbird then "Sunbird" else "Equicord";
+  runtimeLibrary =
+    if withSunbird then
+      "${sunbird}/lib/libphoenix${stdenvNoCC.hostPlatform.extensions.sharedLibrary}"
+    else if equicordPhoenix != null then
+      "${equicordPhoenix}/lib/libequicord${stdenvNoCC.hostPlatform.extensions.sharedLibrary}"
+    else
+      null;
+  patchStandalone = withPatches && !withRuntime;
   sources = lib.trivial.importJSON (
     if patchStandalone then ./patched-sources.json else ./sources.json
   );
-  useSunbirdSource = sunbird != null && sunbird ? phoenixSource;
+  useSunbirdSource = withSunbird && sunbird ? phoenixSource;
   selectedChannel = lib.trivial.defaultTo (
     if sources ? "${system}-canary" then "canary" else "development"
   ) channel;
@@ -34,13 +45,18 @@ let
       (builtins.filter (lib.strings.hasSuffix "-${release}"))
       (map (lib.strings.removeSuffix "-${release}"))
     ];
-  platforms =
+  hostPlatforms =
     if useSunbirdSource then
       sunbird.meta.platforms
     else if channel == null then
       lib.lists.unique (sourceSystems "canary" ++ sourceSystems "development")
     else
       sourceSystems channel;
+  platforms =
+    if equicordPhoenix != null then
+      lib.lists.intersectLists hostPlatforms (equicordPhoenix.meta.platforms or hostPlatforms)
+    else
+      hostPlatforms;
   mkPackage = if useFHSEnv then buildFHSEnv else stdenvNoCC.mkDerivation;
   wrapperArgs = lib.trivial.pipe commandLineArgs [
     (lib.lists.concatMap (arg: [
@@ -54,7 +70,12 @@ let
       inherit wrapperArgs;
     }
     // lib.attrsets.optionalAttrs isLinux {
-      inherit commandLineArgs sunbird useFHSEnv;
+      inherit
+        commandLineArgs
+        runtimeLibrary
+        withSunbird
+        useFHSEnv
+        ;
     }
   );
   withArgs =
@@ -63,6 +84,7 @@ let
       {
         inherit
           sunbird
+          equicordPhoenix
           channel
           withPatches
           commandLineArgs
@@ -72,6 +94,9 @@ let
       // extraArgs
     );
 in
+assert lib.asserts.assertMsg (
+  !withSunbird || equicordPhoenix == null
+) "discord-phoenix: Sunbird and Equicord cannot be loaded together";
 assert lib.asserts.assertMsg (!useFHSEnv || isLinux) "discord-phoenix: useFHSEnv is Linux-only";
 assert lib.asserts.assertMsg (
   builtins.isList commandLineArgs && builtins.all builtins.isString commandLineArgs
@@ -93,18 +118,18 @@ mkPackage (
       description =
         if patchStandalone then
           "Discord's native Phoenix desktop client with its account access gate patched"
-        else if sunbird == null then
-          "Discord's native Phoenix desktop client"
+        else if withRuntime then
+          "Discord's native Phoenix desktop client with the ${runtimeName} plugin runtime"
         else
-          "Discord's native Phoenix desktop client with the Sunbird plugin runtime";
+          "Discord's native Phoenix desktop client";
       longDescription =
         if patchStandalone then
           ''
             The host is patched so every account access gate evaluator returns true
             instead of checking the account's Phoenix experiments.
           ''
-        else if sunbird != null then
-          "Loads Sunbird from the Nix store."
+        else if withRuntime then
+          "Loads ${runtimeName} from the Nix store."
         else
           "Uses Discord's original account eligibility and build expiry checks.";
       homepage = "https://discord.com/";
@@ -128,7 +153,7 @@ mkPackage (
             patcher = fetchFromGitHub (lib.trivial.importJSON ./patcher.json);
             inherit (callPackage ../../sunbird { }) expiryPatcher;
           }
-          // lib.attrsets.optionalAttrs isDarwin { inherit sunbird; }
+          // lib.attrsets.optionalAttrs isDarwin { inherit runtimeLibrary withSunbird; }
         );
         source =
           if useSunbirdSource then
@@ -172,7 +197,7 @@ mkPackage (
           }
         );
       }
-      // lib.attrsets.optionalAttrs (channel == null && sunbird == null) {
+      // lib.attrsets.optionalAttrs (channel == null && !withRuntime) {
         updateScript = lib.meta.getExe (
           callPackage (if patchStandalone then ./update/patched.nix else ./update/stock.nix) { }
         );
