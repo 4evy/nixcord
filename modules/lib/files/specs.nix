@@ -100,15 +100,19 @@ let
           inherit (phoenix) sunbird;
           # Sunbird rejects theme symlinks pointing outside its theme directory
           theme =
-            name: src:
+            name:
+            { file, ... }:
             let
-              extension = if lib.strings.hasSuffix ".json" (toString src) then "json" else "css";
+              extension = if lib.strings.hasSuffix ".json" (toString file) then "json" else "css";
             in
-            writable "sunbird-theme-${name}" "${src}" "${sunbird.configDir}/themes/${name}.theme.${extension}";
+            writable "sunbird-theme-${name}" "${file}" "${sunbird.configDir}/themes/${name}.theme.${extension}";
         in
         lib.lists.optionals (phoenix.enable && phoenix.clientMod == "sunbird") (
           lib.lists.optional (files.sunbirdSettings != null) (
             writable "sunbird-settings" files.sunbirdSettings "${sunbird.configDir}/plugins.json"
+          )
+          ++ lib.lists.optional (files.sunbirdThemeSettings != null) (
+            writable "sunbird-theme-settings" files.sunbirdThemeSettings "${sunbird.configDir}/themes.json"
           )
           ++ lib.attrsets.mapAttrsToList theme sunbird.themes
         );
