@@ -29,8 +29,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
   src = fetchFromGitHub {
     owner = "sunbird-tools";
     repo = "sunbird";
-    rev = "919c846b41a0fa015e06832585af865120cd7a40";
-    hash = "sha256-3SwLyphA70fqK9CeTp/G8kY0uKhXArlMloXGuNhivaY=";
+    rev = "9ef395db9013f1e8565475afce77cb6be432b32f";
+    hash = "sha256-bu6kPiICxL+2RprwAu2Ge4rlSKVqGBjdlJHCRuNbDTM=";
   };
   cargoHash = "sha256-071pNkk2e+vPVlTN3mX2uQ1e/sgsdw6VPWjTCQzV4x0=";
 
