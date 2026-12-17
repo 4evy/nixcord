@@ -53,6 +53,7 @@ let
     lib.types.addCheck lib.types.path (
       src: builtins.any (suffix: lib.strings.hasSuffix suffix (toString src)) suffixes
     );
+  jsonType = (pkgs.formats.json { }).type;
 
 in
 {
@@ -75,8 +76,7 @@ in
     };
 
     config.plugins.moonlight = import ../plugins/options/moonlight.nix {
-      inherit lib options;
-      jsonType = (pkgs.formats.json { }).type;
+      inherit lib options jsonType;
     };
 
     config.plugins.sunbird = import ../plugins/options/sunbird.nix {
@@ -222,20 +222,54 @@ in
             your launcher sets it.
           '';
         };
-        themes = mkSunbirdEntriesOption {
-          elemType = sunbirdFile [
-            ".theme.css"
-            ".theme.json"
-          ];
-          example = lib.options.literalExpression "{ my-theme = ./my-theme.theme.css; }";
-          description = ''
-            Native Phoenix themes to copy into Sunbird's themes directory.
-            Select a theme in Sunbird or set
-            `config.plugins.sunbird.desktop-themes.theme = "file:my-theme.theme.css"`
-            with that plugin enabled. Electron themes and Quick CSS are not
-            compatible. Removing a theme here does not delete its copy.
-          '';
-        };
+        themes =
+          let
+            pathType = sunbirdFile [
+              ".theme.css"
+              ".theme.json"
+            ];
+          in
+          mkSunbirdEntriesOption {
+            elemType =
+              lib.types.coercedTo pathType
+                (file: {
+                  inherit file;
+                })
+                (
+                  lib.types.submodule {
+                    options = {
+                      file = lib.options.mkOption {
+                        type = pathType;
+                        description = "Path to the `.theme.css` or `.theme.json` file.";
+                      };
+                      settings = lib.options.mkOption {
+                        type = lib.types.attrsOf jsonType;
+                        default = { };
+                        description = "Theme parameters to set.";
+                      };
+                    };
+                  }
+                );
+
+            example = lib.options.literalExpression ''
+              {
+                theme-1 = {
+                  file = ./my-theme.theme.css;
+                  settings.accent_1 = "#ff0000";
+                };
+                theme-2 = ./my-theme.theme.css;
+              }
+            '';
+
+            description = ''
+              Native Phoenix themes to copy into Sunbird's themes directory and theme parameters to set.
+              Select a theme in Sunbird or set
+              `config.plugins.sunbird.desktop-themes.theme = "file:my-theme.theme.css"`
+              with that plugin enabled. Electron themes and Quick CSS are not
+              compatible. Removing a theme here does not delete its copy.
+              If `discord.phoenix.sunbird.themes.<name>.settings` is set, Sunbird's `themes.json` will be replaced on activation.
+            '';
+          };
         userPlugins = mkSunbirdEntriesOption {
           elemType = sunbirdFile [
             ".js"

@@ -194,6 +194,35 @@ let
       null
     else
       jsonFormat.generate "sunbird-plugins.json" { inherit enabled disabled settings; };
+  sunbirdThemeSettings =
+    let
+      settings = lib.attrsets.mapAttrs' (name: value: {
+        name =
+          let
+            extension = if lib.strings.hasSuffix ".json" (builtins.toString value.file) then "json" else "css";
+          in
+          "${name}.theme.${extension}";
+        value = value.settings;
+      }) (lib.attrsets.filterAttrs (_: v: (v.settings or { }) != { }) sunbird.themes);
+
+      themeSettings = lib.attrsets.optionalAttrs (settings != { }) (
+        {
+          inherit settings;
+        }
+        // (
+          let
+            theme = cfg.config.plugins.sunbird.desktop-themes.theme or "";
+            file = lib.strings.removePrefix "file:" theme;
+          in
+          lib.attrsets.optionalAttrs (theme != file) { active = file; }
+        )
+      );
+      enable = cfg.config.plugins.sunbird.desktop-themes.enable or false;
+    in
+    if enable == null || !enable || themeSettings == { } then
+      null
+    else
+      jsonFormat.generate "sunbird-theme-settings.json" themeSettings;
 
   phoenixEquicordSettings =
     let
@@ -228,6 +257,7 @@ let
       legcordSettings
       legcordWeb
       sunbirdSettings
+      sunbirdThemeSettings
       ;
   };
 
