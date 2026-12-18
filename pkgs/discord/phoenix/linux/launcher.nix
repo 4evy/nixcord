@@ -3,6 +3,7 @@
   addDriverRunpath,
   makeShellWrapper,
   mesa,
+  stdenvNoCC,
   wrapGAppsHook3,
   runtime,
   installDesktop,
@@ -44,7 +45,8 @@ finalAttrs: {
           export __EGL_VENDOR_LIBRARY_DIRS=${mesa}/share/glvnd/egl_vendor.d
         fi
         if [[ ! -d ${addDriverRunpath.driverLink}/lib/dri && ! -v LIBVA_DRIVERS_PATH ]]; then
-          export LIBVA_DRIVERS_PATH=${mesa}/lib/dri
+          # Keep distro drivers not supplied by Mesa (e.g. Intel iHD) visible
+          export LIBVA_DRIVERS_PATH=${mesa}/lib/dri:/usr/lib/dri:/usr/lib64/dri:/usr/lib/${stdenvNoCC.hostPlatform.parsed.cpu.name}-linux-gnu/dri
         fi
       ' \
       "''${gappsWrapperArgs[@]}" \

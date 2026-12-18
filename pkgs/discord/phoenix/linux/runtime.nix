@@ -6,10 +6,8 @@ pkgs: with pkgs; {
     cups.lib
     dbus.lib
     expat
-    glib
     libgbm
     libx11
-    libxcb
     libxcomposite
     libxdamage
     libxext
@@ -26,6 +24,7 @@ pkgs: with pkgs; {
     curl.out
     fontconfig
     gdk-pixbuf
+    glib # The standalone video probe opens GLib and GObject
     # Phoenix opens libgstva and libgstapp by name during video playback
     gst_all_1.gst-plugins-bad
     gst_all_1.gst-plugins-base
@@ -36,8 +35,9 @@ pkgs: with pkgs; {
     # Also linked by the media engine, but CEF loads it by name
     libpulseaudio
     libva
+    libxcb # The host opens XCB independently of CEF
     libxcursor
-    pciutils
+    pciutils # CEF loads libpci.so.3, not the lspci command
     pipewire
     speechd-minimal
     vulkan-loader
@@ -49,7 +49,6 @@ pkgs: with pkgs; {
     gst-libav
   ];
   tools = [
-    pciutils
     xdg-utils
     zenity
   ];
