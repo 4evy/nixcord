@@ -1,0 +1,49 @@
+name: Retry unavailable macOS runner
+
+# Metadata only: no checkout, artifacts, caches, or execution of upstream code
+on: # zizmor: ignore[dangerous-triggers]
+  workflow_run:
+    workflows: [Project Checks, Update Discord and Plugins]
+    branches: [main, dev]
+    types: [completed]
+
+concurrency:
+  group: retry-runner-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  retry:
+    name: Recover unassigned Mac job
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt == 1 &&
+      github.event.workflow_run.head_repository.id == github.event.repository.id &&
+      github.event.workflow_run.event != 'pull_request'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    cache-mode: none
+    permissions:
+      actions: write # Rerun the unassigned job and its dependents
+      checks: read # Distinguish capacity failures from manual cancellations
+    steps:
+      - name: Retry a hosted Mac acquisition failure once
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -o errexit -o nounset -o pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          jobs=$(gh api "$repo/actions/runs/$RUN_ID/attempts/1/jobs?per_page=100" --jq '
+            .jobs[] | select(.conclusion == "cancelled" and .runner_id == 0 and
+              (.labels | index("macos-26"))) | .id')
+          for job in $jobs; do
+            missed=$(gh api "$repo/check-runs/$job/annotations" --jq '
+              any(.[]; .message == "The job was not acquired by Runner of type hosted even after multiple attempts")')
+            if [[ "$missed" == true ]]; then
+              gh api --method POST "$repo/actions/jobs/$job/rerun"
+              break
+            fi
+          done
