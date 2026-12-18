@@ -282,6 +282,7 @@ try {
   // Keep the runtime and all evaluated values inside WASM, with no host bindings
   const source = `
     globalThis.IS_DISCORD_DESKTOP = true;
+    globalThis.IS_EXTENSION = false;
     globalThis.IS_LINUX = false;
     globalThis.IS_MAC = false;
     globalThis.IS_STANDALONE = true;
