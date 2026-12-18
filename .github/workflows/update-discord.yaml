@@ -108,7 +108,8 @@ jobs:
             nix_args+=(--max-jobs 1 --cores 2)
           fi
           log="$RUNNER_TEMP/discord-build.log"
-          if nix build "${nix_args[@]}" --no-link --print-build-logs "${packages[@]}" 2>&1 | tee "$log"; then
+          if bash .github/scripts/run-nix-build.sh build "${nix_args[@]}" \
+            --no-link --print-build-logs "${packages[@]}" 2>&1 | tee "$log"; then
             echo "$system=verified" >> "$GITHUB_OUTPUT"
           # Only defer a known incompatibility reported by the failed builder
           elif [[ "$UPDATE_KIND" == phoenix-patched && "${PIPESTATUS[*]}" == "1 0" ]] &&

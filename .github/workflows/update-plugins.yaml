@@ -14,6 +14,7 @@ on:
       - ".github/actions/apply-update/**"
       - ".github/actions/dispatch-if-updated/**"
       - ".github/scripts/discord-update.py"
+      - ".github/scripts/run-nix-build.sh"
       - ".github/scripts/update-message.py"
       - ".github/workflows/update-plugins.yaml"
       - ".github/workflows/update-discord.yaml"
@@ -234,7 +235,7 @@ jobs:
             # Run the Phoenix VMs without competing emulators on the same host
             nix_args+=(--max-jobs 1)
           fi
-          nix flake check "${nix_args[@]}" --print-build-logs
+          bash .github/scripts/run-nix-build.sh flake check "${nix_args[@]}" --print-build-logs
 
       - name: Upload verified GoofCord dependencies
         if: matrix.system == 'aarch64-darwin'

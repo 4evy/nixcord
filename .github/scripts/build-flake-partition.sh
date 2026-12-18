@@ -46,4 +46,4 @@ if (( ${#targets[@]} == 0 )); then
   echo "No targets in the $partition partition on $system" >&2
   exit 1
 fi
-nix "${nix_args[@]}" build --no-link --print-build-logs "${targets[@]}"
+bash .github/scripts/run-nix-build.sh "${nix_args[@]}" build --no-link --print-build-logs "${targets[@]}"
