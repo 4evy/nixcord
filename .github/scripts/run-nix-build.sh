@@ -1,4 +1,7 @@
-#!/usr/bin/env bash
+#!/usr/bin/env nix-shell
+#! nix-shell -i bash -p bash coreutils gnugrep
+# shellcheck shell=bash
+
 set -o errexit -o nounset -o pipefail
 
 if [[ ${EXPECTED_SYSTEM:-} != aarch64-linux ]]; then
@@ -14,7 +17,7 @@ else
   status=("${PIPESTATUS[@]}")
 fi
 
-if (( status[1] != 0 )); then
+if ((status[1] != 0)); then
   exit "${status[1]}"
 fi
 if [[ ${status[0]} == 1 ]] &&

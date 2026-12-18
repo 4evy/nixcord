@@ -1,4 +1,7 @@
-#!/usr/bin/env bash
+#!/usr/bin/env nix-shell
+#! nix-shell -i bash -p bash coreutils gnugrep jq
+# shellcheck shell=bash
+
 set -o errexit -o nounset -o pipefail
 
 partition=$1
@@ -28,21 +31,24 @@ add_targets() {
   if [[ -n "$names" ]]; then
     while IFS= read -r name; do
       targets+=("$prefix.$name")
-    done <<< "$names"
+    done <<<"$names"
   fi
 }
 
 case "$partition" in
-  modules) nix "${nix_args[@]}" flake check --no-build ;;
-  all)
-    nix "${nix_args[@]}" flake check --no-build
-    add_targets packages
-    ;;
-  clients) add_targets packages ;;
-  *) echo "Unknown partition: $partition" >&2; exit 1 ;;
+modules) nix "${nix_args[@]}" flake check --no-build ;;
+all)
+  nix "${nix_args[@]}" flake check --no-build
+  add_targets packages
+  ;;
+clients) add_targets packages ;;
+*)
+  echo "Unknown partition: $partition" >&2
+  exit 1
+  ;;
 esac
 add_targets checks
-if (( ${#targets[@]} == 0 )); then
+if ((${#targets[@]} == 0)); then
   echo "No targets in the $partition partition on $system" >&2
   exit 1
 fi

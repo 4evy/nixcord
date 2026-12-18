@@ -1,4 +1,7 @@
-#!/usr/bin/env bash
+#!/usr/bin/env nix-shell
+#! nix-shell -i bash -p bash cacert coreutils curl jq
+# shellcheck shell=bash
+
 set -o errexit -o nounset -o pipefail
 
 sources=${SOURCES_JSON:-pkgs/discord/sources/sources.json}

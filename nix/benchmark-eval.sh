@@ -1,4 +1,5 @@
-#!/usr/bin/env bash
+#!/usr/bin/env nix-shell
+#! nix-shell -i bash -p bash coreutils gitMinimal gnused jq
 # shellcheck shell=bash
 
 # Compare representative module evaluations with a Git revision

@@ -1,4 +1,5 @@
-#!/usr/bin/env bash
+#!/usr/bin/env nix-shell
+#! nix-shell -i bash -p bash coreutils gitMinimal jq
 # shellcheck shell=bash
 
 set -o errexit -o nounset -o pipefail

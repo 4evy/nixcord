@@ -1,4 +1,7 @@
-#!/usr/bin/env bash
+#!/usr/bin/env nix-shell
+#! nix-shell -i bash -p bash actionlint gitMinimal shellcheck yamllint zizmor
+# shellcheck shell=bash
+
 set -o errexit -o nounset -o pipefail
 
 # Run from the repository root, locally or in the flake-locked CI shell.
@@ -18,5 +21,4 @@ actionlint \
   --ignore 'reusable workflow call "\$/.+" at "uses" is not following the format' \
   --ignore 'unexpected key "cache-mode" for "(workflow|job)" section'
 zizmor --strict-collection --pedantic .github/workflows .github/actions
-shellcheck .github/scripts/*.sh nix/benchmark-eval.sh nix/tests/benchmark-eval.sh \
-  pkgs/discord/modules/*.sh
+git ls-files -z -- '*.sh' | xargs -0 shellcheck

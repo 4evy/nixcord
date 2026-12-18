@@ -40,7 +40,7 @@ jobs:
       - name: Verify non-flake source
         run: nix-instantiate --eval --strict --expr '(import ./npins).nixpkgs'
 
-      - name: Check Nix formatting
+      - name: Check Nix and Bash formatting
         run: nix fmt -- --fail-on-change .
 
   javascript:

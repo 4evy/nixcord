@@ -11,5 +11,8 @@ indent_size = 2
 [*.{json,yml,yaml}]
 indent_size = 2
 
+[*.sh]
+shell_variant = bash
+
 [*.md]
 trim_trailing_whitespace = false
