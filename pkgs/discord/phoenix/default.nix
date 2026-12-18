@@ -35,9 +35,15 @@ let
     if patchStandalone then ./patched-sources.json else ./sources.json
   );
   useSunbirdSource = withSunbird && sunbird ? phoenixSource;
-  selectedChannel = lib.trivial.defaultTo (
-    if sources ? "${system}-canary" then "canary" else "development"
-  ) channel;
+  selectedChannel =
+    if useSunbirdSource then
+      let
+        # Sunbird pins its own host independently of the requested channel
+        match = builtins.match "https://[^/]+/distro/phoenix/([^/]+)/.*" sunbird.phoenixSource.url;
+      in
+      if match == null then null else builtins.head match
+    else
+      lib.trivial.defaultTo (if sources ? "${system}-canary" then "canary" else "development") channel;
   sourceSystems =
     release:
     lib.trivial.pipe sources [
@@ -155,6 +161,7 @@ mkPackage (
           }
           // lib.attrsets.optionalAttrs isDarwin { inherit runtimeLibrary withSunbird; }
         );
+        inherit selectedChannel;
         source =
           if useSunbirdSource then
             sunbird.phoenixSource

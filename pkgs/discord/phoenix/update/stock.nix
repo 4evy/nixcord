@@ -18,12 +18,12 @@ writeShellApplication {
     work=$(mktemp -d "''${sources}.XXXXXX")
     trap 'rm -rf -- "$work"' EXIT
     endpoint=https://updates.discord.com/distributions/phoenix/manifests/latest
-    declare -A pending source
+    declare -A pending paths
     queue() {
       local system=$1 platform=$2 arch=$3 channel=$4
       local key="$system-$channel"
       pending[$key]="$endpoint?channel=$channel&platform=$platform&arch=$arch"
-      source[$key]="https://$channel.dl2.discordapp.net/distro/phoenix/$channel/$platform/$arch"
+      paths[$key]="distro/phoenix/$channel/$platform/$arch"
     }
     for channel in canary development ptb stable; do
       queue aarch64-darwin osx arm64 "$channel"
@@ -33,7 +33,7 @@ writeShellApplication {
 
     validate() {
       local key=$1
-      jq -es --arg key "$key" --arg source "''${source[$key]}" '
+      jq -es --arg key "$key" --arg channel "''${key##*-}" --arg path "''${paths[$key]}" '
         if length != 1 then error("\($key): expected one manifest")
         elif .[0].required_modules == [] then .[0].full
         else error("\($key): standalone host cannot supply required_modules=\(.[0].required_modules)")
@@ -42,11 +42,13 @@ writeShellApplication {
             all(.[]; type == "number" and . >= 0 and . == floor) | not)
           then error("\($key): invalid host_version=\(.host_version)") end
         | (.host_version | join(".")) as $version
-        | if .url != "\($source)/\($version)/full.distro"
+        | "\($path)/\($version)/full.distro" as $file
+        | "https://\($channel).dl2.discordapp.net/\($file)" as $url
+        | if .url != $url and .url != "https://dl.discordapp.net/\($file)"
           then error("\($key): unexpected download URL for \($version)") end
         | if (.package_sha256 | type == "string" and test("\\A[0-9a-f]{64}\\z") | not)
           then error("\($key): invalid package_sha256") end
-        | {($key): {version: $version, url, hash: ("sha256:" + .package_sha256)}}' \
+        | {($key): {$version, $url, hash: ("sha256:" + .package_sha256)}}' \
         "$work/$key" > "$work/$key.json"
     }
 
