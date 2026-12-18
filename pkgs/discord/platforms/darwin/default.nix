@@ -10,7 +10,6 @@
   layout,
   moduleSrcs,
   commandLineArgs,
-  deployKrisp,
   appDataDir,
   modDataDir,
   mod,
@@ -32,7 +31,6 @@ let
         suffix = lib.strings.removePrefix "/" mod.dataDirSuffix;
       };
       stage_modules = finalAttrs.stageModules;
-      deploy_krisp = deployKrisp;
       command_line_args = commandLineArgs;
       modules_dir = "../Resources/modules";
       target = "${binaryName}.unwrapped";

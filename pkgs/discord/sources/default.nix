@@ -4,6 +4,8 @@
   fetchurl,
   branch,
   withKrisp,
+  withDispatch,
+  withNdi,
   source ? null,
 }:
 let
@@ -16,13 +18,19 @@ let
         or (throw "discord: no source defined for ${variantKey}");
 
   # The staged manifest and fetched modules must describe the same selection
-  modules =
-    if withKrisp then
-      selectedSource.modules
-    else
-      builtins.removeAttrs selectedSource.modules [ "discord_krisp" ];
+  modules = builtins.removeAttrs selectedSource.modules (
+    lib.lists.optional (!withKrisp) "discord_krisp"
+    ++ lib.lists.optional (!withNdi) "discord_ndi"
+    ++ lib.lists.optionals (!withDispatch) [
+      "discord_dispatch"
+      "discord_cloudsync"
+    ]
+  );
   fetchDistro = distro: fetchurl { inherit (distro) url hash; };
 in
+assert lib.asserts.assertMsg (
+  (modules ? discord_cloudsync) == (modules ? discord_dispatch)
+) "Discord: Dispatch and Cloud Sync must be packaged together";
 {
   source = selectedSource;
   inherit (selectedSource) version;

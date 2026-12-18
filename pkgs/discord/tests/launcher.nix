@@ -9,7 +9,6 @@ let
   compileAndSmoke =
     {
       name,
-      enableKrisp,
       stageModules ? trueBin,
       appDataDir ? "",
       modDataDir ? "",
@@ -38,7 +37,6 @@ let
           };
           stage_modules = stageModules;
           modules_dir = "modules";
-          deploy_krisp = if enableKrisp then trueBin else null;
           target = "${name}-target";
           command_line_args = commandLineArgs;
         };
@@ -47,6 +45,7 @@ let
     ''
       cat > ${name}-target <<'EOF'
       #!${pkgs.runtimeShell}
+      test -z "''${NIXCORD_RELAUNCH+x}" || exit 1
       printf '%s\n' "$@" > ${name}.args
       printf '%s\n' "$DISCORD_USER_DATA_DIR" > ${name}.data-dir
       printf '%s\n' "''${VENCORD_USER_DATA_DIR-}''${EQUICORD_USER_DATA_DIR-}" > ${name}.mod-dir
@@ -60,7 +59,12 @@ let
         if expectedStatus == 0 then
           ''
             ./bin/${name} --launcher-smoke
-            diff --unified <(printf '%s\n' ${lib.strings.escapeShellArgs expectedArgs}) ${name}.args
+            printf '%s\n' ${lib.strings.escapeShellArgs expectedArgs} > ${name}.expected
+            diff --unified ${name}.expected ${name}.args
+            ${lib.strings.optionalString (commandLineArgs != [ ]) ''
+              NIXCORD_RELAUNCH=1 ./bin/${name} ${lib.strings.escapeShellArgs expectedArgs}
+              diff --unified ${name}.expected ${name}.args
+            ''}
             diff --unified <(printf '%s\n' "${expectedDataDir}") ${name}.data-dir
             diff --unified <(printf '%s\n' "${expectedModDir}") ${name}.mod-dir
           ''
@@ -77,7 +81,7 @@ let
     '';
 in
 pkgs.runCommand "discord-launcher-check" { } ''
-  unset DISCORD_USER_DATA_DIR VENCORD_USER_DATA_DIR EQUICORD_USER_DATA_DIR
+  unset DISCORD_USER_DATA_DIR VENCORD_USER_DATA_DIR EQUICORD_USER_DATA_DIR NIXCORD_RELAUNCH
 
   cat > failing-stage-modules <<'EOF'
   #!${pkgs.runtimeShell}
@@ -88,6 +92,7 @@ pkgs.runCommand "discord-launcher-check" { } ''
   cat > check-environment <<'EOF'
   #!${pkgs.runtimeShell}
   set -o errexit -o nounset
+  test -z "''${NIXCORD_RELAUNCH+x}"
   test "$DISCORD_USER_DATA_DIR" = "$HOME/Library/Application Support/nixcord"
   test "$VENCORD_USER_DATA_DIR" = "$HOME/Library/Application Support/Vencord"
   EOF
@@ -95,7 +100,6 @@ pkgs.runCommand "discord-launcher-check" { } ''
 
   ${compileAndSmoke {
     name = "discord-launcher-full";
-    enableKrisp = true;
     stageModules = "./check-environment";
     modDataEnv = "VENCORD_USER_DATA_DIR";
     expectedModDir = "$HOME/Library/Application Support/Vencord";
@@ -119,19 +123,16 @@ pkgs.runCommand "discord-launcher-check" { } ''
   }}
   ${compileAndSmoke {
     name = "discord-launcher-minimal";
-    enableKrisp = false;
     expectedArgs = [ "--launcher-smoke" ];
   }}
   ${compileAndSmoke {
     name = "discord-launcher-helper-failure";
-    enableKrisp = false;
     stageModules = "./failing-stage-modules";
     expectedStatus = 23;
   }}
 
   ${compileAndSmoke {
     name = "discord-launcher-configured";
-    enableKrisp = false;
     appDataDir = "/tmp/client données";
     modDataDir = "/tmp/Equicord settings";
     modDataEnv = "EQUICORD_USER_DATA_DIR";

@@ -20,6 +20,9 @@
   # Darwin requires argument lists, while Linux also accepts shell flags
   commandLineArgs ? [ ],
   withKrisp ? false,
+  withDispatch ? !stdenv.hostPlatform.isLinux,
+  dispatchOpenSSL ? null,
+  withNdi ? true,
   withTTS ? true,
   enableAutoscroll ? false,
   # Darwin base directory; Discord appends its branch name
@@ -65,6 +68,8 @@ let
     inherit
       branch
       withKrisp
+      withDispatch
+      withNdi
       source
       fetchurl
       ;
@@ -116,14 +121,16 @@ assert lib.asserts.assertMsg (
 assert lib.asserts.assertMsg (
   !withOpenASAR || openasar != null
 ) "Discord: OpenASAR requires an openasar package for updater and data directory patching";
+assert lib.asserts.assertMsg (
+  !isLinux || !(moduleSrcs ? discord_dispatch) || dispatchOpenSSL != null
+) "Discord: Linux Dispatch requires an explicit dispatchOpenSSL package providing OpenSSL 1.1";
 stdenv.mkDerivation (
   finalAttrs:
   let
     inherit (finalAttrs) version;
-    krisp = callPackage ./krisp {
-      inherit withKrisp version configDirName;
-      krispPatchers = patchTools.krisp;
-      krispSrc = moduleSrcs.discord_krisp or null;
+    krispModule = callPackage ./krisp {
+      krispSrc = moduleSrcs.discord_krisp;
+      patchKrispIndex = patchTools.krisp.index;
     };
     krispDataDir =
       if isLinux then
@@ -138,11 +145,20 @@ stdenv.mkDerivation (
         moduleSrcs
         commandLineArgs
         ;
-      deployKrisp = if hasKrispModule then lib.meta.getExe krisp.deployKrisp else null;
     };
     platform =
       if isLinux then
-        callPackage ./platforms/linux (platformArgs // { inherit desktopName withTTS enableAutoscroll; })
+        callPackage ./platforms/linux (
+          platformArgs
+          // {
+            inherit
+              desktopName
+              withTTS
+              enableAutoscroll
+              dispatchOpenSSL
+              ;
+          }
+        )
       else
         callPackage ./platforms/darwin (platformArgs // { inherit appDataDir modDataDir mod; });
     platformAttrs = platform finalAttrs;
@@ -187,8 +203,12 @@ stdenv.mkDerivation (
 
     postInstall =
       callPackage ./install.nix {
-        inherit mod withOpenASAR hasKrispModule;
-        inherit (krisp) krispModule;
+        inherit
+          mod
+          withOpenASAR
+          hasKrispModule
+          krispModule
+          ;
         patchStockUpdater = patchTools.updater;
         patchLauncher = patchTools.launcher;
         patchVoiceKrisp = patchTools.krisp.voice;
@@ -214,10 +234,11 @@ stdenv.mkDerivation (
       updateScript = lib.meta.getExe (callPackage ./sources/update { inherit branch; });
       tests = import ./tests { inherit lib stdenv callPackage; };
       commandLineArgsAsList = true;
+      managesUpdates = true;
       krispPatched = hasKrispModule;
     }
     // lib.attrsets.optionalAttrs hasKrispModule {
-      inherit (krisp) krispModule deployKrisp;
+      inherit krispModule;
     };
   }
 )

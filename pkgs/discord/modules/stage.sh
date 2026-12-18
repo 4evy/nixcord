@@ -1,81 +1,108 @@
 #!/usr/bin/env bash
 set -o errexit -o nounset -o pipefail
 
-store_modules=$1
-
+store_modules=$(realpath "$1")
 if [[ "${DISCORD_STAGE_PLATFORM:?}" = darwin ]]; then
   config_base=${DISCORD_USER_DATA_DIR:-$HOME/Library/Application Support}
-  config_dir="$config_base/${DISCORD_CONFIG_DIR_NAME:?}"
 else
   config_base=${DISCORD_USER_DATA_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}}
-  config_dir="$config_base/${DISCORD_CONFIG_DIR_NAME:?}"
 fi
-
+config_dir="$config_base/${DISCORD_CONFIG_DIR_NAME:?}"
 modules_dir="$config_dir/${DISCORD_VERSION:?}/modules"
 staged_modules=" ${DISCORD_STAGED_MODULES:-} "
+
+# Different host versions share module_data. Lock the profile, not the version
+mkdir --parents "$config_dir"
+exec 9<"$config_dir"
+flock 9
+mkdir --parents "$modules_dir"
+
+# Legacy OpenASAR mixed voice profiles and utility dumps with the binaries.
+# Only migrate extra entries, never the packaged code or dependencies
+migrate_data() {
+  local version=$1 module source entry name target file
+  [[ ! -L "$version" && ! -L "$version/modules" ]] || return 0
+  for module in discord_voice discord_utils; do
+    source="$version/modules/$module"
+    [[ -d "$source" && ! -L "$source" ]] || continue
+    for entry in "$source"/*; do
+      [[ -e "$entry" && ! -L "$entry" ]] || continue
+      name=${entry##*/}
+      [[ ! -e "$store_modules/$module/$name" ]] || continue
+      case "$name" in
+      node_modules | *.js | *.node | *.so | *.so.* | *.dylib | *.tflite | manifest.json | package.json | gpu_encoder_helper) continue ;;
+      esac
+      target="$config_dir/module_data/$module"
+      mkdir --parents "$target"
+      file="$target/$name"
+      # Keep the active profile and save conflicting legacy data alongside it
+      if [[ -e "$file" || -L "$file" ]]; then
+        file=$(mktemp --directory "$target/legacy-${version##*/}.XXXXXX")/$name
+      fi
+      cp --archive --no-target-directory "$entry" "$file"
+    done
+  done
+}
+
+marker="$modules_dir/.nixcord-source"
+if [[ ! -f "$marker" ]]; then
+  migrate_data "$config_dir/$DISCORD_VERSION"
+  if [[ ! -e "$config_dir/.nixcord-migrated" ]]; then
+    for version in "$config_dir"/[0-9]*.[0-9]*.[0-9]*; do
+      [[ ${version##*/} =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && ${version##*/} != "$DISCORD_VERSION" ]] || continue
+      migrate_data "$version"
+    done
+    touch "$config_dir/.nixcord-migrated"
+  fi
+fi
 
 remove_module() {
   if [[ -L "$1" ]]; then
     rm "$1"
   elif [[ -e "$1" ]]; then
-    chmod --recursive u+w "$1" 2>/dev/null || true
+    chmod --recursive u+w "$1"
     rm --recursive --force "$1"
   fi
 }
 
-replace_module() {
-  remove_module "$2"
-  # Discord's native loader rejects modules resolving outside registered roots
-  # Dereference store symlinks so every staged file stays inside the profile
-  cp --recursive --dereference "$1" "$2"
-  chmod --recursive u+w "$2"
-}
-
-prune_unstaged_modules() {
-  local path
-  local module
-
-  for path in "$modules_dir"/discord_*; do
-    # Removed store paths can leave dangling links that still need pruning
-    [[ -e "$path" || -L "$path" ]] || continue
-    module=${path##*/}
-    case "$staged_modules" in
-    *" $module "*) ;;
-    *)
-      remove_module "$path"
-      rm --force "$modules_dir/pending/$module"-*.zip 2>/dev/null || true
-      ;;
-    esac
-  done
-}
-
-# module_data holds persistent user files, including spatial audio profiles
-mkdir --parents "$modules_dir"
-
-settings_file="$config_dir/settings.json"
-if [[ -f "$settings_file" ]]; then
-  # Leave declaratively managed, read-only settings and their symlinks intact
-  if [[ -w "$settings_file" ]]; then
-    (
-      settings_tmp=$(mktemp "$settings_file.XXXXXX")
-      trap 'rm --force "$settings_tmp"' EXIT
-      jq ". + ${DISCORD_DISABLED_UPDATE_SETTINGS_JSON:?}" "$settings_file" >"$settings_tmp"
-      # Replacing settings must not broaden access to private user configuration
-      chmod --reference="$settings_file" "$settings_tmp"
-      mv "$settings_tmp" "$settings_file"
-    )
+for path in "$modules_dir"/discord_*; do
+  [[ -e "$path" || -L "$path" ]] || continue
+  module=${path##*/}
+  if [[ "$staged_modules" != *" $module "* ]]; then
+    remove_module "$path"
+    rm --force "$modules_dir/pending/$module"-*.zip
   fi
-else
-  printf '%s\n' "${DISCORD_DISABLED_UPDATE_SETTINGS_JSON:?}" >"$settings_file"
-fi
-
-prune_unstaged_modules
-for module in ${DISCORD_STAGED_MODULES:-}; do
-  # The Krisp deployer owns this writable module and its repair watcher
-  # Keep it in the manifest and prune allow-list without staging it here
-  [[ "$module" != discord_krisp ]] || continue
-  replace_module "$store_modules/$module" "$modules_dir/$module"
 done
 
-printf '%s\n' "${DISCORD_INSTALLED_MODULES_JSON:?}" >"$modules_dir/installed.json.tmp"
-mv "$modules_dir/installed.json.tmp" "$modules_dir/installed.json"
+# The loader requires real files inside the registered root. A changed store
+# path invalidates all copies, including same-version patch or mod changes
+previous=
+if [[ -f "$marker" && ! -L "$marker" ]]; then
+  previous=$(<"$marker")
+fi
+work=$(mktemp --directory "$modules_dir/.stage.XXXXXX")
+trap 'rm --recursive --force "$work"' EXIT
+changed=false
+for module in ${DISCORD_STAGED_MODULES:-}; do
+  dest="$modules_dir/$module"
+  if [[ "$previous" == "$store_modules" && -d "$dest" && ! -L "$dest" ]]; then
+    # Directory timestamps also catch removed files. Never trust a new symlink
+    dirty=$(find "$dest" \( -newer "$marker" -o -type l \) -print -quit)
+    [[ -n "$dirty" ]] || continue
+  fi
+  cp --recursive --dereference "$store_modules/$module" "$work/$module"
+  chmod --recursive u+w "$work/$module"
+  remove_module "$dest"
+  mv --no-target-directory "$work/$module" "$dest"
+  changed=true
+done
+
+manifest="$modules_dir/installed.json"
+if [[ ! -f "$manifest" || -L "$manifest" || $(<"$manifest") != "${DISCORD_INSTALLED_MODULES_JSON:?}" ]]; then
+  printf '%s\n' "$DISCORD_INSTALLED_MODULES_JSON" >"$work/installed.json"
+  mv --no-target-directory "$work/installed.json" "$manifest"
+fi
+if [[ "$changed" == true || "$previous" != "$store_modules" ]]; then
+  printf '%s\n' "$store_modules" >"$work/source"
+  mv --no-target-directory "$work/source" "$marker"
+fi

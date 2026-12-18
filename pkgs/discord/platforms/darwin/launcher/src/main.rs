@@ -23,7 +23,6 @@ struct Configuration {
     directories: Vec<Directory>,
     stage_modules: PathBuf,
     modules_dir: PathBuf,
-    deploy_krisp: Option<PathBuf>,
     target: PathBuf,
     command_line_args: Vec<String>,
 }
@@ -66,29 +65,12 @@ fn command(
     silence_output: bool,
 ) -> Command {
     let mut command = Command::new(executable);
-    command.envs(environment);
+    command.envs(environment).env_remove("NIXCORD_RELAUNCH");
     // Finder and closed pipes can leave unusable output streams
-    // Apply this before helpers too, since Krisp deployment prints to stdout
     if silence_output {
         command.stdout(Stdio::null()).stderr(Stdio::null());
     }
     command
-}
-
-fn run_helper(
-    executable: &Path,
-    arguments: &[&Path],
-    environment: &BTreeMap<String, OsString>,
-    silence_output: bool,
-) -> Result<i32> {
-    let status = command(executable, environment, silence_output)
-        .args(arguments)
-        .status()
-        .with_context(|| format!("failed to run {}", executable.display()))?;
-    Ok(status
-        .code()
-        .or_else(|| status.signal().map(|signal| 128 + signal))
-        .unwrap_or(127))
 }
 
 fn run() -> Result<i32> {
@@ -116,26 +98,26 @@ fn run() -> Result<i32> {
 
     // Pass overrides to each child without mutating the process environment
     let silence_output = !io::stdout().is_terminal();
-    let status = run_helper(
-        &config.stage_modules,
-        &[&modules],
-        &environment,
-        silence_output,
-    )?;
-    if status != 0 {
-        return Ok(status);
-    }
-    if let Some(deploy) = config.deploy_krisp {
-        let status = run_helper(&deploy, &[], &environment, silence_output)?;
-        if status != 0 {
-            return Ok(status);
-        }
+    let status = command(&config.stage_modules, &environment, silence_output)
+        .arg(modules)
+        .status()
+        .with_context(|| {
+            format!("failed to run {}", config.stage_modules.display())
+        })?;
+    if !status.success() {
+        return Ok(status
+            .code()
+            .or_else(|| status.signal().map(|signal| 128 + signal))
+            .unwrap_or(127));
     }
 
-    let error = command(&target, &environment, silence_output)
-        .args(env::args_os().skip(1))
-        .args(config.command_line_args)
-        .exec();
+    let mut discord = command(&target, &environment, silence_output);
+    discord.args(env::args_os().skip(1));
+    // Electron forwards the complete argument list on relaunch
+    if env::var("NIXCORD_RELAUNCH").as_deref() != Ok("1") {
+        discord.args(config.command_line_args);
+    }
+    let error = discord.exec();
     Err(error).with_context(|| format!("failed to exec {}", target.display()))
 }
 

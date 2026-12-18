@@ -4,7 +4,7 @@
   layout,
   moduleSrcs,
   commandLineArgs,
-  deployKrisp,
+  dispatchOpenSSL,
   withTTS ? true,
   enableAutoscroll ? false,
   lib,
@@ -72,7 +72,7 @@ finalAttrs: {
     pipewire
     libdbusmenu
     wayland
-    # The separately deployed Krisp module needs libstdc++
+    # The staged Krisp module needs libstdc++
     (lib.attrsets.getLib stdenv.cc.cc)
     # Electron dlopens these for keyring storage, GPU discovery and Crashpad
     libsecret
@@ -94,34 +94,31 @@ finalAttrs: {
   ]
   ++ lib.lists.optionals (moduleSrcs ? discord_ndi) [ patchelf ];
 
-  buildInputs = finalAttrs.runtimeLibraries ++ [
-    alsa-lib
-    at-spi2-core
-    cairo
-    cups
-    dbus
-    expat
-    glib
-    libgbm
-    libxcomposite
-    libxdamage
-    libxext
-    libxfixes
-    libxkbcommon
-    libxrandr
-    nspr
-    nss
-    pango
-  ];
+  buildInputs =
+    finalAttrs.runtimeLibraries
+    ++ [
+      alsa-lib
+      at-spi2-core
+      cairo
+      cups
+      dbus
+      expat
+      glib
+      libgbm
+      libxcomposite
+      libxdamage
+      libxext
+      libxfixes
+      libxkbcommon
+      libxrandr
+      nspr
+      nss
+      pango
+    ]
+    ++ lib.lists.optional (moduleSrcs ? discord_dispatch) dispatchOpenSSL;
 
   strictDeps = true;
   dontWrapGApps = true;
-
-  # The legacy discord_dispatch module still links against OpenSSL 1.1
-  autoPatchelfIgnoreMissingDeps = [
-    "libssl.so.1.1"
-    "libcrypto.so.1.1"
-  ];
 
   postInstall = ''
     chmod +x "$out/${layout.executable}"
@@ -159,38 +156,44 @@ finalAttrs: {
 
   # GApps prepares its wrapper arguments in preFixupPhases
   postFixup = ''
-    # Helpers inherit stdio too, so redirect before staging or deployment
+    # Redirect before staging so the helper inherits usable output streams
     wrapProgramShell "$out/${layout.executable}" \
       --run '[ -t 1 ] || exec > /dev/null 2>&1' \
+      --set DISCORD_LAUNCHER_PATH "$out/${layout.executable}" \
       "''${gappsWrapperArgs[@]}" \
-      --run 'case ":''${XDG_CURRENT_DESKTOP:-}:" in *:KDE:*) discordKdeWayland=1 ;; *) unset discordKdeWayland ;; esac' \
-      --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--ozone-platform=wayland --enable-wayland-ime=true}}" \
-      --add-flags "\''${WAYLAND_DISPLAY:+\''${discordKdeWayland:+--force-device-scale-factor=1}}" \
-      ${lib.strings.optionalString withTTS ''
-        --run 'if [[ "''${NIXOS_SPEECH:-default}" != "False" ]]; then NIXOS_SPEECH=True; else unset NIXOS_SPEECH; fi' \
-        --add-flags "\''${NIXOS_SPEECH:+--enable-speech-dispatcher}" \
-      ''} \
-      ${lib.strings.optionalString enableAutoscroll "--add-flags \"--enable-blink-features=MiddleClickAutoscroll\""} \
       --prefix XDG_DATA_DIRS : "${gtk3}/share/gsettings-schemas/${gtk3.name}/" \
       --prefix PATH : ${lib.strings.makeBinPath [ xdg-utils ]} \
       --prefix LD_LIBRARY_PATH : "$out/${layout.appDir}:${addDriverRunpath.driverLink}/lib" \
       --prefix LD_LIBRARY_PATH : ${finalAttrs.libPath} \
       --suffix VK_ADD_DRIVER_FILES : "${addDriverRunpath.driverLink}/share/vulkan/icd.d" \
-      --run "${finalAttrs.stageModules} $out/${layout.modulesDir}" \
-      --add-flags ${
-        lib.strings.escapeShellArg (
-          if builtins.isList commandLineArgs then
-            lib.strings.escapeShellArgs commandLineArgs
-          else
-            commandLineArgs
-        )
-      }
-  ''
-  + lib.strings.optionalString (deployKrisp != null) ''
-    # Deploy before staging, outside the launcher's library environment
-    wrapProgramShell "$out/${layout.executable}" \
-      --run '[ -t 1 ] || exec > /dev/null 2>&1' \
-      --run ${lib.strings.escapeShellArg deployKrisp}
+      --run ${lib.strings.escapeShellArg ''
+        # Electron forwards all wrapper and user arguments on relaunch
+        if [[ ''${NIXCORD_RELAUNCH:-} != 1 ]]; then
+          nixcordFlags=()
+          if [[ -n ''${WAYLAND_DISPLAY:-} ]]; then
+            if [[ -n ''${NIXOS_OZONE_WL:-} ]]; then
+              nixcordFlags+=(--ozone-platform=wayland --enable-wayland-ime=true)
+            fi
+            if [[ :''${XDG_CURRENT_DESKTOP:-}: == *:KDE:* ]]; then
+              nixcordFlags+=(--force-device-scale-factor=1)
+            fi
+          fi
+          ${lib.strings.optionalString withTTS ''
+            if [[ ''${NIXOS_SPEECH:-default} != False ]]; then
+              nixcordFlags+=(--enable-speech-dispatcher)
+            fi
+          ''}
+          ${lib.strings.optionalString enableAutoscroll "nixcordFlags+=(--enable-blink-features=MiddleClickAutoscroll)"}
+          set -- "''${nixcordFlags[@]}" ${
+            if builtins.isList commandLineArgs then
+              lib.strings.escapeShellArgs commandLineArgs
+            else
+              commandLineArgs
+          } "$@"
+        fi
+      ''} \
+      --unset NIXCORD_RELAUNCH \
+      --run "${finalAttrs.stageModules} $out/${layout.modulesDir}"
   '';
 
   desktopItem = makeDesktopItem {

@@ -19,17 +19,20 @@ const resources = one(
   properties.filter((node) => node.name.text === 'getResources'),
   'local module resources lookup'
 );
-const addGlobalPaths = properties.filter((node) => node.name.text === 'addGlobalPath');
-if (addGlobalPaths.length !== 2 || addGlobalPaths[0].getText() !== addGlobalPaths[1].getText()) {
-  throw new Error(`${filename}: review changed local module path registration`);
-}
+const register = one(
+  properties
+    .filter((node) => node.name.text === 'localModulesRoot')
+    .map((node) => node.parent)
+    .filter(Node.isCallExpression),
+  'local module root registration'
+);
 one(values(file, 'exports.getUserDataVersioned'), 'versioned profile path export');
 await apply([
   {
     node: registration,
     value: `function() {
-      ${addGlobalPaths[0].getText()}(
-        require("path").join(${resources.expression.getText()}.getUserDataVersioned(), "modules")
+      ${register.expression.getText()}(
+        require("node:path").join(${resources.expression.getText()}.getUserDataVersioned(), "modules")
       );
       return true;
     }`,

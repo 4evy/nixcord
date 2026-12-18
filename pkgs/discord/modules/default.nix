@@ -3,7 +3,8 @@
   stdenvNoCC,
   writeShellApplication,
   coreutils,
-  jq,
+  findutils,
+  flock,
   version,
   configDirName,
   stagedModuleVersions,
@@ -12,7 +13,8 @@ writeShellApplication {
   name = "discord-stage-modules";
   runtimeInputs = [
     coreutils
-    jq
+    findutils
+    flock
   ];
   # CI checks the source scripts; keep ShellCheck and its GHC dependency graph
   # out of Darwin package evaluation
@@ -26,10 +28,6 @@ writeShellApplication {
     DISCORD_STAGED_MODULES = lib.trivial.pipe stagedModuleVersions [
       lib.attrsets.attrNames
       (lib.strings.concatStringsSep " ")
-    ];
-    DISCORD_DISABLED_UPDATE_SETTINGS_JSON = lib.trivial.pipe (import ../common.nix { inherit lib; }) [
-      (common: common.disabledUpdateSettings)
-      builtins.toJSON
     ];
     DISCORD_INSTALLED_MODULES_JSON = lib.trivial.pipe stagedModuleVersions [
       (lib.attrsets.mapAttrs (_: moduleVersion: { installedVersion = moduleVersion; }))

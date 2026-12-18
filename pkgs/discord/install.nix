@@ -58,7 +58,7 @@ lib.strings.optionalString withOpenASAR ''
 + lib.strings.optionalString (patchLauncher != null) ''
   core_asar="${modulesDir}/discord_desktop_core/core.asar"
   ${lib.meta.getExe asar} extract "$core_asar" discord-core-asar
-  ${lib.meta.getExe patchLauncher} core discord-core-asar/bundle.js "${launcherPath}"
+  ${lib.meta.getExe patchLauncher} core discord-core-asar/bundle.js "${launcherPath}" "${modulesDir}"
   rm "$core_asar"
   ${lib.meta.getExe asar} pack discord-core-asar "$core_asar"
   rm --recursive discord-core-asar

@@ -1,8 +1,9 @@
 // Autostart and relaunch must enter the public Nix launcher
 // Native code still needs the real process.execPath to find sibling files
+import { readdirSync } from 'node:fs';
 import { bundle, type Edit } from '../bundle.ts';
 
-const [nativePath, platform, kind, filename, launcher] = process.argv.slice(2);
+const [nativePath, platform, kind, filename, launcher, modulesDir] = process.argv.slice(2);
 if (
   !nativePath ||
   !['linux', 'darwin'].includes(platform) ||
@@ -11,74 +12,76 @@ if (
   !launcher?.startsWith('/')
 ) {
   throw new Error(
-    'Usage: launcher/main.ts <native-api.js> <linux|darwin> <host|core> <bundle.js> <absolute-launcher>'
+    'Usage: launcher/main.ts <native-api.js> <linux|darwin> <host|core> <bundle.js> <absolute-launcher> [modules-dir]'
   );
 }
 await using patch = await bundle(nativePath, filename);
-const {
-  file,
-  Node,
-  SyntaxKind,
-  factory,
-  values,
-  one,
-  referenceName,
-  apply,
-  descendantsOfKind,
-  forEachDescendant,
-  firstAncestor,
-} = patch;
+const { file, Node, SyntaxKind, one, referenceName, apply, descendantsOfKind, firstAncestor } =
+  patch;
 const launcherLiteral = JSON.stringify(launcher);
 const edits: Edit[] = [];
 
-// First-run symlinks are only created when the stock updater is enabled
 if (platform === 'linux' && kind === 'host') {
-  const autostart = factory(
-    (node) =>
-      forEachDescendant(node, (child) =>
-        Node.isTemplateTail(child) && child.text.includes('X-GNOME-Autostart-enabled=true')
-          ? true
-          : undefined
-      ) === true,
-    'Linux autostart factory'
-  );
-  const exe = one(values(autostart, 'exePath'), 'autostart executable');
-  if (!Node.isCallExpression(exe) || !referenceName(exe.expression)?.endsWith('.app.getPath'))
-    throw new Error(`${filename}: review changed autostart executable lookup`);
-  const argument = one(exe.arguments, 'autostart executable argument');
-  if (!Node.isStringLiteral(argument) || argument.text !== 'exe')
-    throw new Error(`${filename}: review changed autostart executable argument`);
-  const execPath = one(
-    descendantsOfKind(autostart, SyntaxKind.PropertyAccessExpression).filter(
-      (node) => referenceName(node) === 'process.execPath'
+  // Discord takes Exec and Icon from the wrapper hint, but still derives Name
+  // from the hidden executable behind makeShellWrapper
+  const hint = one(
+    descendantsOfKind(file, SyntaxKind.PropertyAccessExpression).filter(
+      (node) =>
+        Node.isPropertyAccessExpression(node) &&
+        node.name.text === 'DISCORD_LAUNCHER_PATH' &&
+        referenceName(node.expression) === 'process.env'
     ),
-    'autostart executable-name reference'
+    'autostart launcher hint'
   );
-  edits.push({ node: exe, value: launcherLiteral }, { node: execPath, value: launcherLiteral });
+  const autostart = firstAncestor(hint, SyntaxKind.MethodDeclaration);
+  if (!autostart) throw new Error(`${filename}: missing Linux autostart factory`);
+  const basename = one(
+    descendantsOfKind(autostart, SyntaxKind.CallExpression)
+      .filter(Node.isCallExpression)
+      .filter(
+        (call) =>
+          referenceName(call.expression)?.endsWith('.basename') &&
+          referenceName(call.arguments[0]) === 'process.execPath'
+      ),
+    'autostart executable name'
+  );
+  edits.push({ node: basename.arguments[0], value: hint });
 }
 
 const calls = descendantsOfKind(file, SyntaxKind.CallExpression).filter(Node.isCallExpression);
 if (platform === 'darwin' && kind === 'core') {
-  // Without an updater these imports fall back to writable module_data
-  // Resolve them beside discord_desktop_core/core.asar instead
-  for (const [name, count] of Object.entries({
-    discord_intents: 1,
-    discord_notifications: 1,
-    discord_webauthn: 2,
-  })) {
-    const lookups = calls.filter((call) => {
-      const [root, module] = call.arguments;
-      return (
-        call.arguments.length === 2 &&
-        referenceName(call.expression)?.endsWith('.join') &&
-        referenceName(root) === 'moduleDataPath' &&
-        Node.isStringLiteral(module) &&
-        module.text === name
-      );
+  // This resolver is also exposed over IPC. Never join arbitrary module names
+  // or redirect the unrelated file manager's writable data path
+  if (!modulesDir) throw new Error('Darwin core requires the packaged modules directory');
+  const packaged = readdirSync(modulesDir);
+  const modules = ['discord_intents', 'discord_notifications', 'discord_webauthn'].filter((name) =>
+    packaged.includes(name)
+  );
+  if (modules.length) {
+    const lookup = one(
+      calls.filter((call) => {
+        if (!referenceName(call.expression)?.endsWith('.committedModulePaths.get')) return false;
+        const fn = firstAncestor(call, SyntaxKind.FunctionDeclaration);
+        return fn && Node.isFunctionDeclaration(fn) && fn.name?.text === 'getModulePath';
+      }),
+      'committed module lookup'
+    );
+    const name = one(lookup.arguments, 'module name');
+    const result = firstAncestor(lookup, SyntaxKind.ConditionalExpression);
+    if (
+      !Node.isIdentifier(name) ||
+      !result ||
+      !Node.isConditionalExpression(result) ||
+      result.whenFalse.kind !== SyntaxKind.NullKeyword
+    )
+      throw new Error(`${filename}: review changed module resolver fallback`);
+    const allowed = modules
+      .map((module) => `${name.text} === ${JSON.stringify(module)}`)
+      .join(' || ');
+    edits.push({
+      node: result.whenFalse,
+      value: `${allowed} ? require("node:path").join(__dirname, "..", "..", ${name.text}) : null`,
     });
-    if (lookups.length !== count) throw new Error(`${filename}: review changed ${name} paths`);
-    for (const call of lookups)
-      edits.push({ node: call.arguments[0], value: '__dirname, "..", ".."' });
   }
 }
 
@@ -133,7 +136,7 @@ const relaunch = one(
 );
 edits.push({
   node: relaunch,
-  value: `${relaunch.expression.getText()}({ execPath: ${launcherLiteral}, args: process.argv.slice(1) })`,
+  value: `(process.env.NIXCORD_RELAUNCH = "1", ${relaunch.expression.getText()}({ execPath: ${launcherLiteral}, args: process.argv.slice(1) }))`,
 });
 await apply(edits);
 console.log(`Patched ${kind} launcher: ${edits.length} expressions`);

@@ -91,12 +91,6 @@ export async function bundle(
     visit(root);
     return nodes;
   }
-  function forEachDescendant<T>(
-    root: Ast.Node,
-    callback: (node: Ast.Node) => T | undefined
-  ): T | undefined {
-    return root.forEachChild((child) => callback(child) ?? forEachDescendant(child, callback));
-  }
   function expectKind<K extends Ast.SyntaxKind>(node: Ast.Node, kind: K): Ast.Node {
     if (node.kind !== kind) throw new Error(`${filename}: unexpected ${SyntaxKind[node.kind]}`);
     return node;
@@ -118,38 +112,13 @@ export async function bundle(
     return undefined;
   }
   function values(root: Ast.Node, name: string): Ast.Expression[] {
-    return [
-      ...descendantsOfKind(root, SyntaxKind.BinaryExpression)
-        .filter(Node.isBinaryExpression)
-        .filter(
-          (node) =>
-            node.operatorToken.kind === SyntaxKind.EqualsToken && referenceName(node.left) === name
-        )
-        .map((node) => node.right),
-      ...descendantsOfKind(root, SyntaxKind.VariableDeclaration)
-        .filter(Node.isVariableDeclaration)
-        .filter((node) => referenceName(node.name) === name)
-        .map((node) => {
-          if (!node.initializer) throw new Error(`${filename}: missing initializer for ${name}`);
-          return node.initializer;
-        }),
-    ];
-  }
-  function factory(
-    predicate: (node: Ast.MethodDeclaration) => boolean,
-    description: string
-  ): Ast.MethodDeclaration {
-    return one(
-      descendantsOfKind(file, SyntaxKind.MethodDeclaration)
-        .filter(Node.isMethodDeclaration)
-        .filter(
-          (node) =>
-            Node.isObjectLiteralExpression(node.parent) &&
-            Node.isNumericLiteral(node.name) &&
-            predicate(node)
-        ),
-      description
-    );
+    return descendantsOfKind(root, SyntaxKind.BinaryExpression)
+      .filter(Node.isBinaryExpression)
+      .filter(
+        (node) =>
+          node.operatorToken.kind === SyntaxKind.EqualsToken && referenceName(node.left) === name
+      )
+      .map((node) => node.right);
   }
   const ownedResources = resources.move();
   async function apply(changes: readonly Edit[]): Promise<void> {
@@ -186,13 +155,11 @@ export async function bundle(
     nodeFactory,
     parsedExpressions,
     SyntaxKind,
-    factory,
     values,
     one,
     referenceName,
     apply,
     descendantsOfKind,
-    forEachDescendant,
     parentOf,
     firstAncestor,
   };

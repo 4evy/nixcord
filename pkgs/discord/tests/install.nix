@@ -154,32 +154,79 @@ pkgs.runCommand "discord-install-test"
     assert.deepEqual(loader.registered, ['/user data/discordcanary/0.0.123/modules']);
     JS
 
-    # Exercise Darwin's updater-free fallbacks from inside the core archive
-    mkdir -p modules/discord_desktop_core/core.asar
-    core=modules/discord_desktop_core/core.asar/bundle.js
-    cat > "$core" <<'JS'
-    const path = require('node:path');
-    const moduleDataPath = '/profile/module_data';
-    function relaunchThroughLauncher() { app.relaunch(); }
+    # Linux autostart already honors the wrapper for Exec, but not for Name
+    cat > linux-host.js <<'JS'
     const assert = require('node:assert/strict');
-    const paths = [
-      path.join(moduleDataPath, 'discord_intents'),
-      path.join(moduleDataPath, 'discord_notifications'),
-      path.join(moduleDataPath, 'discord_webauthn'),
-      path.join(moduleDataPath, 'discord_webauthn'),
-      path.join(moduleDataPath, 'discord_voice')
-    ];
-    assert.deepEqual(paths, [
-      path.resolve('modules/discord_intents'),
-      path.resolve('modules/discord_notifications'),
-      path.resolve('modules/discord_webauthn'),
-      path.resolve('modules/discord_webauthn'),
-      '/profile/module_data/discord_voice'
-    ]);
+    const path = require('node:path');
+    const host = {
+      1() {
+        const name = path.basename(process.execPath, '.exe');
+        const launcher = process.env.DISCORD_LAUNCHER_PATH;
+        return {name, exec: launcher ?? process.execPath};
+      }
+    };
+    const app = {
+      commandLine: {
+        getSwitchValue: () => 'UserFeature',
+        appendSwitch(key, value) { assert.equal(value, 'UserFeature,StockFeature'); }
+      }
+    };
+    app.commandLine.appendSwitch('enable-features', 'StockFeature');
+    const disabled = ['StockFeature'];
+    app.commandLine.appendSwitch('disable-features', disabled.join(','));
+    function relaunchThroughLauncher() { app.relaunch(); }
+    assert.deepEqual(host[1](), {name: 'DiscordPTB', exec: '/opt/DiscordPTB'});
     JS
     bun ${patchTools.scriptSource}/launcher/main.ts \
-      ${patchTools}/node_modules/typescript/dist/api/async/api.js darwin core "$core" /launcher
-    bun "$core"
+      ${patchTools}/node_modules/typescript/dist/api/async/api.js linux host linux-host.js /opt/DiscordPTB
+    DISCORD_LAUNCHER_PATH=/opt/DiscordPTB bun linux-host.js
+
+    # Exercise Darwin's updater-free fallbacks from inside the core archive
+    mkdir -p modules/{discord_desktop_core/core.asar,discord_intents,discord_notifications,discord_voice}
+    core=modules/discord_desktop_core/core.asar/bundle.js
+    cat > original-core.js <<'JS'
+    const path = require('node:path');
+    const assert = require('node:assert/strict');
+    let injectedUpdater;
+    function getModulePath(name) {
+      const updater = injectedUpdater?.getUpdater();
+      return updater != null ? updater.committedModulePaths.get(name) ?? null : null;
+    }
+    for (const name of ['discord_intents', 'discord_notifications']) {
+      assert.equal(getModulePath(name), path.resolve('modules', name));
+    }
+    assert.equal(getModulePath('discord_webauthn'),
+      process.argv[2] === 'full' ? path.resolve('modules/discord_webauthn') : null);
+    // Unrelated and caller-controlled paths must not be resolved
+    for (const name of ['discord_voice', '../discord_intents', '__proto__']) {
+      assert.equal(getModulePath(name), null);
+    }
+    injectedUpdater = { getUpdater: () => ({
+      committedModulePaths: new Map([['discord_intents', '/override']])
+    }) };
+    assert.equal(getModulePath('discord_intents'), '/override');
+    assert.equal(getModulePath('discord_notifications'), null);
+
+    let requested;
+    const app = {
+      relaunch(options) {
+        requested = {options, marker: process.env.NIXCORD_RELAUNCH};
+      }
+    };
+    function relaunchThroughLauncher() { app.relaunch(); }
+    relaunchThroughLauncher();
+    assert.deepEqual(requested, {
+      options: {execPath: '/launcher', args: [__filename, process.argv[2], '--switch', 'two words']},
+      marker: '1'
+    });
+    JS
+    for variant in minimal full; do
+      if [[ "$variant" = full ]]; then mkdir modules/discord_webauthn; fi
+      cp original-core.js "$core"
+      bun ${patchTools.scriptSource}/launcher/main.ts \
+        ${patchTools}/node_modules/typescript/dist/api/async/api.js darwin core "$core" /launcher modules
+      bun "$core" "$variant" --switch 'two words'
+    done
 
     cat > voice.js <<'JS'
     const VoiceEngine = {

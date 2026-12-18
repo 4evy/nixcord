@@ -40,6 +40,14 @@ diff --git a/src/paths.js b/src/paths.js
    userDataVersioned = join(userData, buildInfo.version);
 
    exeDir = dirname(app.getPath('exe'));
+@@ -30,6 +30,5 @@
+   rootPath = process.platform === 'darwin' ? userData : installPath;
+
+-  moduleData = buildInfo.localModulesRoot != null ? buildInfo.localModulesRoot :
+-    (buildInfo.newUpdater ? join(userData, 'module_data') : join(userDataVersioned, 'modules'));
++  moduleData = join(userData, 'module_data');
+   resourcesPath = join(process.resourcesPath);
+   logPath = join(userData, 'logs');
 diff --git a/src/updater/moduleUpdater.js b/src/updater/moduleUpdater.js
 --- a/src/updater/moduleUpdater.js
 +++ b/src/updater/moduleUpdater.js
@@ -54,7 +62,7 @@ diff --git a/src/updater/moduleUpdater.js b/src/updater/moduleUpdater.js
 
    basePath = local != null ? local : join(paths.getUserDataVersioned(), 'modules');
    manifestPath = join(basePath, 'installed.json');
-@@ -243,47 +243,38 @@ const finishInstall = (name, ver, success) => {
+@@ -243,47 +243,26 @@ const finishInstall = (name, ver, success) => {
  };
 
 
@@ -75,15 +83,11 @@ diff --git a/src/updater/moduleUpdater.js b/src/updater/moduleUpdater.js
 -
 -  done({
 -    count: (await Promise.all(p)).pop()
+-  });
 +exports.checkForUpdates = async () => {
 +  // initOld checks before launchSplash creates the window. Yield so its
 +  // completion handler can launch the main window instead of returning
 +  await Promise.resolve();
-+  events.emit(exports.CHECKING_FOR_UPDATES);
-+  events.emit(exports.UPDATE_CHECK_FINISHED, {
-+    succeeded: true, updateCount: 0, manualRequired: false
-   });
-+  // OpenASAR's splash uses its own completion event
 +  events.emit('checked', { failed: false, count: 0 });
  };
 
@@ -122,13 +126,6 @@ diff --git a/src/updater/moduleUpdater.js b/src/updater/moduleUpdater.js
 -};
 \ No newline at end of file
 +};
-+
-+// Desktop core otherwise interprets event objects as positional arguments
-+exports.supportsEventObjects = true;
-+exports.CHECKING_FOR_UPDATES = 'checking-for-updates';
-+exports.UPDATE_CHECK_FINISHED = 'update-check-finished';
-+exports.DOWNLOADING_MODULE_PROGRESS = 'downloading-module-progress';
-+exports.DOWNLOADING_MODULES_FINISHED = 'downloading-modules-finished';
 diff --git a/src/autoStart.js b/src/autoStart.js
 --- a/src/autoStart.js
 +++ b/src/autoStart.js
@@ -144,8 +141,9 @@ diff --git a/src/firstRun.js b/src/firstRun.js
 diff --git a/src/config/index.js b/src/config/index.js
 --- a/src/config/index.js
 +++ b/src/config/index.js
-@@ -8,1 +8,4 @@
+@@ -8,1 +8,5 @@
 -  app.relaunch();
++  process.env.NIXCORD_RELAUNCH = '1';
 +  app.relaunch({
 +    execPath: require('../utils/buildInfo').launcherPath,
 +    args: process.argv.slice(1)
@@ -153,8 +151,9 @@ diff --git a/src/config/index.js b/src/config/index.js
 diff --git a/src/updater/moduleUpdater.js b/src/updater/moduleUpdater.js
 --- a/src/updater/moduleUpdater.js
 +++ b/src/updater/moduleUpdater.js
-@@ -89,1 +89,4 @@
+@@ -89,1 +89,5 @@
 -      app.relaunch();
++      process.env.NIXCORD_RELAUNCH = '1';
 +      app.relaunch({
 +        execPath: buildInfo.launcherPath,
 +        args: process.argv.slice(1)
