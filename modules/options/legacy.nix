@@ -50,15 +50,19 @@ let
         "equicord"
       ];
       old = lib.attrsets.getAttrFromPath (path from) cfg;
+      inherit (lib.attrsets.getAttrFromPath (path to) cfg) clientMod;
       declarations = lib.attrsets.getAttrFromPath (path from) opts;
-      set = builtins.filter (mod: declarations.${mod}.enable.isDefined) mods;
+      # Only explicit switches can drive clientMod, never its mirror below
+      set = builtins.filter (mod: hasNonDefaultDefinition declarations.${mod}.enable) mods;
       selected = builtins.filter (mod: old.${mod}.enable) set;
       choice = if selected == [ ] then null else builtins.head selected;
     in
     {
       options.programs.nixcord = lib.attrsets.setAttrByPath (path from) (
-        lib.attrsets.genAttrs mods (_: {
-          enable = legacyFlag;
+        lib.attrsets.genAttrs mods (mod: {
+          enable = legacyFlag // {
+            default = clientMod == mod;
+          };
         })
       );
       config = lib.modules.mkIf (cfg.enable && set != [ ]) {
