@@ -9,14 +9,14 @@
 let
   inherit (import ./discord.nix { inherit lib; })
     branchDirName
-    disabledUpdateSettings
+    legacyUpdateSettings
     getDiscordConfigDirs
     packageSupportsOverride
     ;
 
   inherit (cfg) homeDirectory xdgConfigHome;
   inherit (cfg.discord) electron;
-  disabledUpdateSettingsJson = builtins.toJSON disabledUpdateSettings;
+  disabledUpdateSettingsJson = builtins.toJSON legacyUpdateSettings;
   coreutils = lib.meta.getExe' pkgs.coreutils;
   disabledUpdateSettingsJq = lib.strings.escapeShellArg ''
     if length == 1 and (.[0] | type) == "object" then

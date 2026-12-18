@@ -49,6 +49,15 @@ let
         withMoonlight = true;
         moonlight = cfg.moonlight.package;
       }
+      // lib.attrsets.optionalAttrs (supports "withDispatch") {
+        withDispatch = electron.dispatch.enable;
+      }
+      // lib.attrsets.optionalAttrs (electron.dispatch.openSSL != null && supports "dispatchOpenSSL") {
+        dispatchOpenSSL = electron.dispatch.openSSL;
+      }
+      // lib.attrsets.optionalAttrs (supports "withNdi") {
+        withNdi = electron.ndi.enable;
+      }
       // lib.attrsets.optionalAttrs (electron.krisp.enable && supports "withKrisp") {
         withKrisp = true;
       }

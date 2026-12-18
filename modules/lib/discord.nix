@@ -3,8 +3,13 @@ let
   inherit (import ../../pkgs/discord/common.nix { inherit lib; })
     byBranch
     releases
-    disabledUpdateSettings
     ;
+  # Only legacy overrides still rely on settings to disable Discord's updater
+  legacyUpdateSettings = {
+    SKIP_HOST_UPDATE = true;
+    SKIP_MODULE_UPDATE = true;
+    USE_NEW_UPDATER = false;
+  };
   branchDirName = lib.attrsets.mapAttrs (_: release: release.configDirName) byBranch;
 
   # functionArgs values describe defaults. Required arguments are supported too
@@ -31,7 +36,7 @@ in
     byBranch
     releases
     branchDirName
-    disabledUpdateSettings
+    legacyUpdateSettings
     packageSupportsOverride
     getDiscordBranches
     getPrimaryDiscordBranch

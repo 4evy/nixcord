@@ -58,7 +58,18 @@ let
 
   quickCss = pkgs.writeText "quickcss.css" cfg.quickCss;
 
-  settings = mkSettingsFiles { inherit pkgs cfg fullConfigs; };
+  # Settings-only configurations need not evaluate an unavailable host package
+  legacyDiscord =
+    hasNonDefaultDefinition options.programs.nixcord.discord.electron.package
+    && !(cfg.discord.electron.package.managesUpdates or false);
+  settings = mkSettingsFiles {
+    inherit
+      pkgs
+      cfg
+      fullConfigs
+      legacyDiscord
+      ;
+  };
 
   themes = lib.attrsets.mapAttrs (mkThemeFile { inherit pkgs; }) cfg.config.themes;
 
@@ -244,7 +255,7 @@ let
   };
 
   activationScripts =
-    lib.attrsets.optionalAttrs cfg.discord.electron.enable {
+    lib.attrsets.optionalAttrs (cfg.discord.electron.enable && legacyDiscord) {
       inherit (scripts) disableDiscordUpdates fixDiscordModules;
     }
     // lib.attrsets.optionalAttrs dorionNeedsActivation {

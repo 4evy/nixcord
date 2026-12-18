@@ -12,9 +12,10 @@ let
   applications = activationScripts.applications.text;
 in
 testLib.run.tests "darwin-activation-stage-test" {
-  "Discord activation runs in nix-darwin's applications stage" =
-    testLib.lib.strings.hasInfix "SKIP_HOST_UPDATE" applications
-    && testLib.lib.strings.hasInfix "discorddevelopment" applications
+  "Nixcord manages mod settings without rewriting profiles or copying previous releases" =
+    !(testLib.lib.strings.hasInfix "SKIP_HOST_UPDATE" applications)
+    && !(testLib.lib.strings.hasInfix "discorddevelopment" applications)
+    && testLib.lib.strings.hasInfix "Vencord/settings/settings.json" applications
     && testLib.lib.strings.hasInfix "sudo --user=testuser" applications;
 
   "Dorion activation runs in nix-darwin's applications stage" =

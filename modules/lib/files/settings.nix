@@ -1,12 +1,13 @@
 { lib }:
 let
-  inherit (import ../discord.nix { inherit lib; }) disabledUpdateSettings;
+  inherit (import ../discord.nix { inherit lib; }) legacyUpdateSettings;
 
   mkSettingsFiles =
     {
       pkgs,
       cfg,
       fullConfigs,
+      legacyDiscord,
     }:
     let
       inherit (fullConfigs)
@@ -31,7 +32,7 @@ let
           null
         else
           jsonFormat.generate "discord-settings.json" (
-            cfg.discord.electron.settings // disabledUpdateSettings
+            cfg.discord.electron.settings // lib.attrsets.optionalAttrs legacyDiscord legacyUpdateSettings
           );
     }
     // desktopSettings "vesktop" vesktopFullConfig

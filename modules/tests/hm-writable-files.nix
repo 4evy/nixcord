@@ -13,6 +13,8 @@ let
   activation = config.home.activation.vencord-settings.data;
   destination = "${destinationRoot}/Vencord/settings/settings.json";
 in
+assert !(config.home.activation ? disableDiscordUpdates);
+assert !(config.home.activation ? fixDiscordModules);
 pkgs.runCommand "hm-writable-files-test"
   {
     nativeBuildInputs = [ pkgs.jq ];
@@ -51,8 +53,6 @@ pkgs.runCommand "hm-writable-files-test"
     rm --recursive --force ${destinationRoot}
     export DRY_RUN=1
     ${activation}
-    ${config.home.activation.disableDiscordUpdates.data}
-    ${config.home.activation.fixDiscordModules.data}
     test ! -e ${destinationRoot}
     unset DRY_RUN
     touch "$out"

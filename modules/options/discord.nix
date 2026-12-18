@@ -159,7 +159,8 @@ in
         defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/discord/phoenix { sunbird = null; }";
         description = ''
           The native Phoenix client does not load Discord's Electron mods or
-          settings. It can run alongside `discord.electron`.
+          settings. On macOS, install only one client per channel to avoid
+          conflicting bundle identifiers and `discord://` registrations.
           Standalone Phoenix defaults to Canary where available, and Development
           on Linux ARM64. Select a channel with `discord-phoenix-canary`,
           `discord-phoenix-development`, `discord-phoenix-ptb`, or
@@ -344,6 +345,29 @@ in
       };
       openASAR.enable = lib.options.mkEnableOption "OpenASAR for Discord" // {
         default = true;
+      };
+      dispatch.enable = lib.options.mkOption {
+        type = lib.types.bool;
+        default = !pkgs.stdenv.hostPlatform.isLinux;
+        defaultText = lib.options.literalMD "Disabled on Linux, enabled on macOS.";
+        description = ''
+          Include the legacy Dispatch and Cloud Sync modules together.
+          On Linux this requires `dispatch.openSSL` because upstream links
+          against the retired OpenSSL 1.1 ABI.
+        '';
+      };
+      dispatch.openSSL = lib.options.mkOption {
+        type = lib.types.nullOr lib.types.package;
+        default = null;
+        description = ''
+          Explicit provider of libssl.so.1.1 and libcrypto.so.1.1 for Linux
+          Dispatch. Nixcord does not ship an end-of-life OpenSSL release.
+        '';
+      };
+      ndi.enable = lib.options.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Include Discord's NDI video module and its FFmpeg 7 runtime.";
       };
       krisp.enable = lib.options.mkEnableOption "Krisp noise cancellation" // {
         description = ''

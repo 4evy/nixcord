@@ -149,8 +149,62 @@ in
     assert !(builtins.hasAttr "/home/testuser/.config/discord/settings.json" config.home.file);
     assert config.home.activation ? discord-settings;
     ''
-      ${testLib.output.json settingsJson ''.BACKGROUND_COLOR == "#2c2d32" and .SKIP_HOST_UPDATE == true and .SKIP_MODULE_UPDATE == true and .USE_NEW_UPDATER == false''}
+      ${testLib.output.json settingsJson ''. == {"BACKGROUND_COLOR":"#2c2d32","USE_NEW_UPDATER":true}''}
     '';
+
+  "optional modules are omitted from both downloads and the installed manifest" =
+    if
+      !builtins.elem pkgs.stdenv.hostPlatform.system [
+        "aarch64-darwin"
+        "x86_64-linux"
+      ]
+    then
+      true
+    else
+      let
+        config = testLib.eval.hm {
+          enable = true;
+          discord.electron = {
+            enable = true;
+            dispatch.enable = false;
+            ndi.enable = false;
+          };
+        };
+        package = config.programs.nixcord.finalPackage.discord;
+      in
+      assert !(config.home.activation ? disableDiscordUpdates);
+      assert !(config.home.activation ? fixDiscordModules);
+      assert builtins.attrNames package.moduleSrcs == builtins.attrNames package.moduleVersions;
+      assert package.moduleSrcs ? discord_voice;
+      builtins.all (name: !(builtins.hasAttr name package.moduleSrcs)) [
+        "discord_ndi"
+        "discord_dispatch"
+        "discord_cloudsync"
+      ];
+
+  "macOS warns only when installing the same channel twice" =
+    if !pkgs.stdenv.hostPlatform.isDarwin then
+      true
+    else
+      let
+        warns =
+          branches: installPackage:
+          let
+            config = testLib.eval.hm {
+              enable = true;
+              discord.electron = {
+                enable = true;
+                inherit branches;
+              };
+              discord.phoenix = {
+                enable = true;
+                inherit installPackage;
+              };
+            };
+          in
+          builtins.any (lib.strings.hasInfix "Launch Services") config.warnings;
+      in
+      warns [ "stable" "canary" ] true && !warns [ "stable" ] true && !warns [ "canary" ] false;
 
   "Discord packages without list support receive shell-escaped commandLineArgs" =
     let

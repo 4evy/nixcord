@@ -81,6 +81,22 @@ in
         Discord Phoenix setup: https://4evy.github.io/nixcord/#sec-phoenix
         Legcord announcement: https://pzurek.dev/blog/the-end-of-legcord/
       ''
+      ++
+        lib.lists.optional
+          (
+            pkgs.stdenvNoCC.hostPlatform.isDarwin
+            && electron.enable
+            && electron.installPackage
+            && phoenix.enable
+            && phoenix.installPackage
+            && builtins.elem (cfg.finalPackage.phoenix.selectedChannel or null) electron.branches
+          )
+          ''
+            Electron and Phoenix on the same macOS channel share a bundle ID
+            and register discord://. Launch Services may open the wrong client.
+            Choose different channels or set installPackage = false for one
+            and launch it by its finalPackage path.
+          ''
       ++ lib.lists.optional (!hasTarget) ''
         programs.nixcord is enabled, but no client is enabled. No packages or settings will be installed.
         Set programs.nixcord.discord.electron.enable = true; or programs.nixcord.discord.phoenix.enable = true;

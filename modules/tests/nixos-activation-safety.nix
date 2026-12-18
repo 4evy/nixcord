@@ -11,14 +11,7 @@ let
   };
 
   generatedScript = config.system.activationScripts.writeDiscordClientFiles.text;
-  activationNames = [
-    "disableDiscordUpdates"
-    "fixDiscordModules"
-    "writeDiscordClientFiles"
-  ];
-  activationsRunAfterUsers = lib.lists.all (
-    name: builtins.elem "users" config.system.activationScripts.${name}.deps
-  ) activationNames;
+  activationsRunAfterUsers = builtins.elem "users" config.system.activationScripts.writeDiscordClientFiles.deps;
   harmlessScript =
     builtins.replaceStrings
       [
@@ -32,6 +25,8 @@ let
       generatedScript;
 in
 assert activationsRunAfterUsers;
+assert !(config.system.activationScripts ? disableDiscordUpdates);
+assert !(config.system.activationScripts ? fixDiscordModules);
 pkgs.runCommand "nixos-activation-safety-test" { } ''
   # NixOS activation deliberately runs without these options so that its ERR
   # trap can record a failed snippet and continue finalizing the generation.
