@@ -571,7 +571,7 @@ in
     enable = lib.options.mkEnableOption "Block ads & bypass UMG blocks (Equicord-only)";
     "blockAds" = lib.options.mkOption {
       type = lib.types.bool;
-      description = "Blocks ads in YouTube embeds and WatchTogether. Video may take some seconds to load, due to YouTube's anti-ad measures";
+      description = "Blocks ads in YouTube embeds and WatchTogether. Video may take some seconds to load, due to YouTube's anti-ad measures (restart required)";
       default = true;
     };
     "fixBlockedEmbeds" = lib.options.mkOption {

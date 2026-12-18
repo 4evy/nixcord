@@ -43,6 +43,38 @@
       "default": 10.0
     }
   },
+  "better-folders": {
+    "closeAllFolders": {
+      "type": "bool",
+      "description": "Selecting a server outside every folder, Home or a DM closes all folders",
+      "default": false
+    },
+    "closeAllHomeButton": {
+      "type": "bool",
+      "description": "Pressing the Home button closes all folders",
+      "default": false
+    },
+    "closeOthers": {
+      "type": "bool",
+      "description": "Opening a folder closes the ones already open",
+      "default": false
+    },
+    "closeServerFolder": {
+      "type": "bool",
+      "description": "Selecting a server in an open folder closes that folder",
+      "default": false
+    },
+    "forceOpen": {
+      "type": "bool",
+      "description": "Switching to a server in a closed folder opens that folder",
+      "default": false
+    },
+    "sidebar": {
+      "type": "bool",
+      "description": "Show open folders in a column beside the server list",
+      "default": true
+    }
+  },
   "block-keywords": {
     "blockedWords": {
       "type": "str",
@@ -424,6 +456,11 @@
     }
   },
   "message-logger": {
+    "blockSilent": {
+      "type": "bool",
+      "description": "When someone hides a message by replacing it with a placeholder, keep the original and mark it silently deleted",
+      "default": true
+    },
     "daysToKeep": {
       "type": "number",
       "description": "0 keeps it until newer history pushes it out",
@@ -656,6 +693,16 @@
     }
   },
   "quick-delete": {
+    "backspaceClick": {
+      "type": "bool",
+      "description": "Hold Backspace and click your message to delete it (Desktop only)",
+      "default": true
+    },
+    "menuAction": {
+      "type": "bool",
+      "description": "Add Quick Delete to the message menu",
+      "default": true
+    },
     "showSuccessToast": {
       "type": "bool",
       "description": "Show a notification after a message is deleted",
@@ -672,6 +719,11 @@
       "type": "bool",
       "description": "When off, muted servers are skipped",
       "default": true
+    },
+    "textOnly": {
+      "type": "bool",
+      "description": "Show the button as plain text, with no background",
+      "default": false
     }
   },
   "relationship-notifier": {
@@ -714,8 +766,15 @@
     },
     "notify": {
       "type": "bool",
-      "description": "Say when someone reviewed you, at start",
+      "description": "Check for new reviews when Discord starts.",
       "default": true
+    }
+  },
+  "server-details": {
+    "showOnHover": {
+      "type": "bool",
+      "description": "Add the extra details to server tooltips. Server Info is always in the right-click menu.",
+      "default": false
     }
   },
   "server-list-indicators": {
@@ -813,6 +872,11 @@
     }
   },
   "spotify-tweaks": {
+    "freeListenAlong": {
+      "type": "bool",
+      "description": "Offer Listen Along without Spotify Premium, from Discord's next start",
+      "default": false
+    },
     "keepActivityWhenIdle": {
       "type": "bool",
       "description": "Keep showing what you listen to when you go idle",

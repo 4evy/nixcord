@@ -21,13 +21,13 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "equicord-phoenix";
-  version = "0-unstable-2026-12-16";
+  version = "devbuild-unstable-2026-12-17";
 
   src = fetchFromGitHub {
     owner = "Equicord";
     repo = "Equicord-2";
-    rev = "e8c9014d84efee7b85b949a6483fce4dad028338";
-    hash = "sha256-/52bBiQGjWKsUj9xAE3J5aQcK9cJ72Xhp+2ZygOlebc=";
+    rev = "da66399dfdd6b77b1893fb5c56263cb03041c43f";
+    hash = "sha256-1K0t1BTBzae7mCSrpObh3q2LQpUzgzAZajLT8s55OYE=";
   };
   cargoHash = "sha256-zCL13+Jd0EbNmTR5nzTfJU9ZLPJ1LfXImQudpVnHqFA=";
   passthru.pnpmDeps = fetchPnpmDeps {

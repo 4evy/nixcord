@@ -1,5 +1,5 @@
 {
-  "hash": "sha256-MN6t8Nd8hZN2SdoVxlOTET18wyrqcxzPReAawQYGoSo=",
+  "hash": "sha256-vBFBAgF/J5qO6DpEYQ6GCUAtp5Q5kuys1qECgP8RVbs=",
   "plugins": {
     "always-expand-roles": {
       "description": "Always expands the role list in profile popouts (Desktop)",
@@ -17,6 +17,13 @@
       "description": "Anonymises filenames of uploaded attachments while keeping their extensions",
       "format": "wasm",
       "platforms": []
+    },
+    "better-folders": {
+      "description": "Shows open server folders in a column beside the server list and opens or closes folders as you move between servers (Desktop)",
+      "format": "wasm",
+      "platforms": [
+        "desktop"
+      ]
     },
     "bigger-stream-preview": {
       "description": "Opens the preview of someone's stream full size from the menu on them (Desktop)",
@@ -54,12 +61,22 @@
         "desktop"
       ]
     },
+    "copy-user-urls": {
+      "description": "Adds Copy User URL to user and message menus",
+      "format": "wasm",
+      "platforms": []
+    },
     "ctrl-enter-send": {
       "description": "Enter starts a new line and Ctrl+Enter sends (Desktop)",
       "format": "wasm",
       "platforms": [
         "desktop"
       ]
+    },
+    "custom-folder-icons": {
+      "description": "Shows a picture from a link in place of a server folder's grid of server icons (Desktop, links only)",
+      "format": "wasm",
+      "platforms": []
     },
     "dearrow": {
       "description": "Replaces YouTube titles and thumbnails in embeds using DeArrow",
@@ -144,8 +161,8 @@
       "format": "wasm",
       "platforms": [],
       "registry": {
-        "hash": "sha256:588343dfa6710ab6d365ed8a590c13c3f487e9504f8bb5df2587de96ff704bcc",
-        "version": "0.4.0"
+        "hash": "sha256:7c345f82781b79d53ae1625581668eb3e391f9891be3f46fa58aca27e73540f9",
+        "version": "0.4.1"
       }
     },
     "gif-shuffle": {
@@ -194,8 +211,8 @@
       "format": "wasm",
       "platforms": [],
       "registry": {
-        "hash": "sha256:453de3198afd32448eb8d9ae64fd4bc7761c99ac559c8942c25e9a85c391e790",
-        "version": "0.4.16"
+        "hash": "sha256:e79a8c073a72c27dc9f69659642be29dc11ea6847d5f15bb39301daeaccfede6",
+        "version": "0.4.19"
       }
     },
     "message-tags": {
@@ -285,17 +302,31 @@
       "format": "wasm",
       "platforms": [],
       "registry": {
-        "hash": "sha256:f1569589f7f9fc1d5c766d7b5278474a4b2bff0d6299ec35bff917e48131472b",
-        "version": "1.0.2"
+        "hash": "sha256:50f48890362ff60b2815ad97a562515fd223c6e2546e90f6a4406691bb3fab49",
+        "version": "1.0.3"
       }
+    },
+    "pin-dms": {
+      "description": "Pin private channels and group DMs into collapsible colored categories",
+      "format": "wasm",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    "plain-folder-icons": {
+      "description": "Shows a plain folder icon on collapsed server folders instead of their servers' icons (Desktop)",
+      "format": "wasm",
+      "platforms": [
+        "desktop"
+      ]
     },
     "platform-indicators": {
       "description": "Shows which devices people are online from: desktop, mobile, web or console",
       "format": "wasm",
       "platforms": [],
       "registry": {
-        "hash": "sha256:3e483ce6fdda6abfdc1b4fbecd321e8017787b31da5768d486732e47a16d4df0",
-        "version": "1.0.2"
+        "hash": "sha256:4d5e47a4fdabf0326fe51c338ccb20c02881446fb68861fec141315cf3695acf",
+        "version": "1.0.5"
       }
     },
     "questify": {
@@ -305,6 +336,11 @@
     },
     "quick-delete": {
       "description": "Adds a message action that deletes your message without asking to confirm",
+      "format": "wasm",
+      "platforms": []
+    },
+    "quick-mention": {
+      "description": "Adds Quick Mention to the message menu",
       "format": "wasm",
       "platforms": []
     },
@@ -334,8 +370,8 @@
       "format": "wasm",
       "platforms": [],
       "registry": {
-        "hash": "sha256:c9feb42928a1ce39c79b84ee769e17855b593d97f6661a7e555e2abd73f8eaf3",
-        "version": "0.2.5"
+        "hash": "sha256:174f997f0e48cdc1ed559fd3ddf2ab25333457a8c890e3f054c1de2a0611062c",
+        "version": "0.3.1"
       }
     },
     "scroll-speed-fix": {
@@ -357,6 +393,17 @@
       "format": "wasm",
       "platforms": []
     },
+    "server-details": {
+      "description": "Right-click a server for Server Info, friends, blocked and ignored users. Optionally show details on hover.",
+      "format": "wasm",
+      "platforms": [
+        "desktop"
+      ],
+      "registry": {
+        "hash": "sha256:d418ecda1cab62dd41f894c6521e6956cb19da1e9735527f54f96349fff206c9",
+        "version": "1.0.6"
+      }
+    },
     "server-list-indicators": {
       "description": "Shows online friend and server counts under Home in the desktop server list",
       "format": "wasm",
@@ -377,8 +424,8 @@
         "macos-arm64"
       ],
       "registry": {
-        "hash": "sha256:0e925dc99c146694b8eee6580f38b4f39ed244dc2b4f81de8410e00d96de3444",
-        "version": "0.2.1"
+        "hash": "sha256:d0e089c2cea9ea451a3921ac9c2b6d719344bc80c492427d802b00ce4c4d52e6",
+        "version": "0.2.2"
       }
     },
     "show-me-your-name": {
@@ -407,7 +454,7 @@
       "platforms": []
     },
     "spotify-tweaks": {
-      "description": "Keeps Spotify playing while you talk in voice and keeps its activity while you are idle",
+      "description": "Keeps Spotify playing while you talk in voice, keeps its activity while you are idle, and can offer Listen Along without Premium",
       "format": "wasm",
       "platforms": [
         "desktop"
@@ -463,5 +510,5 @@
       "platforms": []
     }
   },
-  "version": "0.8.4"
+  "version": "0.8.5"
 }

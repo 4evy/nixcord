@@ -2567,6 +2567,11 @@
       "superReactionPlayingLimit": "superReactionPlayingLimit"
     }
   },
+  "supportHelper": {
+    "upstreamName": "SupportHelper",
+    "settings": {},
+    "required": true
+  },
   "talkInReverse": {
     "upstreamName": "TalkInReverse",
     "settings": {}

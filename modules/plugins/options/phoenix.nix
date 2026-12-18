@@ -8541,6 +8541,13 @@
       default = 20;
     };
   };
+  "supportHelper" = {
+    enable = lib.options.mkOption {
+      type = lib.types.enum [ true ];
+      description = "Always enabled. Helps us provide support to you";
+      default = true;
+    };
+  };
   "talkInReverse" = {
     enable = lib.options.mkOption {
       type = lib.types.bool;
