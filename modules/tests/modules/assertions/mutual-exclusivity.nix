@@ -4,35 +4,6 @@ let
   inherit (testLib.assertions) hmMessages hmWarnings;
 in
 {
-  "mutual exclusivity failure explains the conflict" =
-    let
-      messages = hmMessages {
-        enable = true;
-        discord.vencord.enable = true;
-        discord.equicord.enable = true;
-      };
-    in
-    assert builtins.any (message: lib.strings.hasInfix "mutually exclusive" message) messages;
-    true;
-
-  "legcord cannot bundle vencord and equicord together" =
-    let
-      messages = hmMessages {
-        enable = true;
-        legcord = {
-          enable = true;
-          vencord.enable = true;
-          equicord.enable = true;
-        };
-      };
-    in
-    assert builtins.any (
-      message:
-      lib.strings.hasInfix "legcord.vencord.enable" message
-      && lib.strings.hasInfix "mutually exclusive" message
-    ) messages;
-    true;
-
   "goofcord requires an available package" =
     let
       messages = hmMessages {
@@ -112,21 +83,6 @@ in
         { browser.enable = true; }
         { vesktop.enable = true; }
       ];
-
-  "legacy mod selection preserves implicit Electron until explicitly disabled" =
-    let
-      old = {
-        enable = true;
-        discord.vencord.enable = true;
-      };
-      before = testLib.eval.hm old;
-      disabled = testLib.eval.hm (lib.attrsets.recursiveUpdate old { discord.enable = false; });
-    in
-    assert before.home.activation ? vencord-settings;
-    assert builtins.any (lib.strings.hasInfix "discord.electron.enable") before.warnings;
-    assert builtins.any (lib.strings.hasInfix "discord.electron.clientMod") before.warnings;
-    assert disabled.home.activation == { } && disabled.home.packages == [ ];
-    true;
 
   "a selected runtime must belong to its client" =
     builtins.all (target: !(builtins.tryEval target.clientMod).success)

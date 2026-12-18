@@ -26,7 +26,6 @@ in
 {
   imports = [
     ./options
-    ./options/legacy.nix
     ./plugins/migrations.nix
     ./warnings.nix
   ];

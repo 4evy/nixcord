@@ -28,35 +28,6 @@ in
     assert warnings == [ ];
     true;
 
-  "deprecated discord branch option warns with its replacement" =
-    let
-      warnings = hmWarnings {
-        enable = true;
-        discord = {
-          branch = "canary";
-          vencord.enable = true;
-        };
-      };
-    in
-    assert builtins.any (message: lib.strings.hasInfix "discord.branch" message) warnings;
-    assert builtins.any (message: lib.strings.hasInfix "has been changed to" message) warnings;
-    assert builtins.any (message: lib.strings.hasInfix "discord.electron.branches" message) warnings;
-    true;
-
-  "canonical discord branches option does not emit branch deprecation warning" =
-    let
-      warnings = hmWarnings {
-        enable = true;
-        discord.electron = {
-          enable = true;
-          branches = [ "canary" ];
-          clientMod = "vencord";
-        };
-      };
-    in
-    assert !(builtins.any (message: lib.strings.hasInfix "discord.branch" message) warnings);
-    true;
-
   "deprecated typed plugin name warns with replacement" =
     let
       warnings = hmWarnings {

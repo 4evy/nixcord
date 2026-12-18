@@ -58,19 +58,7 @@ let
 
   quickCss = pkgs.writeText "quickcss.css" cfg.quickCss;
 
-  # Settings-only configurations need not evaluate an unavailable host package
-  legacyDiscord =
-    hasNonDefaultDefinition options.programs.nixcord.discord.electron.package
-    && !(cfg.discord.electron.package.managesUpdates or false);
-  settings = mkSettingsFiles {
-    inherit
-      pkgs
-      cfg
-      fullConfigs
-      legacyDiscord
-      ;
-  };
-
+  settings = mkSettingsFiles { inherit pkgs cfg fullConfigs; };
   themes = lib.attrsets.mapAttrs (mkThemeFile { inherit pkgs; }) cfg.config.themes;
 
   dorionSettings = mkDorionConfigAttrs cfg;
@@ -243,24 +231,13 @@ let
       ;
   };
 
-  scripts = import ../activation.nix {
-    inherit
-      lib
-      pkgs
-      cfg
-      mkVencordCfg
-      ;
-    wrapScript = lib.trivial.id;
-    dorionVencordSettings = baseConfigs.vencord;
-  };
-
-  activationScripts =
-    lib.attrsets.optionalAttrs (cfg.discord.electron.enable && legacyDiscord) {
-      inherit (scripts) disableDiscordUpdates fixDiscordModules;
-    }
-    // lib.attrsets.optionalAttrs dorionNeedsActivation {
-      inherit (scripts) setupDorionVencordSettings;
+  activationScripts = lib.attrsets.optionalAttrs dorionNeedsActivation {
+    setupDorionVencordSettings = import ../activation.nix {
+      inherit lib pkgs;
+      inherit (cfg) homeDirectory;
+      dorionVencordSettings = baseConfigs.vencord;
     };
+  };
 
   fileSpecs = mkFileSpecs {
     inherit

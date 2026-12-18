@@ -234,7 +234,6 @@ stdenv.mkDerivation (
       updateScript = lib.meta.getExe (callPackage ./sources/update { inherit branch; });
       tests = import ./tests { inherit lib stdenv callPackage; };
       commandLineArgsAsList = true;
-      managesUpdates = true;
       krispPatched = hasKrispModule;
     }
     // lib.attrsets.optionalAttrs hasKrispModule {

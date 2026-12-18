@@ -106,10 +106,7 @@ in
     lib.strings.concatMapStringsSep "\n" (
       branch:
       testLib.output.json (testLib.output.homeFileSource config "${configDirs.${branch}}/settings.json") ''
-        .BACKGROUND_COLOR == "#2c2d32"
-        and .SKIP_HOST_UPDATE == true
-        and .SKIP_MODULE_UPDATE == true
-        and .USE_NEW_UPDATER == false
+        . == {"BACKGROUND_COLOR":"#2c2d32"}
       ''
     ) branches;
 
@@ -162,40 +159,6 @@ in
     assert
       duplicateConfig.programs.nixcord.finalPackage.discord
       == duplicateConfig.programs.nixcord.finalPackage.discordBranches.canary;
-    true;
-
-  "legacy Discord branch option is a low-priority shim for branches" =
-    let
-      legacyConfig = testLib.eval.hm {
-        enable = true;
-        discord = {
-          branch = "canary";
-          package = stubDiscordPackage;
-        };
-      };
-      canonicalWinsConfig = testLib.eval.hm {
-        enable = true;
-        discord = {
-          branch = "canary";
-          branches = [
-            "ptb"
-            "stable"
-          ];
-          package = stubDiscordPackage;
-        };
-      };
-    in
-    assert legacyConfig.programs.nixcord.discord.electron.branches == [ "canary" ];
-    assert
-      builtins.attrNames legacyConfig.programs.nixcord.finalPackage.discordBranches == [ "canary" ];
-    assert
-      canonicalWinsConfig.programs.nixcord.discord.electron.branches == [
-        "ptb"
-        "stable"
-      ];
-    assert
-      canonicalWinsConfig.programs.nixcord.finalPackage.discord
-      == canonicalWinsConfig.programs.nixcord.finalPackage.discordBranches.ptb;
     true;
 
   "multiple Discord branches are installed by NixOS and nix-darwin modules" =

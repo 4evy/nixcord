@@ -4,12 +4,6 @@ let
     byBranch
     releases
     ;
-  # Only legacy overrides still rely on settings to disable Discord's updater
-  legacyUpdateSettings = {
-    SKIP_HOST_UPDATE = true;
-    SKIP_MODULE_UPDATE = true;
-    USE_NEW_UPDATER = false;
-  };
   branchDirName = lib.attrsets.mapAttrs (_: release: release.configDirName) byBranch;
 
   # functionArgs values describe defaults. Required arguments are supported too
@@ -36,7 +30,6 @@ in
     byBranch
     releases
     branchDirName
-    legacyUpdateSettings
     packageSupportsOverride
     getDiscordBranches
     getPrimaryDiscordBranch

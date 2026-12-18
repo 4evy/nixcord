@@ -124,19 +124,10 @@ in
       . == {"plugins.CallTimer.enabled":true,"plugins.CallTimer.format":"stopwatch","plugins.CallTimer.showSeconds":false}
     '';
 
-  "legacy Phoenix options migrate without enabling Electron" =
+  "Sunbird preferences do not implicitly enable plugins" =
     let
-      config = testLib.eval.hm {
-        enable = true;
-        discord.phoenix = {
-          enable = true;
-          sunbird.enable = true;
-          sunbird.config.plugins.message-latency.threshold = 3;
-        };
-      };
+      config = sunbird { message-latency.threshold = 3; };
     in
-    assert !(config.home.activation ? disableDiscordUpdates);
-    assert builtins.any (lib.strings.hasInfix "config.plugins.sunbird") config.warnings;
     json (homeActivationSource config "sunbird-settings") ''
       .enabled == [] and .settings == {"message-latency":{threshold:3}}
     '';

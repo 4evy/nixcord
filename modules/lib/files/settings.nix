@@ -1,13 +1,10 @@
 { lib }:
 let
-  inherit (import ../discord.nix { inherit lib; }) legacyUpdateSettings;
-
   mkSettingsFiles =
     {
       pkgs,
       cfg,
       fullConfigs,
-      legacyDiscord,
     }:
     let
       inherit (fullConfigs)
@@ -27,13 +24,7 @@ let
     {
       vencordSettingsFile = jsonFormat.generate "settings.json" vencordFullConfig;
       equicordSettingsFile = jsonFormat.generate "equicord-settings.json" equicordFullConfig;
-      discordSettingsFile =
-        if cfg.discord.electron.settings == { } then
-          null
-        else
-          jsonFormat.generate "discord-settings.json" (
-            cfg.discord.electron.settings // lib.attrsets.optionalAttrs legacyDiscord legacyUpdateSettings
-          );
+      discordSettingsFile = optionalJson "discord-settings.json" cfg.discord.electron.settings;
     }
     // desktopSettings "vesktop" vesktopFullConfig
     // desktopSettings "equibop" equibopFullConfig;

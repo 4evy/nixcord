@@ -48,9 +48,8 @@ const rowsClass =
     <Guide id="sec-migration">
       <p class={paragraphClass}>
         Under <code>programs.nixcord</code>, keep <code>enable = true</code>
-        and explicitly enable each client you want. Older Electron settings
-        can still turn on Electron during migration. Follow the warnings
-        to replace deprecated options.
+        and explicitly enable each client you want. Replace the old client
+        options below before rebuilding. Nix no longer accepts those names.
       </p>
       <dl class={rowsClass}>
         <div>
