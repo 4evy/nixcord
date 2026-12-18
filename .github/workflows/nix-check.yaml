@@ -55,7 +55,10 @@ jobs:
             .#generate --no-link --print-out-paths)
           for generated_entry in "$generated"/plugins/*; do
             committed_entry="modules/plugins/$(basename "$generated_entry")"
-            if ! diff --recursive --unified -- "$committed_entry" "$generated_entry"; then
+            # Moonlight and Sunbird share these directories but aren't built by .#generate
+            if ! diff --recursive --unified \
+              --exclude=moonlight.nix --exclude=sunbird.nix --exclude=sunbird.json \
+              -- "$committed_entry" "$generated_entry"; then
               echo "::error file=$committed_entry::Generated plugin metadata is stale"
               exit 1
             fi
