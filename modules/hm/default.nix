@@ -32,6 +32,26 @@ in
   _class = "homeManager";
   imports = [ ../common.nix ];
 
+  # Stylix reads both flags even when Electron is disabled
+  # Remove after https://redirect.github.com/nix-community/stylix/pull/2586
+  options.programs.nixcord.discord =
+    let
+      inherit (config.programs.nixcord.discord) electron;
+      stylixFlag =
+        default:
+        lib.options.mkOption {
+          inherit default;
+          type = lib.types.bool;
+          readOnly = true;
+          internal = true;
+          visible = false;
+        };
+    in
+    {
+      enable = stylixFlag electron.enable;
+      equicord.enable = stylixFlag (electron.clientMod == "equicord");
+    };
+
   config = lib.modules.mkIf config.programs.nixcord.enable {
     programs.nixcord = {
       user = lib.modules.mkDefault config.home.username;
