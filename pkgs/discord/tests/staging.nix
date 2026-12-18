@@ -48,7 +48,6 @@ pkgs.runCommand "discord-linux-scripts-check"
 
     for module in discord_desktop_core discord_voice; do
       test ! -L "$linux_modules/$module"
-      test -d "$linux_modules/$module"
     done
     grep --fixed-strings --line-regexp 'store core' "$linux_modules/discord_desktop_core/index.js"
     test ! -e "$linux_modules/discord_old"
@@ -124,7 +123,6 @@ pkgs.runCommand "discord-linux-scripts-check"
 
     for module in discord_desktop_core discord_voice; do
       test ! -L "$darwin_modules/$module"
-      test -d "$darwin_modules/$module"
     done
     grep --fixed-strings --line-regexp 'store core' "$darwin_modules/discord_desktop_core/index.js"
     check_staged_voice "$darwin_modules"

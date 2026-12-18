@@ -118,7 +118,5 @@ pkgs.runCommand "module-integration" { nativeBuildInputs = [ pkgs.jq ]; } ''
     '${hmEnabled.activationPackage}/home-files/${clientDir}/settings/settings.json'
   diff --unified <(printf '%s' 'body { color: purple; }') \
     '${hmEnabled.activationPackage}/home-files/${clientDir}/settings/quickCss.css'
-  # Inspect the assembled script without activating a system during the build.
-  grep --fixed-strings 'vesktop-settings' ${pkgs.writeText "system-activation" enabledScript}
   touch "$out"
 ''

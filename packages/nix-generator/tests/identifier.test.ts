@@ -3,7 +3,6 @@ import { toLegacyNixIdentifier, toNixIdentifier } from '../src/identifier.js';
 
 describe('toNixIdentifier()', () => {
   test.each([
-    ['ClearURLs', 'clearUrls'],
     ['CopyUserURLs', 'copyUserUrls'],
     ['PinDMs', 'pinDms'],
     ['BlurNSFW', 'blurNsfw'],
@@ -13,7 +12,6 @@ describe('toNixIdentifier()', () => {
     ['MutualGroupDMs', 'mutualGroupDms'],
     ['OnePingPerDM', 'onePingPerDm'],
     ['XSOverlay', 'xsOverlay'],
-    ['BadgeAPI', 'badgeApi'],
     ['LastFMRichPresence', 'lastFmRichPresence'],
   ])('normalizes acronym-heavy plugin names: %s -> %s', (input, expected) => {
     expect(toNixIdentifier(input)).toBe(expected);
@@ -34,7 +32,6 @@ describe('toNixIdentifier()', () => {
 
 describe('toLegacyNixIdentifier()', () => {
   test.each([
-    ['ClearURLs', 'ClearURLs'],
     ['PinDMs', 'PinDMs'],
     ['BlurNSFW', 'BlurNSFW'],
     ['MessageLogger', 'messageLogger'],

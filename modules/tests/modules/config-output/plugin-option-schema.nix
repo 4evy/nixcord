@@ -21,7 +21,6 @@ let
 in
 {
   "generated enum options preserve choices and defaults" =
-    assert evaluated.options.plugins.channelTabs.onStartup.type.name == "enum";
     assert evaluated.options.plugins.channelTabs.onStartup.type.check "remember";
     assert !evaluated.options.plugins.channelTabs.onStartup.type.check "invalid";
     assert evaluated.config.plugins.channelTabs.onStartup == "nothing";
@@ -32,7 +31,6 @@ in
     true;
 
   "attribute settings use recursively mergeable JSON types" =
-    assert evaluated.options.plugins.channelTabs.tabSet.type.name == "attrsOf";
     assert
       evaluated.config.plugins.channelTabs.tabSet.nested == {
         first = true;

@@ -292,7 +292,6 @@ describe('generatePluginJson()', () => {
       },
     };
     const result = generatePluginJson('TestPlugin', config);
-    expect(result.settings.config).toBeDefined();
     const nestedConfig = result.settings.config as { settings: Record<string, unknown> };
     expect(nestedConfig.settings.nested).toBeDefined();
   });
@@ -328,9 +327,7 @@ describe('generatePluginSchema()', () => {
         settings: {},
       },
     };
-    const result = generatePluginSchema(plugins);
-    const parsed = result;
-    const keys = Object.keys(parsed);
+    const keys = Object.keys(generatePluginSchema(plugins));
     expect(keys).toEqual(['alphaPlugin', 'betaPlugin', 'zuluPlugin']);
   });
 
@@ -356,12 +353,9 @@ describe('generatePluginSchema()', () => {
     };
 
     const result = generatePluginSchema(plugins);
-    const parsed = result;
-
-    expect(parsed.clearUrls).toBeDefined();
-    expect(parsed.ClearURLs).toBeUndefined();
-    expect(parsed.clearUrls.settings.badgeApi).toBeDefined();
-    expect(parsed.clearUrls.settings.BadgeAPI).toBeUndefined();
+    expect(result.ClearURLs).toBeUndefined();
+    expect(result.clearUrls.settings.badgeApi).toBeDefined();
+    expect(result.clearUrls.settings.BadgeAPI).toBeUndefined();
   });
 
   test('rejects plugins that normalize to the same Nix identifier', () => {

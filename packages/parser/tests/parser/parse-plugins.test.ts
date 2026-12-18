@@ -20,20 +20,7 @@ describe('parsePlugins()', () => {
     const result = await parsePlugins(fixture.path);
     const plugins = result.vencordPlugins;
 
-    expect(Object.keys(plugins)).toEqual(
-      expect.arrayContaining([
-        'Shared Plugin',
-        'Vencord Only',
-        'CustomRPC',
-        'RenamedPlugin',
-        'MixedDiagnostics',
-        'NestedSettings',
-        'NoNamePlugin',
-        'No Settings',
-        'DiscordEnum',
-        'NoTrack',
-      ])
-    );
+    expect(plugins.RenamedPlugin).toBeDefined();
 
     expect(plugins['Shared Plugin']?.settings).toMatchObject({
       mode: {

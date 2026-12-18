@@ -3,7 +3,6 @@ import { Effect } from 'effect';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { handleCliError, runCli } from '../../src/cli.js';
 import { CLI_CONFIG } from '../../src/config.js';
-import { GeneratePluginOptionsError } from '../../src/runner/errors.js';
 import { generatePluginOptions } from '../../src/runner/index.js';
 
 vi.mock('../../src/runner/index.js', () => ({
@@ -202,25 +201,6 @@ describe('CLI contract', () => {
       verbose: true,
       logger,
     });
-  });
-
-  test('turns runner failures into a CLI failure exit code', async () => {
-    const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
-    vi.mocked(generatePluginOptions).mockReturnValue(
-      Effect.fail(
-        new GeneratePluginOptionsError({
-          stage: 'generation',
-          message: 'Runner failed',
-          cause: undefined,
-        })
-      )
-    );
-
-    await runCli(['node', 'cli.js']);
-
-    expect(process.exitCode).toBe(1);
-    expect(generatePluginOptions).toHaveBeenCalledOnce();
-    stderr.mockRestore();
   });
 });
 

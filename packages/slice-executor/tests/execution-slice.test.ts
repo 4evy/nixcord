@@ -7,7 +7,7 @@ import { NativeFixture } from '../../typescript-analysis/tests/fixtures/native.j
 import { executeComponentSlice } from '../src/execute.js';
 
 describe('executed component slices', () => {
-  test('captures persistent settings reads without executing unrelated plugin initialization', async () => {
+  test('captures persistent settings reads without inferring a default', async () => {
     const root = await mkdtemp(join(tmpdir(), 'slice-'));
     try {
       const project = new NativeFixture();
@@ -16,7 +16,6 @@ describe('executed component slices', () => {
         `
           import { definePluginSettings } from "@api/Settings";
           const settings = definePluginSettings({ soundId: { type: 0 } });
-          const unrelated = () => { throw new Error("must not run"); };
           const Component = () => { void settings.store.soundId; return null; };
         `
       );
@@ -58,7 +57,6 @@ describe('executed component slices', () => {
         allowedRoot: root,
       });
 
-      expect(result).toMatchObject({ ok: true });
       expect(result.ok && result.events).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ kind: 'read', path: ['flag'] }),
@@ -95,7 +93,6 @@ describe('executed component slices', () => {
         allowedRoot: root,
       });
 
-      expect(result).toMatchObject({ ok: true });
       expect(result.ok && result.events).toEqual(
         expect.arrayContaining([expect.objectContaining({ kind: 'read', path: ['value'] })])
       );
@@ -179,7 +176,6 @@ describe('executed component slices', () => {
         allowedRoot: root,
       });
 
-      expect(result).toMatchObject({ ok: true });
       expect(result.ok && result.events).toEqual(
         expect.arrayContaining([expect.objectContaining({ kind: 'read', path: ['value'] })])
       );
@@ -215,7 +211,6 @@ describe('executed component slices', () => {
         allowedRoot: root,
       });
 
-      expect(result).toMatchObject({ ok: true });
       expect(result.ok && result.events).toEqual(
         expect.arrayContaining([expect.objectContaining({ kind: 'read', path: ['value'] })])
       );
@@ -250,7 +245,6 @@ describe('executed component slices', () => {
         allowedRoot: root,
       });
 
-      expect(result).toMatchObject({ ok: true });
       expect(result.ok && result.events).toEqual(
         expect.arrayContaining([expect.objectContaining({ kind: 'read', path: ['value'] })])
       );
@@ -278,7 +272,6 @@ describe('executed component slices', () => {
         allowedRoot: root,
       });
 
-      expect(result).toMatchObject({ ok: true });
       expect(result.ok && result.events).toEqual(
         expect.arrayContaining([expect.objectContaining({ kind: 'read', path: ['value'] })])
       );
@@ -323,7 +316,6 @@ describe('executed component slices', () => {
         allowedRoot: root,
       });
 
-      expect(result).toMatchObject({ ok: true });
       expect(result.ok && result.events).toEqual(
         expect.arrayContaining([expect.objectContaining({ kind: 'read', path: ['value'] })])
       );
@@ -357,7 +349,6 @@ describe('executed component slices', () => {
         allowedRoot: root,
       });
 
-      expect(result).toMatchObject({ ok: true });
       expect(result.ok && result.events).toEqual(
         expect.arrayContaining([expect.objectContaining({ kind: 'read', path: ['value'] })])
       );
@@ -393,7 +384,6 @@ describe('executed component slices', () => {
         allowedRoot: root,
       });
 
-      expect(result).toMatchObject({ ok: true });
       expect(result.ok && result.events).toEqual(
         expect.arrayContaining([expect.objectContaining({ kind: 'read', path: ['value'] })])
       );

@@ -51,9 +51,6 @@ pkgs.runCommand "goofcord-support-test" { nativeBuildInputs = [ pkgs.jq ]; } ''
     local settings="$2"
     local settings_key="$3"
 
-    test -s "$support/preVencord.js"
-    test -s "$support/postVencord.js"
-    test -s "$support/clientMod.js"
     test -s "$support/clientMod.css"
 
     grep --fixed-strings --quiet '// prevencordmarker' "$support/preVencord.js"

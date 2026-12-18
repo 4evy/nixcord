@@ -1,6 +1,6 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { ParsedPluginsResult, PluginSetting } from '@nixcord/domain';
+import type { ParsedPluginsResult } from '@nixcord/domain';
 import { describe, expect, test } from 'vitest';
 import { categorizePlugins, parsePlugins } from '../../src/index.js';
 
@@ -11,27 +11,6 @@ const VENCORD_FIXTURE = join(FIXTURES_ROOT, 'vencord');
 const EQUICORD_FIXTURE = join(FIXTURES_ROOT, 'equicord');
 
 describe('categorizePlugins()', () => {
-  test('categorizes vencord-only plugins', () => {
-    const vencordResult: ParsedPluginsResult = {
-      vencordPlugins: {
-        'Vencord Only': {
-          name: 'Vencord Only',
-          settings: {},
-        },
-      },
-      equicordPlugins: {},
-    };
-
-    const equicordResult: ParsedPluginsResult = {
-      vencordPlugins: {},
-      equicordPlugins: {},
-    };
-
-    const result = categorizePlugins(vencordResult, equicordResult);
-    expect(result.vencordOnly['Vencord Only']).toBeDefined();
-    expect(result.generic['Vencord Only']).toBeUndefined();
-  });
-
   test('handles missing equicordResult', () => {
     const vencordResult: ParsedPluginsResult = {
       vencordPlugins: {
@@ -203,56 +182,6 @@ describe('categorizePlugins()', () => {
       default: 'none',
     });
   });
-
-  test('uses equicord config for shared plugins', () => {
-    const vencordResult: ParsedPluginsResult = {
-      vencordPlugins: {
-        'Shared Plugin': {
-          name: 'Shared Plugin',
-          description: 'Vencord description',
-          settings: {
-            setting: {
-              name: 'setting',
-              type: 'types.str',
-              default: 'vencord-value',
-            },
-          },
-        },
-      },
-      equicordPlugins: {},
-    };
-
-    const equicordResult: ParsedPluginsResult = {
-      vencordPlugins: {
-        'Shared Plugin': {
-          name: 'Shared Plugin',
-          description: 'Equicord description',
-          settings: {
-            setting: {
-              name: 'setting',
-              type: 'types.str',
-              default: 'equicord-value',
-            },
-          },
-        },
-      },
-      equicordPlugins: {},
-    };
-
-    const result = categorizePlugins(vencordResult, equicordResult);
-
-    const shared = result.generic['Shared Plugin'];
-    if (
-      shared === undefined ||
-      shared.description !== 'Equicord description' ||
-      (shared.settings.setting as PluginSetting).default !== 'equicord-value'
-    ) {
-      throw new Error('Shared Plugin should prefer the Equicord definition');
-    }
-    expect(shared.name).toBe('Shared Plugin');
-    expect(result.vencordOnly['Shared Plugin']).toBeUndefined();
-    expect(result.equicordOnly['Shared Plugin']).toBeUndefined();
-  });
 });
 
 describe('parsePlugins() fixture integration', () => {
@@ -261,12 +190,16 @@ describe('parsePlugins() fixture integration', () => {
     const equicordResult = await parsePlugins(EQUICORD_FIXTURE);
 
     const categorized = categorizePlugins(vencordResult, equicordResult);
-    expect(categorized.generic['Shared Plugin']).toBeDefined();
-    expect(categorized.generic['Shared Plugin']!.description).toBe('Equicord shared description');
+    expect(categorized.generic['Shared Plugin']).toMatchObject({
+      name: 'Shared Plugin',
+      description: 'Equicord shared description',
+      settings: { message: { default: 'equicord' } },
+    });
     expect(categorized.vencordOnly['Shared Plugin']).toBeUndefined();
     expect(categorized.equicordOnly['Shared Plugin']).toBeUndefined();
 
     expect(categorized.vencordOnly['Vencord Only']).toBeDefined();
+    expect(categorized.generic['Vencord Only']).toBeUndefined();
     expect(categorized.equicordOnly['Equicord Only']).toBeDefined();
     expect(categorized.generic['Equicord Only']).toBeUndefined();
   });

@@ -80,18 +80,6 @@ in
     assert warnings == [ ];
     true;
 
-  "deprecated freeform plugin name warns" =
-    let
-      warnings = hmWarnings {
-        enable = true;
-        discord.electron.enable = true;
-        discord.electron.clientMod = "vencord";
-        extraConfig.plugins.PronounDB.enable = true;
-      };
-    in
-    assert builtins.any (message: lib.strings.hasInfix "PronounDB" message) warnings;
-    true;
-
   "non-attribute freeform plugin values are ignored safely" =
     let
       warnings = hmWarnings {

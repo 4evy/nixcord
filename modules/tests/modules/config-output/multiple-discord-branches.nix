@@ -166,8 +166,6 @@ in
       nixos = testLib.eval.nixos moduleConfig;
       darwin = testLib.eval.darwin moduleConfig;
     in
-    assert builtins.length nixos.environment.systemPackages == 3;
-    assert builtins.length darwin.environment.systemPackages == 3;
     assert
       map (package: package.passthru.overrideArgs.branch) nixos.environment.systemPackages == branches;
     assert

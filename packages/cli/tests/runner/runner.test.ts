@@ -285,7 +285,7 @@ describe('generatePluginOptions', () => {
 });
 
 describe('validateParsedResults', () => {
-  test('throws when either result violates schema', () => {
+  test('rejects invalid Equicord results even when Vencord is valid', () => {
     const valid = {
       vencordPlugins: { Demo: basePlugin },
       equicordPlugins: {},
@@ -297,10 +297,6 @@ describe('validateParsedResults', () => {
       ...emptyResultFields,
     };
 
-    expect(() => validateParsedResults(valid, valid)).not.toThrow();
-    expect(() => validateParsedResults(invalid as unknown as ParsedPluginsResult)).toThrow(
-      /settings/i
-    );
     expect(() => validateParsedResults(valid, invalid as unknown as ParsedPluginsResult)).toThrow(
       /settings/i
     );

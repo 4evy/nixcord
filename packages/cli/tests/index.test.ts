@@ -85,7 +85,6 @@ describe('executable CLI', () => {
       { env }
     );
     const metadata = JSON.parse(await readFile(join(temporary, 'generated/metadata.json'), 'utf8'));
-    expect(metadata.shared.sharedPlugin).toBeDefined();
     expect(metadata.shared.sharedPlugin.settings).toBeDefined();
   });
 });

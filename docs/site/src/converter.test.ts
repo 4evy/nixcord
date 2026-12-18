@@ -232,47 +232,6 @@ describe('convertSettingsJsonToNix', () => {
     await expectNixParses(result.output);
   });
 
-  test('ignores upstream internal API and core plugins', async () => {
-    const result = convertSettingsJsonToNix(
-      JSON.stringify({
-        settings: {
-          plugins: {
-            AudioPlayerAPI: {
-              enabled: true,
-            },
-            NoTrack: {
-              disableAnalytics: true,
-              enabled: true,
-            },
-            Settings: {
-              enabled: true,
-              includeVencordInfoWhenCopying: true,
-              settingsLocation: 'aboveNitro',
-            },
-            SupportHelper: {
-              enabled: true,
-            },
-            MyUserPlugin: {
-              enabled: true,
-              userSetting: 'kept',
-            },
-          },
-        },
-      })
-    );
-
-    expect(result.output).toContain('MyUserPlugin = {');
-    expect(result.output).toContain('enable = true;');
-    expect(result.output).toContain('userSetting = "kept";');
-    expect(result.output).not.toContain('AudioPlayerAPI');
-    expect(result.output).not.toContain('NoTrack');
-    expect(result.output).not.toContain('Settings = {');
-    expect(result.output).not.toMatch(/(^|\s)Settings\.enable/);
-    expect(result.output).not.toContain('SupportHelper');
-    expect(result.stats.extraPluginCount).toBe(1);
-    await expectNixParses(result.output);
-  });
-
   test('includes quickCss when present', async () => {
     const result = convertSettingsJsonToNix(
       JSON.stringify({

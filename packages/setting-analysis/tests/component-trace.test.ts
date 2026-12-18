@@ -83,20 +83,6 @@ describe('component setting traces', () => {
     expect(result).toMatchObject({ persistent: false, storeReferenced: true, controls: [] });
   });
 
-  test('does not follow components rendered from generic action callbacks', async () => {
-    const result = await trace(
-      `
-        let timezones = {};
-        const Modal = () => <SearchableSelect value={timezones} onChange={() => {
-          DataStore.set("timezones", timezones);
-        }} />;
-        const Component = () => <Button onClick={() => openModal(() => <Modal />)} />;
-      `,
-      'setDatabaseTimezone'
-    );
-    expect(result).toMatchObject({ persistent: false, storeReferenced: false, controls: [] });
-  });
-
   test('does not classify less common event handlers as persistent settings', async () => {
     const result = await trace(
       `

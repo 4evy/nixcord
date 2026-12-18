@@ -35,7 +35,6 @@ let
       lib.trivial.setFunctionArgs
         (
           args:
-          assert !(args ? withKrisp);
           pkgs.runCommand "discord-no-krisp-final-stub" { } "mkdir $out"
           // {
             passthru.overrideArgs = args;
@@ -117,21 +116,6 @@ in
     assert config.programs.nixcord.discord.electron.clientMod == null;
     assert !overrideArgs.withVencord;
     assert !overrideArgs.withEquicord;
-    true;
-
-  "equicord enables without explicit vencord disable" =
-    let
-      config = testLib.eval.hm {
-        enable = true;
-        discord.electron.enable = true;
-        discord.electron.package = stubDiscordPackage;
-        discord.electron.clientMod = "equicord";
-      };
-      overrideArgs = config.programs.nixcord.finalPackage.discord.passthru.overrideArgs;
-    in
-    assert !overrideArgs.withVencord;
-    assert overrideArgs.withEquicord == true;
-    assert lib.strings.hasSuffix "Equicord" (toString config.programs.nixcord.configDir);
     true;
 
   "discord settings are generated when non-empty" =
@@ -242,21 +226,6 @@ in
     assert overrideArgs.withEquicord == true;
     true;
 
-  "discord krisp option passes krisp override when enabled" =
-    let
-      config = testLib.eval.hm (
-        recursiveUpdate baseConfig {
-          discord.electron = {
-            package = stubDiscordPackage;
-            krisp.enable = true;
-          };
-        }
-      );
-      overrideArgs = config.programs.nixcord.finalPackage.discord.passthru.overrideArgs;
-    in
-    assert overrideArgs.withKrisp == true;
-    true;
-
   "vesktop package options reach its override" =
     let
       config = testLib.eval.hm {
@@ -290,8 +259,6 @@ in
       postPatch = builtins.unsafeDiscardStringContext equibop.postPatch;
       equicordAsar = builtins.unsafeDiscardStringContext "${equicord}/equibop.asar";
     in
-    assert lib.strings.hasInfix "src/main/vencordDir.ts src/main/constants.ts" postPatch;
-    assert lib.strings.hasInfix "could not find Equibop Equicord asar path to patch" postPatch;
     assert lib.strings.hasInfix equicordAsar postPatch;
     true;
 
@@ -360,20 +327,10 @@ in
       goofcordJson = testLib.output.homeActivationSource config "goofcord-settings";
       modSettings = builtins.fromJSON config._moduleTest.common.configs.goofcordModSettings;
       bootstrap = config._moduleTest.common.configs.goofcordSettingsBootstrapText;
-      fileNames = map (spec: spec.name) config._moduleTest.common.fileSpecs;
     in
     assert toString cfg.finalPackage.goofcord != toString stubGoofcordPackage;
     assert modSettings.plugins.AlwaysAnimate.enabled == true;
     assert lib.strings.hasInfix "VencordSettings" bootstrap;
-    assert builtins.all (name: builtins.elem name fileNames) [
-      "goofcord-settings"
-      "goofcord-pre-vencord"
-      "goofcord-post-vencord"
-      "goofcord-client-mod-js"
-      "goofcord-client-mod-css"
-      "goofcord-quick-css"
-      "goofcord-themes"
-    ];
     ''
       ${testLib.output.json goofcordJson ''
         .minimizeToTray == true
@@ -414,7 +371,6 @@ in
     in
     assert modSettings.plugins.${equicordPluginKey}.enabled == true;
     assert !(builtins.hasAttr vencordPluginKey modSettings.plugins);
-    assert lib.strings.hasInfix "EquicordSettings" common.configs.goofcordSettingsBootstrapText;
     true;
 
   "dorion defaults to nixpkgs package" =

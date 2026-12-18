@@ -52,15 +52,14 @@ let
       ${installer}
 
       bun check-build-info.cjs "$resources/build_info.json"
-      asar extract "$resources/${hostName}" "${name}-host"
       ${
         if withOpenASAR then
           ''
             cmp openasar.asar "$resources/${hostName}"
-            bun "${name}-host/bundle.js"
           ''
         else
           ''
+            asar extract "$resources/${hostName}" "${name}-host"
             cmp host/preserved.txt "${name}-host/preserved.txt"
             bun check-loader.cjs "$PWD/${name}-host/bundle.js"
           ''
@@ -268,21 +267,13 @@ pkgs.runCommand "discord-install-test"
     }}
     ${runCase {
       name = "vencord-stock";
-      mod = {
-        patcher = "${vencord}/patcher.js";
-        dataDirEnv = "VENCORD_USER_DATA_DIR";
-        dataDirSuffix = "/Library/Application Support/Vencord";
-      };
+      mod.patcher = "${vencord}/patcher.js";
       hasKrispModule = true;
     }}
     ${runCase {
       name = "equicord-openasar";
       withOpenASAR = true;
-      mod = {
-        patcher = "${equicord}/desktop/patcher.js";
-        dataDirEnv = "EQUICORD_USER_DATA_DIR";
-        dataDirSuffix = "/Library/Application Support/Equicord";
-      };
+      mod.patcher = "${equicord}/desktop/patcher.js";
       hasKrispModule = true;
     }}
   ''

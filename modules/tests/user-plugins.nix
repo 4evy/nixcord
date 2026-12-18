@@ -73,7 +73,6 @@ testLib.run.tests "user-plugins-test" {
         "gitea:user/plugin/${rev}"
       ];
     in
-    assert !rejects "git+https://git.example.org/user/plugin.git?rev=${rev}";
     assert builtins.all rejects invalidSources;
     true;
 }

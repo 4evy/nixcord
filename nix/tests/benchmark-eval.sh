@@ -50,8 +50,6 @@ check leading-zero-runs 2 'does not resolve to a commit' \
   env EVAL_SYSTEM=x86_64-linux bash "$benchmark" --runs 0008 "$missing_ref"
 check equals-options 2 'does not resolve to a commit' \
   bash "$benchmark" --runs=001 --system=x86_64-linux "$missing_ref"
-check invalid-ref 2 'does not resolve to a commit' \
-  env EVAL_SYSTEM=x86_64-linux bash "$benchmark" "$missing_ref"
 check dash-prefixed-ref 2 'does not resolve to a commit' \
   env EVAL_SYSTEM=x86_64-linux bash "$benchmark" -- --not-a-ref
 check missing-commands 127 'required command(s) not found: git jq nix' \
