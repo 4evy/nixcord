@@ -104,8 +104,9 @@ let
             { file, ... }:
             let
               extension = if lib.strings.hasSuffix ".json" (toString file) then "json" else "css";
+              dest = "${sunbird.configDir}/themes/${name}.theme.${extension}";
             in
-            writable "sunbird-theme-${name}" "${file}" "${sunbird.configDir}/themes/${name}.theme.${extension}";
+            writable "sunbird-theme-file-${name}" "${file}" dest;
         in
         lib.lists.optionals (phoenix.enable && phoenix.clientMod == "sunbird") (
           lib.lists.optional (files.sunbirdSettings != null) (
