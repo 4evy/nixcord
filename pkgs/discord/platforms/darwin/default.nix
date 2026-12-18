@@ -2,7 +2,6 @@
   lib,
   callPackage,
   cctools,
-  darwin,
   ffmpeg_7-headless,
   python3,
   rcodesign,
@@ -50,8 +49,7 @@ in
       # NDI dlopens the FFmpeg 7 ABI by dylib name rather than linking it
       install_name_tool -add_rpath "${ffmpeg_7-headless.lib}/lib" \
         "$out/${layout.modulesDir}/discord_ndi/libndi.dylib"
-      source ${darwin.signingUtils}
-      sign "$out/${layout.modulesDir}/discord_ndi/libndi.dylib"
+      rcodesign sign --config-file /dev/null "$out/${layout.modulesDir}/discord_ndi/libndi.dylib"
     ''
     # Redirect module data APIs only for modules shipped by the selected source
     +

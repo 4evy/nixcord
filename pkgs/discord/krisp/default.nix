@@ -4,7 +4,7 @@
   brotli,
   python314,
   runCommand,
-  darwin ? null,
+  rcodesign,
   krispSrc,
   patchKrispIndex,
 }:
@@ -19,7 +19,8 @@ runCommand "discord-krisp-module"
     nativeBuildInputs = [
       brotli
       patchKrispIndex
-    ];
+    ]
+    ++ lib.lists.optional stdenvNoCC.hostPlatform.isDarwin rcodesign;
   }
   ''
     mkdir --parents "$out"
@@ -27,7 +28,6 @@ runCommand "discord-krisp-module"
     ${krispPython.interpreter} ${./patch/binary.py} "$out/discord_krisp.node"
     patch-krisp-index "$out/index.js"
     ${lib.strings.optionalString stdenvNoCC.hostPlatform.isDarwin ''
-      source ${darwin.signingUtils}
-      sign "$out/discord_krisp.node"
+      rcodesign sign --config-file /dev/null "$out/discord_krisp.node"
     ''}
   ''
