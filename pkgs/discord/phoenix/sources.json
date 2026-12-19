@@ -1,8 +1,8 @@
 {
   "aarch64-darwin-canary": {
-    "version": "2.0.102020",
-    "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/osx/arm64/2.0.102020/full.distro",
-    "hash": "sha256:5042a91c08e0700beb053162f4504406eef6646d34927470f90aa414a2071946"
+    "version": "2.0.102028",
+    "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/osx/arm64/2.0.102028/full.distro",
+    "hash": "sha256:a4414ae4765b52e8feafffecc70f5bec82bbd6176f743c636feecdc941ee14b9"
   },
   "aarch64-darwin-development": {
     "version": "2.0.101991",
