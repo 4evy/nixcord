@@ -211,8 +211,8 @@
       "format": "wasm",
       "platforms": [],
       "registry": {
-        "hash": "sha256:e79a8c073a72c27dc9f69659642be29dc11ea6847d5f15bb39301daeaccfede6",
-        "version": "0.4.19"
+        "hash": "sha256:c714ad438e90b32993dee91b39f234cd9581b8308cd32c46e43d399bbd347f0d",
+        "version": "0.4.20"
       }
     },
     "message-tags": {
@@ -374,6 +374,24 @@
         "version": "0.3.1"
       }
     },
+    "role-color-everywhere": {
+      "description": "Tints chat messages with the author's highest colored role",
+      "format": "wasm",
+      "platforms": [],
+      "registry": {
+        "hash": "sha256:cdbf27ba96cb37be53d611b9d36fad1a8dfea9e705890451232fb8da26871386",
+        "version": "0.1.0"
+      }
+    },
+    "role-color-messages": {
+      "description": "Tints chat messages with the author's highest colored role",
+      "format": "wasm",
+      "platforms": [],
+      "registry": {
+        "hash": "sha256:cdbf27ba96cb37be53d611b9d36fad1a8dfea9e705890451232fb8da26871386",
+        "version": "0.1.0"
+      }
+    },
     "scroll-speed-fix": {
       "description": "Fixes slow mouse wheel scrolling in messages and DMs when Discord is zoomed in (Linux desktop)",
       "format": "wasm",
@@ -426,6 +444,17 @@
       "registry": {
         "hash": "sha256:d0e089c2cea9ea451a3921ac9c2b6d719344bc80c492427d802b00ce4c4d52e6",
         "version": "0.2.2"
+      }
+    },
+    "show-all-message-buttons": {
+      "description": "Always show all message buttons no matter if you are holding the shift key or not",
+      "format": "wasm",
+      "platforms": [
+        "macos-arm64"
+      ],
+      "registry": {
+        "hash": "sha256:6e72d679e42e0fa8cc38af2b9657a8e052d2ea56ae0f5140be598947674e462d",
+        "version": "0.1.0"
       }
     },
     "show-me-your-name": {

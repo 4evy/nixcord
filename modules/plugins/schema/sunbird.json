@@ -770,6 +770,18 @@
       "default": true
     }
   },
+  "role-color-everywhere": {
+    "colorChatMessages": {
+      "type": "bool",
+      "description": "Tint message text with the author's highest colored role",
+      "default": true
+    },
+    "messageSaturation": {
+      "type": "number",
+      "description": "Share of the role color, from 0 to 100",
+      "default": 30.0
+    }
+  },
   "server-details": {
     "showOnHover": {
       "type": "bool",

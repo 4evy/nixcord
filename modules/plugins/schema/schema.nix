@@ -2467,6 +2467,21 @@
         "richPresenceTagging" = {
           "type" = "types.enum";
         };
+        "forceAutoClips" = {
+          "type" = "types.bool";
+        };
+        "forceAutoMontage" = {
+          "type" = "types.bool";
+        };
+        "forceDistributedClips" = {
+          "type" = "types.bool";
+        };
+        "forceMediaComments" = {
+          "type" = "types.bool";
+        };
+        "removeWatermark" = {
+          "type" = "types.bool";
+        };
       };
     };
     "clipUpload" = {
@@ -3152,6 +3167,9 @@
           "type" = "types.bool";
         };
         "enableStreamQualityBypass" = {
+          "type" = "types.bool";
+        };
+        "enableClipsBypass" = {
           "type" = "types.bool";
         };
         "useStickerHyperLinks" = {

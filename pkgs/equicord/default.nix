@@ -9,8 +9,8 @@
   src = fetchFromGitHub {
     owner = "Equicord";
     repo = "Equicord";
-    rev = "978d331602cf39226a3598164afba46dcdda91bb";
-    hash = "sha256-6H00xm4VL6u4s+CxbWWFsRPgjIFu+kTLCiFpO+/eF+M=";
+    rev = "18f8f0ad900858ed902f2d102496c814182eb627";
+    hash = "sha256-CVgkk2c+a+icfrpQZ8WIzC5x15Wcs+iDfsixAGekoxE=";
   };
   patches = [ ./equicord-content-warning-settings.patch ];
   bunDepsHash = "sha256-hJ6DkXB47rtWxuGFz57ZzL+jjaET6wktZhfRQ8+g95I=";

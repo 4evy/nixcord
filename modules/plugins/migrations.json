@@ -3534,6 +3534,61 @@
     {
       "from": [
         "timelessClips",
+        "forceAutoClips"
+      ],
+      "to": [
+        "clipsEnhancements",
+        "forceAutoClips"
+      ],
+      "warn": false
+    },
+    {
+      "from": [
+        "timelessClips",
+        "forceAutoMontage"
+      ],
+      "to": [
+        "clipsEnhancements",
+        "forceAutoMontage"
+      ],
+      "warn": false
+    },
+    {
+      "from": [
+        "timelessClips",
+        "forceDistributedClips"
+      ],
+      "to": [
+        "clipsEnhancements",
+        "forceDistributedClips"
+      ],
+      "warn": false
+    },
+    {
+      "from": [
+        "timelessClips",
+        "forceMediaComments"
+      ],
+      "to": [
+        "clipsEnhancements",
+        "forceMediaComments"
+      ],
+      "warn": false
+    },
+    {
+      "from": [
+        "timelessClips",
+        "removeWatermark"
+      ],
+      "to": [
+        "clipsEnhancements",
+        "removeWatermark"
+      ],
+      "warn": false
+    },
+    {
+      "from": [
+        "timelessClips",
         "richPresenceTagging"
       ],
       "to": [

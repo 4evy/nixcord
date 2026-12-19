@@ -1332,6 +1332,31 @@ in
       description = "When should clips be tagged with the current Rich Presence?";
       default = "whenMatched";
     };
+    "forceAutoClips" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Force enable automatic clips. (restart required)";
+      default = true;
+    };
+    "forceAutoMontage" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Force enable automatic clip montages. (restart required)";
+      default = false;
+    };
+    "forceDistributedClips" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Force enable linking POV clips from other voice channel members. (restart required)";
+      default = false;
+    };
+    "forceMediaComments" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Force enable timestamped comments on clips. (restart required)";
+      default = false;
+    };
+    "removeWatermark" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Remove the Discord watermark from exported and shared clips.";
+      default = true;
+    };
   };
   "collapsibleUi" = {
     enable = lib.options.mkEnableOption "Native collapsible channel, member, chat button, and user area surfaces. (Equicord-only)";
@@ -2633,6 +2658,11 @@ in
       ];
       description = "Size of the emojis when sending\n\nValues: 16 = 16px, 32 = 32px, 48 = 48px, 56 = 56px, 64 = 64px, 96 = 96px, 128 = 128px, 160 = 160px, 256 = 256px, 512 = 512px, 1024 = 1024px";
       default = 48;
+    };
+    "enableClipsBypass" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Allow using Clips without Nitro (restart required)";
+      default = true;
     };
     "enableEmojiBypass" = lib.options.mkOption {
       type = lib.types.bool;
