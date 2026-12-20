@@ -4,7 +4,7 @@
   brotli,
   bun,
   expiryPatcher,
-  patchStandalone,
+  patchHost,
   patcher,
   src,
   version,
@@ -20,7 +20,7 @@ stdenvNoCC.mkDerivation {
   nativeBuildInputs = [
     brotli
   ]
-  ++ lib.lists.optionals patchStandalone [
+  ++ lib.lists.optionals patchHost [
     bun
     expiryPatcher
   ];
@@ -39,7 +39,7 @@ stdenvNoCC.mkDerivation {
       fi
       ln -s DiscordDevelopment "$out/bin/discord-phoenix"
     fi
-    ${lib.strings.optionalString patchStandalone ''
+    ${lib.strings.optionalString patchHost ''
       bun ${../patch/patch.ts} ${patcher} "$hostPath" ${
         if stdenvNoCC.hostPlatform.isx86_64 then "x86_64" else "arm64-v8a"
       }

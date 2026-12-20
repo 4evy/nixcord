@@ -170,12 +170,12 @@ config.plugins.moonlight = {
               Patches, Linux FHS, and running both clients
             </summary>
             <p class={paragraphClass}>
-              Phoenix ships unpatched. For standalone account access and
-              build expiry patches, enable
+              Phoenix ships unpatched. To apply the account access and
+              build expiry patches with or without Equicord-2, enable
               <a class={linkClass} href="#opt-programs.nixcord.discord.phoenix.patch.enable">
-                <code>discord.phoenix.patch.enable</code></a>
-              or run the patched package.
-              The patched package may lag behind the unpatched release.
+                <code>discord.phoenix.patch.enable</code></a>.
+              Patched builds may lag behind the unpatched release.
+              To try patched Phoenix without a mod, run:
             </p>
             <CodeBlock code="nix run github:4evy/nixcord#discord-phoenix-patched" language="shell" compact wrap />
             <p class={paragraphClass}>
@@ -202,7 +202,7 @@ config.plugins.moonlight = {
         <strong>User Settings → Sunbird Settings</strong>.
       </p>
       <p class={noteClass}>
-        Sunbird replaces the standalone patch. Nixcord selects a
+        Sunbird provides its own patches. Nixcord selects a
         compatible Phoenix build and reapplies your
         settings on activation. Electron settings, Quick CSS, and Vencord
         or Equicord plugins don’t transfer.

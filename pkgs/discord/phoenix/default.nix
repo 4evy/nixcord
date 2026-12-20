@@ -30,10 +30,8 @@ let
       "${equicordPhoenix}/lib/libequicord${stdenvNoCC.hostPlatform.extensions.sharedLibrary}"
     else
       null;
-  patchStandalone = withPatches && !withRuntime;
-  sources = lib.trivial.importJSON (
-    if patchStandalone then ./patched-sources.json else ./sources.json
-  );
+  patchHost = withPatches && !withSunbird;
+  sources = lib.trivial.importJSON (if patchHost then ./patched-sources.json else ./sources.json);
   useSunbirdSource = withSunbird && sunbird ? phoenixSource;
   selectedChannel =
     if useSunbirdSource then
@@ -122,22 +120,19 @@ mkPackage (
     };
     meta = {
       description =
-        if patchStandalone then
-          "Discord's native Phoenix desktop client with its account access gate patched"
-        else if withRuntime then
-          "Discord's native Phoenix desktop client with the ${runtimeName} plugin runtime"
-        else
-          "Discord's native Phoenix desktop client";
+        "Discord's native Phoenix desktop client"
+        + lib.strings.optionalString withRuntime " with the ${runtimeName} plugin runtime"
+        + lib.strings.optionalString patchHost " (patched)";
       longDescription =
-        if patchStandalone then
-          ''
-            The host is patched so every account access gate evaluator returns true
-            instead of checking the account's Phoenix experiments.
-          ''
-        else if withRuntime then
-          "Loads ${runtimeName} from the Nix store."
+        if !withRuntime && !patchHost then
+          "Uses Discord's original account eligibility and build expiry checks."
         else
-          "Uses Discord's original account eligibility and build expiry checks.";
+          lib.strings.optionalString withRuntime ''
+            Loads ${runtimeName} from the Nix store.
+          ''
+          + lib.strings.optionalString patchHost ''
+            The host is patched to skip account eligibility and build expiry checks.
+          '';
       homepage = "https://discord.com/";
       license = lib.licenses.unfree;
       sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
@@ -155,7 +150,7 @@ mkPackage (
             meta = finalAttrs.meta // {
               mainProgram = "discord-phoenix";
             };
-            inherit patchStandalone;
+            inherit patchHost;
             patcher = fetchFromGitHub (lib.trivial.importJSON ./patcher.json);
             inherit (callPackage ../../sunbird { }) expiryPatcher;
           }
@@ -206,7 +201,7 @@ mkPackage (
       }
       // lib.attrsets.optionalAttrs (channel == null && !withRuntime) {
         updateScript = lib.meta.getExe (
-          callPackage (if patchStandalone then ./update/patched.nix else ./update/stock.nix) { }
+          callPackage (if patchHost then ./update/patched.nix else ./update/stock.nix) { }
         );
       };
   }

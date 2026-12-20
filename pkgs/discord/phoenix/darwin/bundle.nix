@@ -8,7 +8,7 @@
   lib,
   python3,
   rcodesign,
-  patchStandalone,
+  patchHost,
   patcher,
   runtimeLibrary,
   withSunbird,
@@ -19,7 +19,7 @@
 }:
 let
   withRuntime = runtimeLibrary != null;
-  signPatchedApp = patchStandalone || withRuntime;
+  signPatchedApp = patchHost || withRuntime;
   # Sunbird restarts via open(1); Equicord attaches only after malloc re-exec
   runtimeEnv =
     if withSunbird then
@@ -74,7 +74,7 @@ stdenvNoCC.mkDerivation {
     insert-dylib
     rcodesign
   ]
-  ++ lib.lists.optionals patchStandalone [
+  ++ lib.lists.optionals patchHost [
     bun
     expiryPatcher
   ];
@@ -109,7 +109,7 @@ stdenvNoCC.mkDerivation {
     )
     executable="$app/Contents/MacOS/$binaryName"
     test -x "$executable"
-    ${lib.strings.optionalString patchStandalone ''
+    ${lib.strings.optionalString patchHost ''
       bun ${../patch/patch.ts} ${patcher} "$executable" arm64-v8a
       phoenix-patch-expiry "$executable"
     ''}

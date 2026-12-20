@@ -83,7 +83,7 @@ let
             // lib.attrsets.optionalAttrs (phoenix.clientMod == "equicord") {
               equicordPhoenix = phoenix.equicord.package;
             }
-            // lib.attrsets.optionalAttrs (phoenix.patch.enable && phoenix.clientMod == null) {
+            // lib.attrsets.optionalAttrs (phoenix.patch.enable && phoenix.clientMod != "sunbird") {
               withPatches = true;
             }
             // lib.attrsets.optionalAttrs (phoenix.commandLineArgs != [ ]) {

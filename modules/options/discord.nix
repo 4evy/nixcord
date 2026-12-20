@@ -148,10 +148,10 @@ in
         '';
       };
       patch.enable = lib.options.mkEnableOption ''
-        the standalone Discord Phoenix account access and build expiry patches.
-        The patched client uses a separate compatibility pin and may lag
-        behind the unpatched client. This option has no effect when Sunbird
-        or Equicord is enabled
+        the account access and build expiry patches for standalone Phoenix
+        or Phoenix with Equicord-2. The patched client uses a separate
+        compatibility pin and may lag behind the unpatched client.
+        This option has no effect when Sunbird is enabled
       '';
       package = lib.options.mkOption {
         type = lib.types.package;
