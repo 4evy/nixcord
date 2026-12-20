@@ -13,7 +13,6 @@
   hasKrispModule,
   krispModule,
   patchVoiceKrisp,
-  krispRuntimePath,
   ...
 }:
 assert (patchLauncher == null) == (launcherPath == null);
@@ -45,10 +44,9 @@ lib.strings.optionalString withOpenASAR ''
 + lib.strings.optionalString (!withOpenASAR) ''
   host_asar="${resourcesDir}/${if mod != null then "_app.asar" else "app.asar"}"
   ${lib.meta.getExe asar} extract "$host_asar" discord-host-asar
-  ${lib.meta.getExe patchStockUpdater} discord-host-asar/bundle.js
-  ${lib.strings.optionalString (patchLauncher != null) ''
-    ${lib.meta.getExe patchLauncher} host discord-host-asar/bundle.js "${launcherPath}"
-  ''}
+  ${lib.meta.getExe patchStockUpdater} discord-host-asar/bundle.js ${
+    lib.strings.optionalString (launcherPath != null) ''"${launcherPath}"''
+  }
   rm "$host_asar"
   ${lib.meta.getExe asar} pack discord-host-asar "$host_asar"
   rm --recursive discord-host-asar
@@ -69,7 +67,5 @@ lib.strings.optionalString withOpenASAR ''
   cp --recursive "${krispModule}/." "${modulesDir}/discord_krisp/"
   chmod --recursive u+w "${modulesDir}/discord_krisp"
 
-  ${lib.meta.getExe patchVoiceKrisp} \
-    "${modulesDir}/discord_voice/index.js" \
-    ${lib.strings.escapeShellArg krispRuntimePath}
+  ${lib.meta.getExe patchVoiceKrisp} "${modulesDir}/discord_voice/index.js"
 ''

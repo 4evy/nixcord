@@ -132,11 +132,6 @@ stdenv.mkDerivation (
       krispSrc = moduleSrcs.discord_krisp;
       patchKrispIndex = patchTools.krisp.index;
     };
-    krispDataDir =
-      if isLinux then
-        "process.env.XDG_CONFIG_HOME || require('path').join(require('os').homedir(), '.config')"
-      else
-        "require('path').join(require('os').userInfo().homedir, 'Library', 'Application Support')";
 
     platformArgs = {
       inherit
@@ -212,7 +207,6 @@ stdenv.mkDerivation (
         patchStockUpdater = patchTools.updater;
         patchLauncher = patchTools.launcher;
         patchVoiceKrisp = patchTools.krisp.voice;
-        krispRuntimePath = "require('path').join(process.env.DISCORD_USER_DATA_DIR || ${krispDataDir}, '${configDirName}', '${version}', 'modules', 'discord_krisp')";
         launcherPath = "$out/${layout.executable}";
         openasar = patchedOpenasar;
         resourcesDir = "$out/${layout.resourcesDir}";

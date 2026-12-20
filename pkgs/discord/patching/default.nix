@@ -66,6 +66,7 @@ in
       updater = mkPatcher {
         name = "patch-discord-updater";
         script = "updater/main.ts";
+        extraArgs = [ stdenv.hostPlatform.parsed.kernel.name ];
       };
       launcher = mkPatcher {
         name = "patch-discord-launcher";

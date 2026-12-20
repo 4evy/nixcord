@@ -1,41 +1,42 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import type * as Ast from 'typescript/ast';
-import type * as NodeFactory from 'typescript/ast/factory';
 import type { API as NativeAPI } from 'typescript/async';
 import type * as FileSystem from 'typescript/fs';
 
 export type Edit = {
   node: Ast.Node;
-  value: string | Ast.Node | readonly Ast.Node[];
+  value: string;
 };
+
+type Guard<T extends Ast.Node> = (node: Ast.Node) => node is T;
+
+export interface Bundle extends AsyncDisposable {
+  file: Ast.SourceFile;
+  Node: typeof Ast;
+  SyntaxKind: typeof Ast.SyntaxKind;
+  one<T>(nodes: readonly T[], description: string): T;
+  descendantsOfKind<T extends Ast.Node>(root: Ast.Node, matches: Guard<T>): T[];
+  firstAncestor<T extends Ast.Node>(node: Ast.Node, matches: Guard<T>): T | undefined;
+  referenceName(node: Ast.Node): string | undefined;
+  values(root: Ast.Node, name: string): Ast.Expression[];
+  rewrite(root: Ast.Node, changes: readonly Edit[]): string;
+  apply(changes: readonly Edit[]): Promise<void>;
+}
 
 // Select from a native snapshot, apply source spans in one batch, then validate
 // the replacement snapshot before writing anything back to the bundle
-export async function bundle(
-  nativePath: string,
-  filename: string,
-  expressions: readonly string[] = []
-) {
+export async function bundle(nativePath: string, filename: string): Promise<Bundle> {
   // Nix supplies runtime-selected compiler modules outside the script source
   const { API }: { API: typeof NativeAPI } = await import(nativePath);
   const Node: typeof Ast = await import(resolve(dirname(nativePath), '../../ast/index.js'));
-  const nodeFactory: typeof NodeFactory = await import(
-    resolve(dirname(nativePath), '../../ast/factory.generated.js')
-  );
   const { createFileSystemLayer }: typeof FileSystem = await import(
     resolve(dirname(nativePath), '../fs.js')
   );
   const { SyntaxKind } = Node;
   filename = resolve(filename);
   const config = resolve(dirname(filename), '.nixcord-patch.json');
-  const expressionFiles = new Map(
-    expressions.map((expression, i) => [
-      resolve(dirname(filename), `.nixcord-expression-${i}.js`),
-      `(${expression}\n);`,
-    ])
-  );
-  let text = readFileSync(filename, 'utf8');
+  const text = readFileSync(filename, 'utf8');
   const api = new API({ cwd: dirname(filename) });
   const fileSystem = createFileSystemLayer([
     [filename, text],
@@ -43,10 +44,9 @@ export async function bundle(
       config,
       JSON.stringify({
         compilerOptions: { allowJs: true, noLib: true, noResolve: true, noEmit: true },
-        files: [filename, ...expressionFiles.keys()],
+        files: [filename],
       }),
     ],
-    ...expressionFiles,
   ]);
   await using resources = new AsyncDisposableStack();
   resources.defer(() => api.close());
@@ -56,52 +56,33 @@ export async function bundle(
   );
   const project = snapshot.getConfiguredProject(config)!;
   const file = (await project.program.getSourceFile(filename))!;
-  async function validate(program: typeof project.program, path = filename): Promise<void> {
-    const diagnostics = await program.getSyntacticDiagnostics(path);
+  async function validate(program: typeof project.program): Promise<void> {
+    const diagnostics = await program.getSyntacticDiagnostics(filename);
     if (diagnostics.length)
-      throw new Error(`${path}: ${diagnostics.map((d) => d.text).join('\n')}`);
+      throw new Error(`${filename}: ${diagnostics.map((d) => d.text).join('\n')}`);
   }
-  const parsedExpressions: Ast.Expression[] = [];
   await validate(project.program);
-  for (const path of expressionFiles.keys()) {
-    await validate(project.program, path);
-    const expressionFile = (await project.program.getSourceFile(path))!;
-    const statement = one(expressionFile.statements, 'runtime expression statement');
-    if (
-      !Node.isExpressionStatement(statement) ||
-      !Node.isParenthesizedExpression(statement.expression)
-    )
-      throw new Error(`${path}: expected a single expression`);
-    parsedExpressions.push(statement.expression);
-  }
 
   function one<T>(nodes: readonly T[], description: string): T {
     if (nodes.length !== 1)
       throw new Error(`${filename}: expected one ${description}, found ${nodes.length}`);
     return nodes[0];
   }
-  function descendantsOfKind(root: Ast.Node, kind: Ast.SyntaxKind): Ast.Node[] {
-    const nodes: Ast.Node[] = [];
+  function descendantsOfKind<T extends Ast.Node>(root: Ast.Node, matches: Guard<T>): T[] {
+    const nodes: T[] = [];
     const visit = (node: Ast.Node): void => {
       node.forEachChild((child) => {
-        if (child.kind === kind) nodes.push(child);
+        if (matches(child)) nodes.push(child);
         visit(child);
       });
     };
     visit(root);
     return nodes;
   }
-  function expectKind<K extends Ast.SyntaxKind>(node: Ast.Node, kind: K): Ast.Node {
-    if (node.kind !== kind) throw new Error(`${filename}: unexpected ${SyntaxKind[node.kind]}`);
-    return node;
-  }
-  function firstAncestor(node: Ast.Node, kind: Ast.SyntaxKind): Ast.Node | undefined {
+  function firstAncestor<T extends Ast.Node>(node: Ast.Node, matches: Guard<T>): T | undefined {
     for (let parent = node.parent; parent; parent = parent.parent)
-      if (parent.kind === kind) return parent;
+      if (matches(parent)) return parent;
     return undefined;
-  }
-  function parentOf(node: Ast.Node, kind: Ast.SyntaxKind): Ast.Node {
-    return expectKind(node.parent, kind);
   }
   function referenceName(node: Ast.Node): string | undefined {
     if (Node.isIdentifier(node)) return node.text;
@@ -112,55 +93,49 @@ export async function bundle(
     return undefined;
   }
   function values(root: Ast.Node, name: string): Ast.Expression[] {
-    return descendantsOfKind(root, SyntaxKind.BinaryExpression)
-      .filter(Node.isBinaryExpression)
+    return descendantsOfKind(root, Node.isBinaryExpression)
       .filter(
         (node) =>
           node.operatorToken.kind === SyntaxKind.EqualsToken && referenceName(node.left) === name
       )
       .map((node) => node.right);
   }
+  function rewrite(root: Ast.Node, changes: readonly Edit[]): string {
+    let pos = root === file ? 0 : root.getStart();
+    let result = '';
+    const edits =
+      changes.length > 1
+        ? changes.toSorted((a, b) => a.node.getStart() - b.node.getStart())
+        : changes;
+    for (const { node, value } of edits) {
+      const start = node.getStart();
+      if (start < pos || node.end > root.end)
+        throw new Error(`${filename}: overlapping or out-of-bounds bundle patches`);
+      result += text.slice(pos, start) + value;
+      pos = node.end;
+    }
+    return result + text.slice(pos, root.end);
+  }
+
   const ownedResources = resources.move();
   async function apply(changes: readonly Edit[]): Promise<void> {
-    const replacements = changes.toSorted((a, b) => a.node.getStart() - b.node.getStart());
-    for (let i = 1; i < replacements.length; i++)
-      if (replacements[i].node.getStart() < replacements[i - 1].node.end)
-        throw new Error(`${filename}: overlapping bundle patches`);
-    const edits = await Promise.all(
-      replacements.map(async ({ node, value }) => ({
-        node,
-        text:
-          typeof value === 'string'
-            ? value
-            : (
-                await Promise.all(
-                  (Array.isArray(value) ? value : [value]).map((replacement) =>
-                    api.printer.printNode(replacement)
-                  )
-                )
-              ).join('\n'),
-      }))
-    );
-    for (const edit of edits.toReversed())
-      text = text.slice(0, edit.node.getStart()) + edit.text + text.slice(edit.node.end);
-    await api.runWithTemporaryFileUpdate(snapshot, filename, text, async (replacement) => {
+    const patched = rewrite(file, changes);
+    await api.runWithTemporaryFileUpdate(snapshot, filename, patched, async (replacement) => {
       await validate(replacement.getConfiguredProject(config)!.program);
     });
-    writeFileSync(filename, text);
+    writeFileSync(filename, patched);
   }
   return {
     [Symbol.asyncDispose]: () => ownedResources.disposeAsync(),
     file,
     Node,
-    nodeFactory,
-    parsedExpressions,
+    rewrite,
     SyntaxKind,
     values,
     one,
     referenceName,
     apply,
     descendantsOfKind,
-    parentOf,
     firstAncestor,
   };
 }
