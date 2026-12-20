@@ -383,15 +383,6 @@
         "version": "0.1.0"
       }
     },
-    "role-color-messages": {
-      "description": "Tints chat messages with the author's highest colored role",
-      "format": "wasm",
-      "platforms": [],
-      "registry": {
-        "hash": "sha256:cdbf27ba96cb37be53d611b9d36fad1a8dfea9e705890451232fb8da26871386",
-        "version": "0.1.0"
-      }
-    },
     "scroll-speed-fix": {
       "description": "Fixes slow mouse wheel scrolling in messages and DMs when Discord is zoomed in (Linux desktop)",
       "format": "wasm",
@@ -539,5 +530,6 @@
       "platforms": []
     }
   },
+  "registryRev": "e00583ee35548f71f188f20b6ea9fa538bf7df2c",
   "version": "0.8.5"
 }

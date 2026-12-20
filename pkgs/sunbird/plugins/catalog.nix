@@ -9,7 +9,7 @@
 }:
 let
   catalog = lib.trivial.importJSON ./catalog.json;
-  origins = import ./origins.nix;
+  origins = import ./origins.nix catalog.registryRev;
   archive = fetchurl {
     url = "https://github.com/sunbird-tools/sunbird/releases/download/v${catalog.version}/site.tar.gz";
     inherit (catalog) hash;

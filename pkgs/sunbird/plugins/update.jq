@@ -51,5 +51,5 @@ if length != 1 or ($registry | length != 1) then error("Expected one index per s
 | (.[0] | site_plugins) as $site
 | ($registry[0] | registry_plugins) as $external
 | ($site + $external | with_entries(select(.value != null))) as $plugins
-| {version: $version, hash: $hash, plugins: $plugins}
+| {version: $version, hash: $hash, registryRev: $registryRev, plugins: $plugins}
 | if .plugins == {} then error("Empty plugin catalog") end

@@ -106,15 +106,14 @@ writeShellApplication {
       tar -xOf "$(jq -er .storePath <<<"$archive")" plugins/index.json > "$site"
     fi
 
-    # Official plugins are published independently of the site release
-    for origin in ${lib.strings.escapeShellArgs (import ./plugins/origins.nix)}; do
-      if curl --disable --fail --silent --show-error --location --max-time 30 \
-        --output "$work/registry.json" "$origin/index.json"; then
-        break
-      fi
-      rm -f "$work/registry.json"
-    done
-    jq -esS --arg version "$version" --arg hash "$hash" \
+    # Pages can drop old releases. Pin the index and its Wasm to one snapshot
+    git clone --quiet --single-branch --no-checkout \
+      https://github.com/sunbird-tools/plugins.git "$work/history"
+    registryRev=$(git -C "$work/history" ls-remote --exit-code origin refs/heads/registry | cut -f1)
+    curl --disable --fail --silent --show-error --retry 2 --max-time 30 \
+      --output "$work/registry.json" \
+      "https://raw.githubusercontent.com/sunbird-tools/plugins/$registryRev/index.json"
+    jq -esS --arg version "$version" --arg hash "$hash" --arg registryRev "$registryRev" \
       --arg runtime "$(<"$work/runtime-version")" --slurpfile registry "$work/registry.json" \
       -f ${./plugins/update.jq} "$site" > "$work/catalog.json"
 
@@ -125,8 +124,6 @@ writeShellApplication {
 
     # Registry releases have no per-plugin tags. Match the manifest version in
     # source history, including when a newer edit hasn't been published yet
-    git clone --quiet --single-branch --no-checkout \
-      https://github.com/sunbird-tools/plugins.git "$work/history"
     jq -r '.plugins | to_entries[] | select(.value.registry) |
       [.key, .value.registry.version] | @tsv' "$work/catalog.json" > "$work/versions"
     while IFS=$'\t' read -r name pluginVersion; do
