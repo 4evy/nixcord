@@ -82,7 +82,8 @@ def flag_arguments(flags_text: str, executable: Path) -> tuple[str, ...]:
 def signature_settings(rcodesign: str, executable: Path) -> SignatureSettings:
     """Read the settings every architecture of `executable` is signed with"""
     output = subprocess.check_output(
-        [rcodesign, "print-signature-info", executable], text=True
+        [rcodesign, "print-signature-info", "--config-file", "/dev/null", executable],
+        text=True,
     )
     settings = []
     for entity in yaml.safe_load(output):
@@ -227,16 +228,9 @@ def main() -> None:
     with TemporaryDirectory() as directory:
         plist = Path(directory) / "main.plist"
         plist.write_bytes(plistlib.dumps(usable))
-        # Seal the app after re-signing media core; leave other nested code alone
-        command = [
-            *sign,
-            "--exclude",
-            "Contents/Frameworks/**",
-            "--exclude",
-            "Contents/Helpers/**",
-            "--entitlements-xml-file",
-            plist,
-        ]
+        # Seal existing nested signatures, including Clips and ONNX under
+        # Contents/MacOS/modules, instead of re-signing them ad hoc
+        command = [*sign, "--exclude", "**", "--entitlements-xml-file", plist]
         for flag in flags:
             command += ["--code-signature-flags", flag]
         subprocess.run([*command, arguments.app], check=True)
