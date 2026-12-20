@@ -15,6 +15,15 @@
 let
   appId = "com.discord.libdiscord";
   runtimeFor = import ./runtime.nix;
+  # The FHS root hides the host's /usr, including local spellcheck dictionaries
+  hostData = [
+    "cursors"
+    "fonts"
+    "hunspell"
+    "icons"
+    "myspell"
+    "pixmaps"
+  ];
 
   # Only the tray process needs GTK's Python bindings and GI search paths
   trayPython = pkgs.stdenvNoCC.mkDerivation {
@@ -104,18 +113,21 @@ in
           ln -sfn "$(readlink /.host-etc/localtime)" /etc/localtime
         fi
         export TZDIR=/usr/share/zoneinfo
-        export GIO_EXTRA_MODULES=/usr/lib/gio/modules''${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}
+        # Keep dconf's giomodule.cache separate from glib-networking's
+        export GIO_EXTRA_MODULES=${pkgs.dconf.lib}/lib/gio/modules:/usr/lib/gio/modules''${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}
       '';
       # Mount points under the read-only /usr for non-NixOS hosts
       extraBuildCommands = ''
-        mkdir -p "$out/usr/share/fonts"
+        for dir in ${lib.strings.escapeShellArgs hostData}; do
+          mkdir -p "$out/usr/share/$dir"
+        done
         touch "$out/usr/lib64/os-release"
       '';
       extraBwrapArgs = [
         "--ro-bind-try /etc/timezone /etc/timezone"
-        "--ro-bind-try /usr/share/fonts /usr/share/fonts"
         "--ro-bind-try /usr/lib/os-release /usr/lib64/os-release"
-      ];
+      ]
+      ++ map (dir: "--ro-bind-try /usr/share/${dir} /usr/share/${dir}") hostData;
       runScript =
         let
           command = lib.strings.escapeShellArgs ([ (lib.meta.getExe unwrapped) ] ++ commandLineArgs);
@@ -143,8 +155,12 @@ in
         ++ runtime.gstPlugins
         ++ runtime.tools
         ++ [
+          # CEF uses GSettings for desktop preferences and proxy discovery
+          p.gsettings-desktop-schemas
           p.mesa
+          p.shared-mime-info
           p.tzdata.out
+          p.xkeyboard-config
         ];
       extraInstallCommands = installDesktop;
     }

@@ -3,6 +3,7 @@
   addDriverRunpath,
   makeShellWrapper,
   mesa,
+  shared-mime-info,
   stdenvNoCC,
   wrapGAppsHook3,
   runtime,
@@ -21,7 +22,8 @@ finalAttrs: {
     makeShellWrapper
     wrapGAppsHook3
   ];
-  buildInputs = runtime.linked ++ runtime.dlopen ++ runtime.gioModules ++ runtime.gstPlugins;
+  # Only the unwrapped payload needs the ELF link dependencies
+  buildInputs = runtime.dlopen ++ runtime.gioModules ++ runtime.gstPlugins;
   installPhase = ''
     runHook preInstall
     mkdir -p "$out/bin" "$out/opt"
@@ -50,6 +52,7 @@ finalAttrs: {
         fi
       ' \
       "''${gappsWrapperArgs[@]}" \
+      --suffix XDG_DATA_DIRS : ${shared-mime-info}/share \
       ${
         lib.strings.optionalString withSunbird ''
           --set SUNBIRD "$out/bin/${finalAttrs.pname}" \
