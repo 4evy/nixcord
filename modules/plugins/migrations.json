@@ -6333,10 +6333,6 @@
       "questButtonIncludedTypes"
     ],
     [
-      "serverListIndicators",
-      "useCompact"
-    ],
-    [
       "showHiddenChannels",
       "defaultAllowedUsersAndRolesDropdownState"
     ],
