@@ -1,13 +1,13 @@
 {
   "aarch64-darwin-canary": {
-    "version": "2.0.102037",
-    "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/osx/arm64/2.0.102037/full.distro",
-    "hash": "sha256:6c85ed1db0b5c8b7ce0f92e4691d6da81bf955514695be9e75464d0aebc7784b"
+    "version": "2.0.102044",
+    "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/osx/arm64/2.0.102044/full.distro",
+    "hash": "sha256:aafbc10277dd382e1448bbf44fc37ba0abe1f584753589fd11b796a9144581df"
   },
   "aarch64-darwin-development": {
-    "version": "2.0.101991",
-    "url": "https://development.dl2.discordapp.net/distro/phoenix/development/osx/arm64/2.0.101991/full.distro",
-    "hash": "sha256:4abe369982a2b29f14d7c49e0ea9c6ec8d41247dd356fe65e67c2886b2733b7f"
+    "version": "2.0.102043",
+    "url": "https://development.dl2.discordapp.net/distro/phoenix/development/osx/arm64/2.0.102043/full.distro",
+    "hash": "sha256:7972bbe2487aa0dd95628c0283d8d2d259f3191e99681fb352540e6ddd48e198"
   },
   "aarch64-darwin-ptb": {
     "version": "2.0.101966",
@@ -25,14 +25,14 @@
     "hash": "sha256:86d0af33f9defaaae2e30450b5edc7518e26c1c74f3fedf28d051ff59846c403"
   },
   "x86_64-linux-canary": {
-    "version": "2.0.102037",
-    "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/linux/x64/2.0.102037/full.distro",
-    "hash": "sha256:e08ccae30e47806b4ab29b5b9d32f9cdd2dd858e3d4512fd1e47bcce3d3d95e1"
+    "version": "2.0.102044",
+    "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/linux/x64/2.0.102044/full.distro",
+    "hash": "sha256:c9fccc0b1d4cf3f21d2ff599ad4ac3dfcdc8901694746b9029e32c39ec241bff"
   },
   "x86_64-linux-development": {
-    "version": "2.0.101991",
-    "url": "https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64/2.0.101991/full.distro",
-    "hash": "sha256:9f61eb27b665b2cdb22d77c286f62041c1a603a37b678565e51e9d8d95f1e141"
+    "version": "2.0.102043",
+    "url": "https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64/2.0.102043/full.distro",
+    "hash": "sha256:7d77c3b393f61941f92a42d99645b19c43b705d450776570ec7ce0a825de6364"
   },
   "x86_64-linux-ptb": {
     "version": "2.0.101966",
