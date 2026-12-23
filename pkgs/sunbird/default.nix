@@ -24,21 +24,17 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "sunbird";
-  version = "0.8.5-unstable-2026-12-19";
+  version = "0.8.7-unstable-2026-12-22";
 
   src = fetchFromGitHub {
     owner = "sunbird-tools";
     repo = "sunbird";
-    rev = "d08d6cd7451eef0c90f2cf50b74970252a40763d";
-    hash = "sha256-MjMDJo8wQ5NnkifqmEsa8hpOSra6MfLt6PFJB+hvcVo=";
+    rev = "6d4f465473cb4c43996e3ddefa3337e1fa5c9082";
+    hash = "sha256-OvbMSr+x5AarOyjpybYNShvOk1EQViOt8rIuJLXfJn4=";
   };
-  cargoHash = "sha256-ZLoqMEOBcPDvxKZcAxm55BOBfOoasJi75qXIefVyZaE=";
+  cargoHash = "sha256-pO0d2CAreY1nh26xJgB8BdYZzVDtVvD0Ktewx2z2104=";
 
-  patches = [
-    ./external-launcher.patch
-    ./expiry-locator.patch
-  ]
-  ++ lib.lists.optional isDarwin ./darwin-pulley.patch;
+  patches = [ ./external-launcher.patch ] ++ lib.lists.optional isDarwin ./darwin-pulley.patch;
   patchFlags = [
     "-p1"
     "--fuzz=0"
@@ -92,13 +88,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     # Share the source and vendored crates without shipping the plugin runtime
     expiryPatcher = rustPlatform.buildRustPackage {
       pname = "phoenix-patch-expiry";
-      inherit (finalAttrs)
-        version
-        src
-        cargoDeps
-        patchFlags
-        ;
-      patches = [ ./expiry-locator.patch ];
+      inherit (finalAttrs) version src cargoDeps;
       nativeBuildInputs = lib.lists.optional isLinux clang;
       postPatch = ''
         install -Dm644 ${./patch-expiry.rs} crates/sigs/src/bin/phoenix-patch-expiry.rs

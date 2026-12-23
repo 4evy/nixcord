@@ -1,5 +1,5 @@
 {
-  "hash": "sha256-vBFBAgF/J5qO6DpEYQ6GCUAtp5Q5kuys1qECgP8RVbs=",
+  "hash": "sha256-5wJiVL+6xHqRqLswXAAvhLSCQz463E+mkPTn/P0gGzw=",
   "plugins": {
     "always-expand-roles": {
       "description": "Always expands the role list in profile popouts (Desktop)",
@@ -19,7 +19,7 @@
       "platforms": []
     },
     "better-folders": {
-      "description": "Shows open server folders in a column beside the server list and opens or closes folders as you move between servers (Desktop)",
+      "description": "Shows open folders in a sidebar, opens or closes them as you switch servers, and offers plain or custom folder icons (Desktop)",
       "format": "wasm",
       "platforms": [
         "desktop"
@@ -73,10 +73,12 @@
         "desktop"
       ]
     },
-    "custom-folder-icons": {
-      "description": "Shows a picture from a link in place of a server folder's grid of server icons (Desktop, links only)",
+    "custom-sounds": {
+      "description": "Silences or replaces individual Discord sounds. Restart Discord to change a sound that already played (Desktop)",
       "format": "wasm",
-      "platforms": []
+      "platforms": [
+        "desktop"
+      ]
     },
     "dearrow": {
       "description": "Replaces YouTube titles and thumbnails in embeds using DeArrow",
@@ -109,13 +111,20 @@
       "format": "wasm",
       "platforms": []
     },
+    "fake-profile-themes": {
+      "description": "Shows custom profile theme colors encoded in invisible 3y3 text in a bio",
+      "format": "wasm",
+      "platforms": [
+        "desktop"
+      ]
+    },
     "fakenitro": {
       "description": "Unlocks Nitro stream quality, themes and app icons, sends custom emojis and stickers as links, and renders fake emojis, stickers, and GIFs as real ones",
       "format": "wasm",
       "platforms": [],
       "registry": {
-        "hash": "sha256:317fff8758eec87b03caa5b874892158c9fbf1fd54f8b87dad647024793907ec",
-        "version": "0.7.8"
+        "hash": "sha256:d87ded8bbba2f556e4afe2d039689d89fe0ba23b3058e3b88a2f1aa1069c4c98",
+        "version": "0.7.9"
       }
     },
     "favorite-anything": {
@@ -180,10 +189,29 @@
       "format": "wasm",
       "platforms": []
     },
+    "hide-media": {
+      "description": "Hides attachments, link previews and stickers until you show them",
+      "format": "wasm",
+      "platforms": []
+    },
+    "horizontal-server-list": {
+      "description": "Shows the server list in a row across the top or bottom of the window",
+      "format": "wasm",
+      "platforms": [
+        "desktop"
+      ]
+    },
     "ignore-calls": {
       "description": "Silences incoming calls from people or DMs you pick, or every call",
       "format": "wasm",
       "platforms": []
+    },
+    "image-zoom": {
+      "description": "Hold the left mouse button over an image or GIF in the media viewer. Scroll to zoom, or hold Shift and scroll to resize the lens.",
+      "format": "wasm",
+      "platforms": [
+        "linux-x86_64"
+      ]
     },
     "keyword-notify": {
       "description": "Notifies you when someone says one of your keywords or regexes in the servers you pick",
@@ -201,6 +229,17 @@
         "desktop"
       ]
     },
+    "mention-avatars": {
+      "description": "Shows avatars in user mentions and role icons in role mentions",
+      "format": "wasm",
+      "platforms": [
+        "macos-arm64"
+      ],
+      "registry": {
+        "hash": "sha256:53b1b06ae153e67310f082fad182555e5c73c6a9f1efde8b4b107cf2e2bca2c3",
+        "version": "0.1.0"
+      }
+    },
     "message-latency": {
       "description": "Marks messages that took long to send with a clock in their header",
       "format": "wasm",
@@ -211,8 +250,8 @@
       "format": "wasm",
       "platforms": [],
       "registry": {
-        "hash": "sha256:c714ad438e90b32993dee91b39f234cd9581b8308cd32c46e43d399bbd347f0d",
-        "version": "0.4.20"
+        "hash": "sha256:5983e28917542157b2886c381d21f3fe7cfe77046de87ac62019e22f6d3ce07e",
+        "version": "0.5.0"
       }
     },
     "message-tags": {
@@ -298,23 +337,16 @@
       ]
     },
     "permissions-viewer": {
-      "description": "Shows someone's roles and permissions on a server and in a channel",
+      "description": "View the permissions a user or channel has, and the roles of a server",
       "format": "wasm",
       "platforms": [],
       "registry": {
-        "hash": "sha256:50f48890362ff60b2815ad97a562515fd223c6e2546e90f6a4406691bb3fab49",
-        "version": "1.0.3"
+        "hash": "sha256:52a3e3c9955e4a2088cb1e51d3097e2d0bba19d643ab3d080228980a7131fd30",
+        "version": "1.1.0"
       }
     },
     "pin-dms": {
       "description": "Pin private channels and group DMs into collapsible colored categories",
-      "format": "wasm",
-      "platforms": [
-        "desktop"
-      ]
-    },
-    "plain-folder-icons": {
-      "description": "Shows a plain folder icon on collapsed server folders instead of their servers' icons (Desktop)",
       "format": "wasm",
       "platforms": [
         "desktop"
@@ -329,13 +361,18 @@
         "version": "1.0.5"
       }
     },
+    "preview-message": {
+      "description": "Adds a button that shows how the message you are typing will look, as your other plugins would send it",
+      "format": "wasm",
+      "platforms": []
+    },
     "questify": {
       "description": "Notifies you of new and finished quests, and hides the ones you don't want",
       "format": "wasm",
       "platforms": []
     },
     "quick-delete": {
-      "description": "Adds a message action that deletes your message without asking to confirm",
+      "description": "Deletes messages without asking to confirm",
       "format": "wasm",
       "platforms": []
     },
@@ -375,12 +412,12 @@
       }
     },
     "role-color-everywhere": {
-      "description": "Tints chat messages with the author's highest colored role",
+      "description": "Colors mentions, role headers, voice users, reactions, poll voters and message text",
       "format": "wasm",
       "platforms": [],
       "registry": {
-        "hash": "sha256:cdbf27ba96cb37be53d611b9d36fad1a8dfea9e705890451232fb8da26871386",
-        "version": "0.1.0"
+        "hash": "sha256:24479073495754d1ec08e56d4aeae0e01b5a2ac1459a6469597cd99b0db3bd15",
+        "version": "0.3.0"
       }
     },
     "scroll-speed-fix": {
@@ -409,8 +446,8 @@
         "desktop"
       ],
       "registry": {
-        "hash": "sha256:d418ecda1cab62dd41f894c6521e6956cb19da1e9735527f54f96349fff206c9",
-        "version": "1.0.6"
+        "hash": "sha256:e479d6d3e634f91cdadef1a84738fdbf0a0d2bb6ec9974dca45635a3270c2751",
+        "version": "1.0.8"
       }
     },
     "server-list-indicators": {
@@ -530,6 +567,6 @@
       "platforms": []
     }
   },
-  "registryRev": "e00583ee35548f71f188f20b6ea9fa538bf7df2c",
-  "version": "0.8.5"
+  "registryRev": "8d75acc42009c98a24bdf2184b85aaddb32cbb99",
+  "version": "0.8.7"
 }

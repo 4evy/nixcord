@@ -27,25 +27,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Machine::Arm => return Err("expected a 64-bit Phoenix host".into()),
     };
     let image = binary.image();
-    let found = build_expiry::state(&Index::new(image, isa))?;
-    // Reuse the host's own no-expiry return path, including its calling ABI
-    let tail = image
-        .read(found.tail, found.len)
-        .ok_or("unmapped expiry tail")?;
+    let states = build_expiry::state(&Index::new(image, isa))?;
     let file_offset = |addr| match &binary {
         BinaryFile::Elf(elf) => elf.file_offset(addr),
         BinaryFile::MachO(macho) => macho.file_offset(addr),
         BinaryFile::Pe(_) => None,
     };
-    let offset = file_offset(found.state).ok_or("unbacked expiry state")?;
-    if file_offset(found.state + tail.len() - 1)
-        != Some(offset + tail.len() - 1)
-    {
-        return Err("expiry state is not contiguous in the file".into());
-    }
     let mut host = fs::OpenOptions::new().write(true).open(path)?;
-    host.seek(SeekFrom::Start(offset as u64))?;
-    host.write_all(tail)?;
-    println!("Disabled Phoenix build expiry at file offset {offset:#x}");
+    // The enforcement check and the UI status can have different return ABIs
+    for found in states {
+        let tail = image
+            .read(found.tail, found.len)
+            .ok_or("unmapped expiry tail")?;
+        let offset = file_offset(found.state).ok_or("unbacked expiry state")?;
+        if file_offset(found.state + tail.len() - 1)
+            != Some(offset + tail.len() - 1)
+        {
+            return Err("expiry state is not contiguous in the file".into());
+        }
+        host.seek(SeekFrom::Start(offset as u64))?;
+        host.write_all(tail)?;
+        println!("Disabled Phoenix build expiry at file offset {offset:#x}");
+    }
     Ok(())
 }

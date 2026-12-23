@@ -14,7 +14,7 @@ Discord (for example for Safe Mode or restart-required plugins).
           log::info!(
 --- a/crates/ui-desktop/src/lib.rs
 +++ b/crates/ui-desktop/src/lib.rs
-@@ -446,22 +446,31 @@
+@@ -561,22 +561,31 @@
  /// The installed Sunbird launcher, when there is one.
  #[must_use]
  pub fn launcher() -> Option<PathBuf> {
@@ -53,8 +53,8 @@ Discord (for example for Safe Mode or restart-required plugins).
  static NOTIFICATION_HANDLER: OnceLock<fn(&str, &str)> = OnceLock::new();
 --- a/crates/ui-desktop/src/linux.rs
 +++ b/crates/ui-desktop/src/linux.rs
-@@ -509,5 +509,6 @@
- fn start_indicator() -> Result<(), Error> {
+@@ -568,5 +568,6 @@
+    static STARTS: AtomicU64 = AtomicU64::new(0);
 -   let mut python = Command::new("python3");
 +   let interpreter = env::var_os("SUNBIRD_TRAY_PYTHON").unwrap_or_else(|| "python3".into());
 +   let mut python = Command::new(interpreter);

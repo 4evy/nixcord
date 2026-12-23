@@ -69,6 +69,11 @@
       "description": "Switching to a server in a closed folder opens that folder",
       "default": false
     },
+    "plainFolderIcons": {
+      "type": "bool",
+      "description": "Show a plain icon on collapsed folders without a custom picture",
+      "default": false
+    },
     "sidebar": {
       "type": "bool",
       "description": "Show open folders in a column beside the server list",
@@ -196,6 +201,13 @@
       "default": "W, L, OK, YES, NO"
     }
   },
+  "fake-profile-themes": {
+    "nitroFirst": {
+      "type": "bool",
+      "description": "Keep a profile's own theme colors when it has them",
+      "default": true
+    }
+  },
   "fakenitro": {
     "emojiSize": {
       "type": "enum",
@@ -306,6 +318,11 @@
       "description": "Preset replacement domain",
       "default": "kkinstagram.com"
     },
+    "received": {
+      "type": "bool",
+      "description": "Preview other people's links, including history (not on iOS, and history only with one account signed in). Mirrors, sites, media hosts and redirect destinations can see your IP address",
+      "default": false
+    },
     "tiktok": {
       "type": "bool",
       "description": "Rewrite tiktok.com links",
@@ -395,6 +412,64 @@
       "default": false
     }
   },
+  "hide-media": {
+    "attachments": {
+      "type": "bool",
+      "description": "Hide uploaded files, images and videos",
+      "default": true
+    },
+    "clickToShow": {
+      "type": "bool",
+      "description": "A click on a hidden message shows its media. Off, use Show media in the message menu, and links in hidden messages open as usual",
+      "default": true
+    },
+    "hideAutomatically": {
+      "type": "bool",
+      "description": "Hide the media of every new message. Off, only messages you hide from their menu stay hidden",
+      "default": true
+    },
+    "ignoreOwnMessages": {
+      "type": "bool",
+      "description": "Leave the media of messages you sent",
+      "default": false
+    },
+    "previews": {
+      "type": "bool",
+      "description": "Hide the previews under links, embeds included",
+      "default": true
+    },
+    "stickers": {
+      "type": "bool",
+      "description": "Hide stickers",
+      "default": true
+    }
+  },
+  "horizontal-server-list": {
+    "alignment": {
+      "type": "enum",
+      "values": [
+        "start",
+        "center",
+        "end"
+      ],
+      "description": "Where the servers sit when they do not fill the row",
+      "default": "start"
+    },
+    "position": {
+      "type": "enum",
+      "values": [
+        "top",
+        "bottom"
+      ],
+      "description": "Which edge of the window the servers run along",
+      "default": "top"
+    },
+    "reverse": {
+      "type": "bool",
+      "description": "Starts with Home at the right",
+      "default": false
+    }
+  },
   "ignore-calls": {
     "all": {
       "type": "bool",
@@ -410,6 +485,43 @@
       "type": "bool",
       "description": "Show a toast when a call is silenced, so it isn't missed entirely",
       "default": true
+    }
+  },
+  "image-zoom": {
+    "invertScroll": {
+      "type": "bool",
+      "description": "Scroll up to zoom in or enlarge the lens",
+      "default": true
+    },
+    "nearestNeighbour": {
+      "type": "bool",
+      "description": "Show pixels without smoothing (Windows only)",
+      "default": false
+    },
+    "saveZoomValues": {
+      "type": "bool",
+      "description": "Remember the zoom and lens size after each press",
+      "default": true
+    },
+    "size": {
+      "type": "number",
+      "description": "Lens width in pixels",
+      "default": 100.0
+    },
+    "square": {
+      "type": "bool",
+      "description": "Make the lens square",
+      "default": false
+    },
+    "zoom": {
+      "type": "number",
+      "description": "Magnification",
+      "default": 2.0
+    },
+    "zoomSpeed": {
+      "type": "number",
+      "description": "Change per wheel notch",
+      "default": 0.5
     }
   },
   "keyword-notify": {
@@ -461,10 +573,24 @@
       "description": "When someone hides a message by replacing it with a placeholder, keep the original and mark it silently deleted",
       "default": true
     },
+    "collapseDeleted": {
+      "type": "bool",
+      "description": "Fold deleted messages into one row, like blocked ones. Desktop only",
+      "default": false
+    },
     "daysToKeep": {
       "type": "number",
       "description": "0 keeps it until newer history pushes it out",
       "default": 30.0
+    },
+    "deleteStyle": {
+      "type": "enum",
+      "values": [
+        "text",
+        "overlay"
+      ],
+      "description": "The style of deleted messages",
+      "default": "text"
     },
     "ignoreBots": {
       "type": "bool",
@@ -490,6 +616,11 @@
       "type": "str",
       "description": "User IDs separated by commas or spaces",
       "default": ""
+    },
+    "inlineEdits": {
+      "type": "bool",
+      "description": "Show earlier versions with the message. Clicking \"(edited)\" shows them either way",
+      "default": true
     },
     "keepAcrossRestarts": {
       "type": "bool",
@@ -700,12 +831,12 @@
     },
     "menuAction": {
       "type": "bool",
-      "description": "Add Quick Delete to the message menu",
+      "description": "Skip the confirmation when you press Discord's own Delete",
       "default": true
     },
     "showSuccessToast": {
       "type": "bool",
-      "description": "Show a notification after a message is deleted",
+      "description": "Show a notification after a Backspace click deletes a message",
       "default": false
     }
   },
@@ -771,15 +902,40 @@
     }
   },
   "role-color-everywhere": {
+    "chatMentions": {
+      "type": "bool",
+      "description": "Color user mentions in chat and supported message boxes",
+      "default": true
+    },
     "colorChatMessages": {
       "type": "bool",
       "description": "Tint message text with the author's highest colored role",
+      "default": true
+    },
+    "memberList": {
+      "type": "bool",
+      "description": "Color role headers in the member list",
       "default": true
     },
     "messageSaturation": {
       "type": "number",
       "description": "Share of the role color, from 0 to 100",
       "default": 30.0
+    },
+    "pollResults": {
+      "type": "bool",
+      "description": "Color voters' names in poll results",
+      "default": true
+    },
+    "reactorsList": {
+      "type": "bool",
+      "description": "Color names in the list of people who reacted",
+      "default": true
+    },
+    "voiceUsers": {
+      "type": "bool",
+      "description": "Color names in voice channels",
+      "default": true
     }
   },
   "server-details": {

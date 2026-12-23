@@ -3,14 +3,11 @@ native hooks use MAP_JIT separately from Wasmtime's executable memory
 
 --- a/crates/runtime/src/wasm/mod.rs
 +++ b/crates/runtime/src/wasm/mod.rs
-@@ -445,11 +445,11 @@
-    if cfg!(target_pointer_width = "64") {
-       config.memory_reservation(128 << 20);
-    }
--   // iOS forbids writable executable pages, so it runs Pulley bytecode
--   // there, without the signal handlers native code traps through.
-+   // Run Pulley bytecode where executable pages are restricted, without
-+   // the signal handlers native code traps through.
+@@ -505,9 +505,9 @@
+-   // iOS forbids writable executable pages, and Android before API 29
++   // Apple hardened runtimes restrict executable pages, and Android before API 29
+    // (Android 10) kills the process with SIGSYS on the `membarrier` syscall
+    // Cranelift's aarch64 icache flush calls, so both run Pulley bytecode.
     let pulley = if cfg!(target_pointer_width = "32") {
        Some("pulley32")
 -   } else if cfg!(target_os = "ios") {
