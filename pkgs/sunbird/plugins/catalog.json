@@ -250,8 +250,8 @@
       "format": "wasm",
       "platforms": [],
       "registry": {
-        "hash": "sha256:5983e28917542157b2886c381d21f3fe7cfe77046de87ac62019e22f6d3ce07e",
-        "version": "0.5.0"
+        "hash": "sha256:aa55cd6e10d38d712a82e425bc3c47ee5f4c982f70063f45cff0d604215c47e6",
+        "version": "0.5.1"
       }
     },
     "message-tags": {
@@ -470,8 +470,8 @@
         "macos-arm64"
       ],
       "registry": {
-        "hash": "sha256:d0e089c2cea9ea451a3921ac9c2b6d719344bc80c492427d802b00ce4c4d52e6",
-        "version": "0.2.2"
+        "hash": "sha256:426dd7ce44211dd931a0222f86dd355105ec277043dcb44ed20a3e661b18e40c",
+        "version": "0.2.3"
       }
     },
     "show-all-message-buttons": {
@@ -567,6 +567,6 @@
       "platforms": []
     }
   },
-  "registryRev": "8d75acc42009c98a24bdf2184b85aaddb32cbb99",
+  "registryRev": "90f38cb157c6c4d5fd70c62515db2419060651d4",
   "version": "0.8.7"
 }

@@ -875,6 +875,7 @@
       "transformStickers": "transformStickers",
       "transformCompoundSentence": "transformCompoundSentence",
       "enableStreamQualityBypass": "enableStreamQualityBypass",
+      "enableClipsBypass": "enableClipsBypass",
       "useStickerHyperLinks": "useStickerHyperLinks",
       "useEmojiHyperLinks": "useEmojiHyperLinks",
       "hyperLinkText": "hyperLinkText",
@@ -1134,9 +1135,7 @@
   "greetStickerPicker": {
     "upstreamName": "GreetStickerPicker",
     "settings": {
-      "greetMode": "greetMode",
-      "multiGreetChoices": "multiGreetChoices",
-      "unholyMultiGreetEnabled": "unholyMultiGreetEnabled"
+      "greetMode": "greetMode"
     }
   },
   "guildPickerDumper": {
@@ -2073,7 +2072,8 @@
       "friends": "friends",
       "friendRequestCancels": "friendRequestCancels",
       "servers": "servers",
-      "groups": "groups"
+      "groups": "groups",
+      "roles": "roles"
     }
   },
   "remixRevived": {
@@ -2421,7 +2421,6 @@
   "silentTyping": {
     "upstreamName": "SilentTyping",
     "settings": {
-      "isEnabled": "isEnabled",
       "enabledGlobally": "enabledGlobally",
       "hideChatBoxTypingIndicators": "hideChatBoxTypingIndicators",
       "hideMembersListTypingIndicators": "hideMembersListTypingIndicators",
@@ -2622,6 +2621,7 @@
   "toastNotifications": {
     "upstreamName": "ToastNotifications",
     "settings": {
+      "useDesktopSettings": "useDesktopSettings",
       "position": "position",
       "timeout": "timeout",
       "opacity": "opacity",
@@ -2958,7 +2958,10 @@
   "whoReacted": {
     "upstreamName": "WhoReacted",
     "settings": {
-      "clickableAvatars": "clickableAvatars"
+      "clickableAvatars": "clickableAvatars",
+      "reactionLimit": "reactionLimit",
+      "reactorLimit": "reactorLimit",
+      "disableReadOnlyChannels": "disableReadOnlyChannels"
     }
   },
   "whosWatching": {

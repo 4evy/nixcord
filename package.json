@@ -41,7 +41,7 @@
     "@types/bun": "1.4.5",
     "@types/fs-extra": "11.0.4",
     "@types/node": "26.6.12",
-    "equicord": "https://github.com/Equicord/Equicord/archive/18f8f0ad900858ed902f2d102496c814182eb627.tar.gz",
+    "equicord": "https://github.com/Equicord/Equicord/archive/3da8577e4f10acaf1a170c0e4b2bcac9771b7f47.tar.gz",
     "fallow": "3.57.0",
     "svelte": "^5.60.2",
     "typescript": "7.1.0-beta",

@@ -2135,18 +2135,7 @@
       default = "{\"enabled\":false,\"selectedSound\":\"default\",\"volume\":100,\"useFile\":false}";
     };
     "soundpack" = lib.options.mkOption {
-      type = lib.types.enum [
-        ""
-        "classic"
-        "retro"
-        "bop"
-        "ducky"
-        "lofi"
-        "asmr"
-        "halloween"
-        "winter_holiday"
-        "discodo"
-      ];
+      type = lib.types.str;
       description = "Soundpack to use instead of the one set in Discord.";
       default = "";
     };
@@ -2767,6 +2756,11 @@
       description = "Allow streaming in nitro quality";
       default = true;
     };
+    "enableClipsBypass" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Allow using Clips without Nitro";
+      default = true;
+    };
     "useStickerHyperLinks" = lib.options.mkOption {
       type = lib.types.bool;
       description = "Whether to use hyperlinks when sending fake stickers";
@@ -2833,7 +2827,7 @@
   "favoriteAnything" = {
     enable = lib.options.mkOption {
       type = lib.types.bool;
-      description = "Save expressions and media in the expression picker.";
+      description = "Favorite any image, video, or file attachment";
       default = false;
     };
     "localThumbnails" = lib.options.mkOption {
@@ -3273,7 +3267,7 @@
   "friendInvites" = {
     enable = lib.options.mkOption {
       type = lib.types.bool;
-      description = "Create and manage friend invite links via slash commands (/create-friend-invite, /view-friend-invites, /revoke-friend-invites).";
+      description = "Create and manage friend invite links via slash commands (/create friend invite, /view friend invites, /revoke friend invites).";
       default = false;
     };
   };
@@ -3487,7 +3481,7 @@
   "gifProviderSwitcher" = {
     enable = lib.options.mkOption {
       type = lib.types.bool;
-      description = "Search Tenor, Giphy, and Klipy together in the GIF picker.";
+      description = "Allows you to use Tenor or Giphy GIF search instead of Klipy";
       default = false;
     };
   };
@@ -3651,15 +3645,6 @@
       ];
       description = "Choose the greet mode";
       default = "Greet";
-    };
-    "multiGreetChoices" = lib.options.mkOption {
-      type = lib.types.listOf lib.types.json;
-      description = "Selected welcome sticker IDs for multi-greet";
-    };
-    "unholyMultiGreetEnabled" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Allow up to three greet stickers in normal message mode";
-      default = false;
     };
   };
   "guildPickerDumper" = {
@@ -3853,7 +3838,7 @@
     };
     "permanentlyIgnoredUsers" = lib.options.mkOption {
       type = lib.types.str;
-      description = "User or DM channel IDs (comma + space) who should be permanently ignored";
+      description = "User IDs (comma + space) who should be permanetly ignored";
       default = "";
     };
   };
@@ -5305,7 +5290,7 @@
     };
     "lyricDelay" = lib.options.mkOption {
       type = lib.types.number;
-      description = "Lyric offset in milliseconds";
+      description = "lyricDelay";
       default = 0;
     };
     "showSpotifyControls" = lib.options.mkOption {
@@ -5335,7 +5320,7 @@
     };
     "showTidalLyrics" = lib.options.mkOption {
       type = lib.types.bool;
-      description = "Show Tidal Lyrics";
+      description = "Show Tidal Controls";
       default = false;
     };
     "websocketUrl" = lib.options.mkOption {
@@ -6805,6 +6790,11 @@
       description = "Notify when removed from a group chat";
       default = true;
     };
+    "roles" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Notify when a role is removed from you";
+      default = true;
+    };
   };
   "remixRevived" = {
     enable = lib.options.mkOption {
@@ -7081,7 +7071,7 @@
     };
     "jfUserId" = lib.options.mkOption {
       type = lib.types.str;
-      description = "Jellyfin user ID.";
+      description = "Jellyfin user ID or username.";
       default = "";
     };
     "jfNameDisplay" = lib.options.mkOption {
@@ -8063,11 +8053,6 @@
       description = "Hide that you are typing";
       default = false;
     };
-    "isEnabled" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Hide that you are typing";
-      default = true;
-    };
     "enabledGlobally" = lib.options.mkOption {
       type = lib.types.bool;
       description = "Toggle functionality of your own typing indicator globally.";
@@ -8130,7 +8115,7 @@
     };
     "defaultHidden" = lib.options.mkOption {
       type = lib.types.bool;
-      description = "Hide your typing by default. Use the location lists to choose where others can or cannot see you typing.";
+      description = "If enabled, the plugin will hide your typing from others in any DMs/channels/guilds not listed in \"Disabled Locations\" below. If disabled, the plugin will show your typing to others for any DMs/channels/guilds not listed in \"Enabled Locations\" below.";
       default = true;
     };
     "alwaysEnableInActiveVoiceChat" = lib.options.mkOption {
@@ -8150,12 +8135,12 @@
     };
     "enabledLocations" = lib.options.mkOption {
       type = lib.types.str;
-      description = "Hide your typing in these DMs, channels, or servers when Default Hidden is off. Enter comma-separated IDs.";
+      description = "Enable functionality for these IDs. Accepts a comma separated list of DM IDs, channel IDs, and guild IDs. Only used if \"Default Hidden\" is disabled.";
       default = "";
     };
     "disabledLocations" = lib.options.mkOption {
       type = lib.types.str;
-      description = "Allow others to see you typing in these DMs, channels, or servers when Default Hidden is on. Enter comma-separated IDs.";
+      description = "Disable functionality for these IDs. Accepts a comma separated list of DM IDs, channel IDs, and guild IDs. Only used if \"Default Hidden\" is enabled.";
       default = "";
     };
   };
@@ -8674,6 +8659,11 @@
     enable = lib.options.mkOption {
       type = lib.types.bool;
       description = "Show a pop-up toast notification, configurable for DMs, group, friends, or guild channels.";
+      default = false;
+    };
+    "useDesktopSettings" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Follow Equicord's desktop notification settings instead of always showing a toast.";
       default = false;
     };
     "position" = lib.options.mkOption {
@@ -9749,6 +9739,21 @@
       type = lib.types.bool;
       description = "While this is enabled, clicking a reacting user's avatar will open their profile instead of adding the reaction";
       default = true;
+    };
+    "reactionLimit" = lib.options.mkOption {
+      type = lib.types.number;
+      description = "Only show for messages with at most this many reactions";
+      default = 8;
+    };
+    "reactorLimit" = lib.options.mkOption {
+      type = lib.types.number;
+      description = "Only show for reactions with at most this many users who reacted (0 to always show)";
+      default = 0;
+    };
+    "disableReadOnlyChannels" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Disable showing for messages sent in channels that you cannot send messages, such as announcement channels";
+      default = false;
     };
   };
   "whosWatching" = {

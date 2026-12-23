@@ -5,15 +5,15 @@
 }:
 (callPackage ../build-client-mod/build-client-mod.nix { }) {
   pname = "equicord";
-  version = "2026-12-15-unstable-2026-12-19";
+  version = "2026-12-15-unstable-2026-12-22";
   src = fetchFromGitHub {
     owner = "Equicord";
     repo = "Equicord";
-    rev = "18f8f0ad900858ed902f2d102496c814182eb627";
-    hash = "sha256-CVgkk2c+a+icfrpQZ8WIzC5x15Wcs+iDfsixAGekoxE=";
+    rev = "3da8577e4f10acaf1a170c0e4b2bcac9771b7f47";
+    hash = "sha256-GAR28Pln+K0UwvCMCRshZNA7OC7uPGtRVQyaOQrjf30=";
   };
   patches = [ ./equicord-content-warning-settings.patch ];
-  bunDepsHash = "sha256-hJ6DkXB47rtWxuGFz57ZzL+jjaET6wktZhfRQ8+g95I=";
+  bunDepsHash = "sha256-JosRsuyFIRtjPO69/q6OyX1hgkWhSrSHHC0Qj4Ezlb8=";
   inherit buildWebExtension;
   bunLock = ./bun.lock;
   # Upstream nests desktop and browser artifacts inside dist/

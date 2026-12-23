@@ -23,21 +23,21 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "equicord-phoenix";
-  version = "devbuild-unstable-2026-12-17";
+  version = "devbuild-unstable-2026-12-22";
 
   src = fetchFromGitHub {
     owner = "Equicord";
     repo = "Equicord-2";
-    rev = "da66399dfdd6b77b1893fb5c56263cb03041c43f";
-    hash = "sha256-1K0t1BTBzae7mCSrpObh3q2LQpUzgzAZajLT8s55OYE=";
+    rev = "49b9d616d3b7629313bcf70dcaa2d998e3be6c2c";
+    hash = "sha256-YWJ0TtMpKSGw8BryP2c1lRsk8N/dUeqdHPYmROm6cfM=";
   };
-  cargoHash = "sha256-zCL13+Jd0EbNmTR5nzTfJU9ZLPJ1LfXImQudpVnHqFA=";
+  cargoHash = "sha256-WqG8K1/0F2t1bUii8Z+rU087Wqdnrg1WU/WpOw9nrqE=";
   passthru.pnpmDeps = fetchPnpmDeps {
     inherit (finalAttrs) pname src;
     sourceRoot = "source/plugins";
     pnpm = pnpm_10;
     fetcherVersion = 5;
-    hash = "sha256-CRG4K5kx1UmojFJPyfqad+VKLOD4S75P/K4v4zrmPp8=";
+    hash = "sha256-T9dQFxh7DY+HAunMvTDiGGBcj4ki89ThGoTkQQWfzuY=";
   };
 
   # Capture the definitions evaluated by the bundler, including dynamic settings

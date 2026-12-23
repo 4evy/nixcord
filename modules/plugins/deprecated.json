@@ -54,7 +54,7 @@
     },
     "LastFMRichPresence": {
       "to": "MusicRichPresence",
-      "date": "2026-11-13"
+      "date": "2026-12-23"
     },
     "MemberListActivities": {
       "to": "BetterActivities",
@@ -131,9 +131,6 @@
     },
     "fullUserInChatbox": {
       "date": "2026-11-10"
-    },
-    "platformSpoofer": {
-      "date": "2026-11-03"
     },
     "youtubeAdblock": {
       "date": "2026-11-21"

@@ -5,7 +5,7 @@
 }:
 (callPackage ../build-client-mod/build-client-mod.nix { }) {
   pname = "vencord";
-  version = "1.15.22-unstable-2026-12-18";
+  version = "1.15.23-unstable-2026-12-18";
   src = fetchFromGitHub {
     owner = "Vendicated";
     repo = "Vencord";
