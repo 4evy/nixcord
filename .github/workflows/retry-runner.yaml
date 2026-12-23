@@ -6,9 +6,12 @@ on: # zizmor: ignore[dangerous-triggers]
     workflows: [Project Checks, Update Discord and Plugins]
     branches: [main, dev]
     types: [completed]
+  # Bot-dispatched checks can finish without a workflow_run notification
+  schedule:
+    - cron: "13,43 * * * *"
 
 concurrency:
-  group: retry-runner-${{ github.event.workflow_run.id }}
+  group: retry-runner-${{ github.event.workflow_run.id || 'scheduled' }}
   cancel-in-progress: false
 
 permissions: {}
@@ -17,18 +20,20 @@ jobs:
   retry:
     name: Recover unassigned Mac job
     if: >-
-      github.event.workflow_run.conclusion == 'failure' &&
-      github.event.workflow_run.run_attempt == 1 &&
-      github.event.workflow_run.head_repository.id == github.event.repository.id &&
-      github.event.workflow_run.event != 'pull_request'
+      github.event_name == 'schedule' ||
+      (github.event.workflow_run.conclusion == 'failure' &&
+       github.event.workflow_run.run_attempt == 1 &&
+       github.event.workflow_run.head_repository.id == github.event.repository.id &&
+       github.event.workflow_run.event != 'pull_request')
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     cache-mode: none
     permissions:
       actions: write # Rerun the unassigned job and its dependents
       checks: read # Distinguish capacity failures from manual cancellations
+      contents: read # Never rerun scheduled checks for a superseded branch tip
     steps:
-      - name: Retry a hosted Mac acquisition failure once
+      - name: Retry a hosted Mac acquisition failure
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -36,14 +41,37 @@ jobs:
         run: |
           set -o errexit -o nounset -o pipefail
           repo="repos/$GITHUB_REPOSITORY"
-          jobs=$(gh api "$repo/actions/runs/$RUN_ID/attempts/1/jobs?per_page=100" --jq '
-            .jobs[] | select(.conclusion == "cancelled" and .runner_id == 0 and
-              (.labels | index("macos-15"))) | .id')
-          for job in $jobs; do
-            missed=$(gh api "$repo/check-runs/$job/annotations" --jq '
-              any(.[]; .message == "The job was not acquired by Runner of type hosted even after multiple attempts")')
-            if [[ "$missed" == true ]]; then
-              gh api --method POST "$repo/actions/jobs/$job/rerun"
-              break
+          retry() {
+            local jobs job missed
+            jobs=$(gh api "$repo/actions/runs/$1/attempts/$2/jobs?per_page=100" --jq '
+              .jobs[] | select(.conclusion == "cancelled" and .runner_id == 0 and
+                (.labels | index("macos-15") or index("macos-26"))) | .id')
+            for job in $jobs; do
+              missed=$(gh api "$repo/check-runs/$job/annotations" --jq '
+                any(.[]; .message == "The job was not acquired by Runner of type hosted even after multiple attempts")')
+              if [[ "$missed" == true ]]; then
+                gh api --method POST "$repo/actions/jobs/$job/rerun"
+                break
+              fi
+            done
+          }
+
+          if [[ -n "$RUN_ID" ]]; then
+            retry "$RUN_ID" 1
+            exit 0
+          fi
+
+          # Only recover the latest check, never an old update that could publish
+          for branch in main dev; do
+            candidate=$(gh api "$repo/actions/workflows/check.yaml/runs?branch=$branch&per_page=1" --jq '
+              .workflow_runs[] | select(.conclusion == "failure" and .run_attempt < 3 and
+                .head_repository.id == .repository.id and
+                (.event == "workflow_dispatch" or (.event == "push" and .run_attempt == 2))) |
+              [.id, .run_attempt, .head_sha] | @tsv')
+            [[ -n "$candidate" ]] || continue
+            read -r run attempt sha <<< "$candidate"
+            head=$(gh api "$repo/git/ref/heads/$branch" --jq '.object.sha')
+            if [[ "$sha" == "$head" ]]; then
+              retry "$run" "$attempt"
             fi
           done

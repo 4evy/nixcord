@@ -26,7 +26,7 @@ jobs:
           - system: aarch64-darwin
             partition: all
             runner: macos-15
-    runs-on: ${{ matrix.system == 'aarch64-darwin' && github.run_attempt > 1 && 'macos-26' || matrix.runner }}
+    runs-on: ${{ matrix.system == 'aarch64-darwin' && github.run_attempt == 2 && 'macos-26' || matrix.runner }}
     timeout-minutes: 360
     permissions:
       contents: read
