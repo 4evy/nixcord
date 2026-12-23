@@ -15,6 +15,10 @@
   patchVoiceKrisp,
   ...
 }:
+let
+  # Only OpenASAR reads the launcher from build_info.json
+  writeLauncher = withOpenASAR && launcherPath != null;
+in
 assert (patchLauncher == null) == (launcherPath == null);
 lib.strings.optionalString withOpenASAR ''
   cp --force ${openasar} "${resourcesDir}/app.asar"
@@ -27,9 +31,7 @@ lib.strings.optionalString withOpenASAR ''
 ''
 + ''
   # Select the local module loader instead of Discord's native updater
-  ${python3.interpreter} - "${resourcesDir}/build_info.json" ${
-    lib.strings.optionalString (launcherPath != null) ''"${launcherPath}"''
-  } <<'PY'
+  ${python3.interpreter} - "${resourcesDir}/build_info.json" ${lib.strings.optionalString writeLauncher ''"${launcherPath}"''} <<'PY'
   import json
   import sys
   from pathlib import Path
@@ -37,7 +39,7 @@ lib.strings.optionalString withOpenASAR ''
   path = Path(sys.argv[1])
   data = json.loads(path.read_text())
   data["disableUpdater"] = True
-  ${lib.strings.optionalString (launcherPath != null) ''data["launcherPath"] = sys.argv[2]''}
+  ${lib.strings.optionalString writeLauncher ''data["launcherPath"] = sys.argv[2]''}
   path.write_text(json.dumps(data) + "\n")
   PY
 ''
