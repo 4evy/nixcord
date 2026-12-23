@@ -22,7 +22,8 @@ jobs:
     if: >-
       github.event_name == 'schedule' ||
       (github.event.workflow_run.conclusion == 'failure' &&
-       github.event.workflow_run.run_attempt == 1 &&
+       (github.event.workflow_run.run_attempt == 1 ||
+        (github.event.workflow_run.name == 'Project Checks' && github.event.workflow_run.run_attempt == 2)) &&
        github.event.workflow_run.head_repository.id == github.event.repository.id &&
        github.event.workflow_run.event != 'pull_request')
     runs-on: ubuntu-26.04
@@ -38,6 +39,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          WORKFLOW: ${{ github.event.workflow_run.name }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
           set -o errexit -o nounset -o pipefail
           repo="repos/$GITHUB_REPOSITORY"
@@ -56,20 +60,25 @@ jobs:
             done
           }
 
-          if [[ -n "$RUN_ID" ]]; then
-            retry "$RUN_ID" 1
+          # Never schedule a rerun of an update that could publish
+          if [[ "$WORKFLOW" == 'Update Discord and Plugins' ]]; then
+            retry "$RUN_ID" "$RUN_ATTEMPT"
             exit 0
           fi
 
-          # Only recover the latest check, never an old update that could publish
+          # A delayed notification or schedule must not supersede newer checks
           for branch in main dev; do
+            [[ -z "$BRANCH" || "$branch" == "$BRANCH" ]] || continue
             candidate=$(gh api "$repo/actions/workflows/check.yaml/runs?branch=$branch&per_page=1" --jq '
               .workflow_runs[] | select(.conclusion == "failure" and .run_attempt < 3 and
                 .head_repository.id == .repository.id and
-                (.event == "workflow_dispatch" or (.event == "push" and .run_attempt == 2))) |
+                (.event == "push" or .event == "workflow_dispatch")) |
               [.id, .run_attempt, .head_sha] | @tsv')
             [[ -n "$candidate" ]] || continue
             read -r run attempt sha <<< "$candidate"
+            if [[ -n "$RUN_ID" && "$run:$attempt" != "$RUN_ID:$RUN_ATTEMPT" ]]; then
+              continue
+            fi
             head=$(gh api "$repo/git/ref/heads/$branch" --jq '.object.sha')
             if [[ "$sha" == "$head" ]]; then
               retry "$run" "$attempt"
