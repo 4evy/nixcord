@@ -58,6 +58,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
           const { name, description, required, enabledByDefault, settings } = plugin;
           // Keep the shape but not volatile data such as TextReplace rule IDs
           const definitions = Object.fromEntries(Object.entries(settings?.def ?? {}).map(([key, def]) => {
+              // Phoenix supplies soundpack IDs at runtime, outside the build sandbox
+              if (name === "CustomSounds" && key === "soundpack" && Object.getOwnPropertyDescriptor(def, "options")?.get) {
+                  return [key, { type: "string", description: def.description, default: "" }];
+              }
               if (def.type === "custom" && def.default && typeof def.default === "object") {
                   return [key, { ...def, type: Array.isArray(def.default) ? "list" : "object", default: undefined }];
               }
