@@ -8,6 +8,8 @@
   pnpmConfigHook,
   nodejs,
   rustPlatform,
+  pkg-config,
+  aws-lc,
   curl,
   sqlite,
   gst_all_1,
@@ -85,11 +87,15 @@ rustPlatform.buildRustPackage (finalAttrs: {
     '';
   };
 
-  nativeBuildInputs = lib.lists.optionals isDarwin [
+  nativeBuildInputs = [
+    pkg-config
+  ]
+  ++ lib.lists.optionals isDarwin [
     fixDarwinDylibNames
     rcodesign
   ];
   buildInputs = [
+    aws-lc
     sqlite
   ]
   ++ lib.lists.optionals isDarwin [
