@@ -25,8 +25,8 @@ jobs:
           # Use one hosted Mac for both partitions to reduce runner demand
           - system: aarch64-darwin
             partition: all
-            runner: macos-26
-    runs-on: ${{ matrix.runner }}
+            runner: macos-15
+    runs-on: ${{ matrix.system == 'aarch64-darwin' && github.run_attempt > 1 && 'macos-26' || matrix.runner }}
     timeout-minutes: 360
     permissions:
       contents: read

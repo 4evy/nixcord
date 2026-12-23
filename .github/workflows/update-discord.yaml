@@ -67,7 +67,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.update-discord.outputs.matrix) }}
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.system == 'aarch64-darwin' && github.run_attempt > 1 && 'macos-26' || matrix.runner }}
     timeout-minutes: 360
     # Each runner sets only its own output so completion order doesn't matter
     outputs:

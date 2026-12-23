@@ -24,7 +24,7 @@ CHANNELS = ("stable", "ptb", "canary", "development")
 RUNNERS = {
     "x86_64-linux": "ubuntu-26.04",
     "aarch64-linux": "ubuntu-26.04-arm",
-    "aarch64-darwin": "macos-26",
+    "aarch64-darwin": "macos-15",
 }
 LEGACY_PLATFORM = {"x86_64-linux": "linux", "aarch64-darwin": "osx"}
 PHOENIX_CHANNELS = {

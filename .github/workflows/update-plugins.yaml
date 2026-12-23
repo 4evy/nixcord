@@ -153,8 +153,8 @@ jobs:
           - system: aarch64-linux
             runner: ubuntu-26.04-arm
           - system: aarch64-darwin
-            runner: macos-26
-    runs-on: ${{ matrix.runner }}
+            runner: macos-15
+    runs-on: ${{ matrix.system == 'aarch64-darwin' && github.run_attempt > 1 && 'macos-26' || matrix.runner }}
     timeout-minutes: 360
     cache-mode: write
     permissions:

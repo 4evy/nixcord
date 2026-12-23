@@ -38,7 +38,7 @@ jobs:
           repo="repos/$GITHUB_REPOSITORY"
           jobs=$(gh api "$repo/actions/runs/$RUN_ID/attempts/1/jobs?per_page=100" --jq '
             .jobs[] | select(.conclusion == "cancelled" and .runner_id == 0 and
-              (.labels | index("macos-26"))) | .id')
+              (.labels | index("macos-15"))) | .id')
           for job in $jobs; do
             missed=$(gh api "$repo/check-runs/$job/annotations" --jq '
               any(.[]; .message == "The job was not acquired by Runner of type hosted even after multiple attempts")')
