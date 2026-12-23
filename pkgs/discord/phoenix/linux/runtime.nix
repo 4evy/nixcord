@@ -43,6 +43,20 @@ pkgs: with pkgs; {
     vulkan-loader
     wayland
   ];
+  # The host checks these names on disk independently of the dynamic linker
+  probed = {
+    "libnss3.so" = nss;
+    "libnspr4.so" = nspr;
+    "libatk-bridge-2.0.so.0" = at-spi2-core;
+    "libcups.so.2" = cups.lib;
+    "libgbm.so.1" = libgbm;
+    "libgstreamer-1.0.so.0" = gst_all_1.gstreamer;
+    "libgstapp-1.0.so.0" = gst_all_1.gst-plugins-base;
+    "libva.so.2" = libva;
+    "libva-drm.so.2" = libva;
+    "libpipewire-0.3.so.0" = pipewire;
+    "libEGL.so.1" = libglvnd;
+  };
   gioModules = [ glib-networking ];
   gstPlugins = with gst_all_1; [
     gst-plugins-good
