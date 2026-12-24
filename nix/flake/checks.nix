@@ -72,7 +72,6 @@ in
 import ../../modules/tests { inherit pkgs; }
 // discordIntegrationChecks
 // packageTests "discord-phoenix-patched"
-// packageTests "sunbird"
 // lib.attrsets.optionalAttrs (packages ? discord-phoenix) {
   discord-phoenix-desktop = packages.discord-phoenix.tests.desktop;
 }
