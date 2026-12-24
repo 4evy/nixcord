@@ -15,13 +15,6 @@
         "messagePopoverButtons" = [ "AddAttachments" ];
       };
     };
-    "autoDndWhilePlaying" = {
-      "settings" = {
-        "statusToSet" = {
-          "type" = "types.enum";
-        };
-      };
-    };
     "betterGifAltText" = {
       "settings" = { };
     };
@@ -1163,6 +1156,16 @@
         };
       };
     };
+    "autoDndWhilePlaying" = {
+      "settings" = {
+        "statusToSet" = {
+          "type" = "types.enum";
+        };
+        "gameRules" = {
+          "type" = "types.attrs";
+        };
+      };
+    };
     "betterFolders" = {
       "settings" = {
         "sidebar" = {
@@ -1200,6 +1203,13 @@
           "type" = "types.bool";
         };
         "blockAds" = {
+          "type" = "types.bool";
+        };
+      };
+    };
+    "blockPhoenix" = {
+      "settings" = {
+        "shownPhoenixNotice" = {
           "type" = "types.bool";
         };
       };
@@ -1814,6 +1824,13 @@
     };
     "atSomeone" = {
       "settings" = { };
+    };
+    "autoDndWhilePlaying" = {
+      "settings" = {
+        "statusToSet" = {
+          "type" = "types.enum";
+        };
+      };
     };
     "autoJumpToMessage" = {
       "settings" = {

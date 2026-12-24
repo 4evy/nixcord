@@ -180,7 +180,12 @@ in
 
   };
   "autoDndWhilePlaying" = {
-    enable = lib.options.mkEnableOption "Automatically updates your online status (online, idle, dnd) when launching games (Shared between Vencord and Equicord)";
+    enable = lib.options.mkEnableOption "Automatically updates your online status (online, idle, dnd) when launching games (Equicord-only)";
+    "gameRules" = lib.options.mkOption {
+      type = jsonAttrs;
+      description = "";
+      default = { };
+    };
     "statusToSet" = lib.options.mkOption {
       type = lib.types.enum [
         "online"
@@ -615,6 +620,13 @@ in
   "blockKrisp" = {
     enable = lib.options.mkEnableOption "Prevent Krisp from loading (Equicord-only)";
 
+  };
+  "blockPhoenix" = {
+    enable = lib.options.mkEnableOption "Stop Discord from switching to Phoenix, which isn't supported by Vencord (Vencord-only)";
+    "shownPhoenixNotice" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "";
+    };
   };
   "blurNsfw" = {
     enable = lib.options.mkEnableOption "Blur attachments in NSFW channels until hovered (Equicord-only)";

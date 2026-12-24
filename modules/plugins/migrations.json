@@ -4449,6 +4449,17 @@
     {
       "from": [
         "AutoDNDWhilePlaying",
+        "gameRules"
+      ],
+      "to": [
+        "autoDndWhilePlaying",
+        "gameRules"
+      ],
+      "warn": true
+    },
+    {
+      "from": [
+        "AutoDNDWhilePlaying",
         "statusToSet"
       ],
       "to": [
