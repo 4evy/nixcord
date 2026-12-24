@@ -7,21 +7,19 @@
   pnpm_10,
   pnpmConfigHook,
   nodejs,
-  rustPlatform,
-  pkg-config,
+  callPackage,
   aws-lc,
   curl,
   sqlite,
   gst_all_1,
   darwinMinVersionHook,
-  fixDarwinDylibNames,
-  rcodesign,
   nix-update-script,
 }:
 let
   inherit (stdenv.hostPlatform) isDarwin isLinux;
+  buildLoader = callPackage ../discord/phoenix/build-loader.nix { };
 in
-rustPlatform.buildRustPackage (finalAttrs: {
+buildLoader (finalAttrs: {
   pname = "equicord-phoenix";
   version = "devbuild-unstable-2026-12-22";
 
@@ -31,7 +29,9 @@ rustPlatform.buildRustPackage (finalAttrs: {
     rev = "49b9d616d3b7629313bcf70dcaa2d998e3be6c2c";
     hash = "sha256-YWJ0TtMpKSGw8BryP2c1lRsk8N/dUeqdHPYmROm6cfM=";
   };
-  cargoHash = "sha256-WqG8K1/0F2t1bUii8Z+rU087Wqdnrg1WU/WpOw9nrqE=";
+  cargoHash = "sha256-zbKi4FWTgTFY3pkmNqO2cRh06YSTjgRfuxQOOFTI8kw=";
+  loaderCrate = "equicord-loader";
+  library = "libequicord";
   passthru.pnpmDeps = fetchPnpmDeps {
     inherit (finalAttrs) pname src;
     sourceRoot = "source/plugins";
@@ -87,13 +87,6 @@ rustPlatform.buildRustPackage (finalAttrs: {
     '';
   };
 
-  nativeBuildInputs = [
-    pkg-config
-  ]
-  ++ lib.lists.optionals isDarwin [
-    fixDarwinDylibNames
-    rcodesign
-  ];
   buildInputs = [
     aws-lc
     sqlite
@@ -114,33 +107,15 @@ rustPlatform.buildRustPackage (finalAttrs: {
   preBuild = ''
     ln -s ${finalAttrs.passthru.pluginBundles} dist
   '';
-  cargoBuildFlags = [
-    "--locked"
-    "-p"
-    "equicord-loader"
-    "--lib"
-  ];
-  doCheck = false;
-
-  installPhase = ''
-    runHook preInstall
-    install -Dm755 target/${stdenv.hostPlatform.rust.rustcTarget}/release/libequicord${stdenv.hostPlatform.extensions.sharedLibrary} \
-      -t "$out/lib"
-    runHook postInstall
+  postFixup = lib.strings.optionalString isLinux ''
+    # SQLite is linked by soname and the audio player dlopens GStreamer
+    patchelf --add-rpath "${
+      lib.strings.makeLibraryPath [
+        sqlite
+        gst_all_1.gstreamer
+      ]
+    }" "$out/lib/libequicord.so"
   '';
-  postFixup =
-    lib.strings.optionalString isLinux ''
-      # SQLite is linked by soname and the audio player dlopens GStreamer
-      patchelf --add-rpath "${
-        lib.strings.makeLibraryPath [
-          sqlite
-          gst_all_1.gstreamer
-        ]
-      }" "$out/lib/libequicord.so"
-    ''
-    + lib.strings.optionalString isDarwin ''
-      rcodesign sign --config-file /dev/null "$out/lib/libequicord.dylib"
-    '';
 
   passthru.updateScript = nix-update-script {
     attrPath = "equicord-phoenix";
