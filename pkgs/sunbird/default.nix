@@ -21,6 +21,15 @@
 let
   inherit (stdenv.hostPlatform) isDarwin isLinux system;
   phoenixSources = lib.trivial.importJSON ./phoenix-sources.json;
+  # Use Cargo's usual release parallelism and avoid reoptimizing every
+  # dependency at link time when only the loader changed
+  releaseEnv = cargoDeps: {
+    CARGO_PROFILE_RELEASE_CODEGEN_UNITS = "16";
+    CARGO_PROFILE_RELEASE_LTO = "off";
+    # Don't retain the vendor tree through file paths in panic messages
+    RUSTFLAGS = "--remap-path-prefix=${cargoDeps}=vendor";
+  };
+  loaderInputs = [ pkg-config ] ++ lib.lists.optional isLinux clang;
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "sunbird";
@@ -32,7 +41,54 @@ rustPlatform.buildRustPackage (finalAttrs: {
     rev = "bce75ed94b862a1ddd5fa1db0b7343bd4e681302";
     hash = "sha256-UF5PshLMywKliXzrpnDYTYlSyjU/zAeiYf/S6jzWOww=";
   };
-  cargoHash = "sha256-QEfDUDGSsqWfJ6j2SPVyJDhtoUh5aE1ki9xScJPRgfM=";
+  # Keep the workspace manifests with the fixed-output vendor sources.
+  # Neither the snapshot date nor edits to Rust files should invalidate them
+  cargoDepsName = finalAttrs.pname;
+  cargoHash = "sha256-xEbWfvxdkU8iCi/CfTPw5S0rLP0r1gA7gLHuUou+Owo=";
+  depsExtraArgs.postBuild = ''
+    mkdir "$out/workspace"
+    cp --parents Cargo.toml Cargo.lock .cargo/config.toml crates/*/Cargo.toml "$out/workspace"
+  '';
+
+  # Cargo fingerprints source paths and mtimes. Use the store directly rather
+  # than a fresh vendor copy under a different Darwin build directory each time
+  cargoDepsHook = ''
+    cargoVendorDir=vendor
+    ln -s "$cargoDeps" "$sourceRoot/$cargoVendorDir"
+  '';
+
+  cargoArtifacts = rustPlatform.buildRustPackage {
+    name = "sunbird-dependencies";
+    inherit (finalAttrs)
+      cargoDeps
+      cargoDepsHook
+      cargoBuildFlags
+      buildInputs
+      ;
+    src = "${finalAttrs.cargoDeps.vendorStaging}/workspace";
+    nativeBuildInputs = loaderInputs;
+    env = releaseEnv finalAttrs.cargoDeps;
+    # Resolve exactly the loader's feature graph without compiling Sunbird
+    postPatch = ''
+      for crate in crates/*; do
+        mkdir "$crate/src"
+        touch "$crate/src/lib.rs"
+      done
+    '';
+    doCheck = false;
+    installPhase = ''
+      runHook preInstall
+      cargo clean --offline --workspace --release --target ${stdenv.hostPlatform.rust.rustcTarget}
+      mv target "$out"
+      runHook postInstall
+    '';
+    dontFixup = true;
+  };
+
+  preBuild = ''
+    cp -R --preserve=timestamps --reflink=auto "$cargoArtifacts" target
+    chmod -R u+w target
+  '';
 
   patches = [ ./external-launcher.patch ] ++ lib.lists.optional isDarwin ./darwin-pulley.patch;
   patchFlags = [
@@ -40,16 +96,16 @@ rustPlatform.buildRustPackage (finalAttrs: {
     "--fuzz=0"
   ];
 
-  nativeBuildInputs = [
-    pkg-config
-  ]
-  ++ lib.lists.optional isLinux clang
-  ++ lib.lists.optionals isDarwin [
-    fixDarwinDylibNames
-    rcodesign
-  ];
+  nativeBuildInputs =
+    loaderInputs
+    ++ lib.lists.optionals isDarwin [
+      fixDarwinDylibNames
+      rcodesign
+    ];
   buildInputs = [ sqlite ] ++ lib.lists.optional isDarwin (darwinMinVersionHook "13.0");
-  env.SUNBIRD_VERSION = lib.strings.fileContents ./runtime-version;
+  env = releaseEnv finalAttrs.cargoDeps // {
+    SUNBIRD_VERSION = lib.strings.fileContents ./runtime-version;
+  };
   cargoBuildFlags = [
     "--locked"
     "-p"
