@@ -580,7 +580,7 @@
     },
     "daysToKeep": {
       "type": "number",
-      "description": "0 keeps it until newer history pushes it out",
+      "description": "0 keeps saved history until you clear it",
       "default": 30.0
     },
     "deleteStyle": {

@@ -250,8 +250,8 @@
       "format": "wasm",
       "platforms": [],
       "registry": {
-        "hash": "sha256:aa55cd6e10d38d712a82e425bc3c47ee5f4c982f70063f45cff0d604215c47e6",
-        "version": "0.5.1"
+        "hash": "sha256:0a80ba9f295ab638ce5b12432b9e6925dd2c0b3ab133c175cc72ed1d0af9acef",
+        "version": "0.6.0"
       }
     },
     "message-tags": {
@@ -567,6 +567,6 @@
       "platforms": []
     }
   },
-  "registryRev": "90f38cb157c6c4d5fd70c62515db2419060651d4",
+  "registryRev": "37f1fb5719e20279c847e4c8e4c127d758786742",
   "version": "0.8.7"
 }

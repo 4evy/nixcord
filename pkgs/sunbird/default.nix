@@ -24,15 +24,15 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "sunbird";
-  version = "0.8.7-unstable-2026-12-22";
+  version = "0.8.7-unstable-2026-12-23";
 
   src = fetchFromGitHub {
     owner = "sunbird-tools";
     repo = "sunbird";
-    rev = "6d4f465473cb4c43996e3ddefa3337e1fa5c9082";
-    hash = "sha256-OvbMSr+x5AarOyjpybYNShvOk1EQViOt8rIuJLXfJn4=";
+    rev = "bce75ed94b862a1ddd5fa1db0b7343bd4e681302";
+    hash = "sha256-UF5PshLMywKliXzrpnDYTYlSyjU/zAeiYf/S6jzWOww=";
   };
-  cargoHash = "sha256-pO0d2CAreY1nh26xJgB8BdYZzVDtVvD0Ktewx2z2104=";
+  cargoHash = "sha256-QEfDUDGSsqWfJ6j2SPVyJDhtoUh5aE1ki9xScJPRgfM=";
 
   patches = [ ./external-launcher.patch ] ++ lib.lists.optional isDarwin ./darwin-pulley.patch;
   patchFlags = [
