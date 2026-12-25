@@ -27,8 +27,8 @@ buildLoader (finalAttrs: {
   src = fetchFromGitHub {
     owner = "sunbird-tools";
     repo = "sunbird";
-    rev = "8de199fb3378e82ed8610210a8f85e64a6b17aca";
-    hash = "sha256-AG95E8zX8ny8A4FSymoCX7CkhY/kEiQChhXv+TlLpZQ=";
+    rev = "6f4fb1a4a7169976a92011e3f268685d32c6e053";
+    hash = "sha256-L0axct9l/hiIFtqEXzyThrw8bW01HW0yq4+5MI3QzFI=";
   };
   cargoHash = "sha256-xEbWfvxdkU8iCi/CfTPw5S0rLP0r1gA7gLHuUou+Owo=";
   loaderCrate = "phoenix-loader";
