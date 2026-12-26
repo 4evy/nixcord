@@ -129,6 +129,13 @@
       "default": false
     }
   },
+  "client-theme": {
+    "color": {
+      "type": "str",
+      "description": "The chat's background, which the sidebar and menus take their shades from. A light color is darkened in Discord's dark mode, and a dark one lightened in its light mode.",
+      "default": "#313338"
+    }
+  },
   "collapse-channels": {
     "button": {
       "type": "bool",
@@ -144,6 +151,28 @@
       "type": "bool",
       "description": "While Discord is focused",
       "default": true
+    }
+  },
+  "custom-timestamps": {
+    "last_day": {
+      "type": "str",
+      "description": "Over messages sent yesterday. Text in [brackets] stays as written",
+      "default": "[Yesterday at] h:mm:ss A"
+    },
+    "older": {
+      "type": "str",
+      "description": "Over messages from any other day",
+      "default": "M/D/YY, h:mm:ss A"
+    },
+    "same_day": {
+      "type": "str",
+      "description": "Over messages sent today, like h:mm:ss A or HH:mm:ss. Empty keeps Discord's",
+      "default": "h:mm:ss A"
+    },
+    "tooltip": {
+      "type": "str",
+      "description": "The full date on hovering a message's time",
+      "default": "dddd, MMMM D, YYYY [at] h:mm:ss A"
     }
   },
   "dearrow": {
@@ -420,7 +449,7 @@
     },
     "clickToShow": {
       "type": "bool",
-      "description": "A click on a hidden message shows its media. Off, use Show media in the message menu, and links in hidden messages open as usual",
+      "description": "A click on the note under a hidden message shows its media, on phones a tap on the message. Off, use Show media in the message menu, and links in hidden messages open as usual",
       "default": true
     },
     "hideAutomatically": {
@@ -478,12 +507,17 @@
     },
     "ids": {
       "type": "str",
-      "description": "User or channel IDs, separated by commas or spaces. /ignorecalls in a DM, or Ignore Calls on a person's menu on Desktop, keeps its own list",
+      "description": "User or channel IDs, separated by commas or spaces. /ignorecalls in a DM, or Ignore Calls on a person's or group's menu on Desktop, keeps its own list",
       "default": ""
     },
     "notice": {
       "type": "bool",
       "description": "Show a toast when a call is silenced, so it isn't missed entirely",
+      "default": true
+    },
+    "until_restart": {
+      "type": "bool",
+      "description": "Include an Until Restart option in the Ignore Calls menu on Desktop",
       "default": true
     }
   },
@@ -776,7 +810,7 @@
     "volume": {
       "type": "number",
       "description": "How loud notification, call and other app sounds play, from 0 to 100 percent",
-      "default": 50.0
+      "default": 100.0
     }
   },
   "platform-indicators": {
@@ -1008,6 +1042,17 @@
       "default": "plain"
     }
   },
+  "show-timeout-duration": {
+    "displayStyle": {
+      "type": "enum",
+      "values": [
+        "tooltip",
+        "inline"
+      ],
+      "description": "Phones always show it next to the name",
+      "default": "tooltip"
+    }
+  },
   "silent-message-toggle": {
     "always": {
       "type": "bool",
@@ -1131,7 +1176,17 @@
   "translate": {
     "channels": {
       "type": "str",
-      "description": "Channel IDs to translate, separated by commas",
+      "description": "Channel IDs whose new messages are translated, separated by commas. On desktop, Translate new messages in a channel's menu adds it here",
+      "default": ""
+    },
+    "hoverButton": {
+      "type": "bool",
+      "description": "Also show Translate in the toolbar over a hovered message (Desktop)",
+      "default": false
+    },
+    "servers": {
+      "type": "str",
+      "description": "Server IDs whose new messages are translated in every channel, separated by commas. On desktop, Translate new messages in a server's menu adds it here. A few are translated at a time, and the rest of a busy server's are skipped",
       "default": ""
     },
     "service": {
@@ -1141,7 +1196,7 @@
         "kagi",
         "kagi-best"
       ],
-      "description": "Service",
+      "description": "New messages go only to this service. Translate in the message menu uses Google when Kagi has no token or runs out of quota",
       "default": "google"
     },
     "target": {

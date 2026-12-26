@@ -1,5 +1,5 @@
 {
-  "hash": "sha256-5wJiVL+6xHqRqLswXAAvhLSCQz463E+mkPTn/P0gGzw=",
+  "hash": "sha256-UqWQeIQoPkOjdlwfL2Al77Vtm3LV16zEg7lbbLHVzZU=",
   "plugins": {
     "always-expand-roles": {
       "description": "Always expands the role list in profile popouts (Desktop)",
@@ -43,16 +43,37 @@
       "platforms": []
     },
     "call-timer": {
-      "description": "Shows how long you have been in a voice call (Desktop, after a restart)",
+      "description": "Shows elapsed time under the voice channel name (Desktop)",
       "format": "wasm",
       "platforms": [
         "desktop"
+      ]
+    },
+    "character-counter": {
+      "description": "Always shows the message box's character count as used/limit (Desktop)",
+      "format": "wasm",
+      "platforms": [
+        "linux-x86_64"
       ]
     },
     "clear-urls": {
       "description": "Removes tracking parameters from links you send and receive",
       "format": "wasm",
       "platforms": []
+    },
+    "client-theme": {
+      "description": "Tints all of Discord with a color you pick",
+      "format": "wasm",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    "clip-upload": {
+      "description": "Sends an MP4 of up to 25 MiB as a Discord clip with /clip, opening a file picker when run (Desktop)",
+      "format": "wasm",
+      "platforms": [
+        "desktop"
+      ]
     },
     "collapse-channels": {
       "description": "Collapses the channel list to the server rail and brings it back, from a header button or a shortcut",
@@ -75,6 +96,13 @@
     },
     "custom-sounds": {
       "description": "Silences or replaces individual Discord sounds. Restart Discord to change a sound that already played (Desktop)",
+      "format": "wasm",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    "custom-timestamps": {
+      "description": "Writes message times your own way, with seconds, on messages drawn after a change (Desktop)",
       "format": "wasm",
       "platforms": [
         "desktop"
@@ -105,6 +133,11 @@
       "platforms": [
         "desktop"
       ]
+    },
+    "edit-users": {
+      "description": "Gives people a name only you see, from the menu on them or /editname",
+      "format": "wasm",
+      "platforms": []
     },
     "emoji-spam": {
       "description": "Reacts to a message with a series of emojis, or spells a word in letter emojis",
@@ -222,6 +255,11 @@
         "version": "1.0.1"
       }
     },
+    "magnet-links": {
+      "description": "Adds clickable links below messages containing magnet URIs",
+      "format": "wasm",
+      "platforms": []
+    },
     "member-count": {
       "description": "Shows how many members a server has, and how many are online, in its tooltip in the server list",
       "format": "wasm",
@@ -258,6 +296,13 @@
       "description": "Saves text as tags that /name sends or a shortcut types, managed with /tags",
       "format": "wasm",
       "platforms": []
+    },
+    "middle-click-autoscroll": {
+      "description": "Middle click to autoscroll: the list under the click scrolls toward the pointer until the next click, or until you let go after dragging (Desktop)",
+      "format": "wasm",
+      "platforms": [
+        "desktop"
+      ]
     },
     "more-quick-reactions": {
       "description": "Shows more quick reactions in the message hover bar",
@@ -470,8 +515,8 @@
         "macos-arm64"
       ],
       "registry": {
-        "hash": "sha256:426dd7ce44211dd931a0222f86dd355105ec277043dcb44ed20a3e661b18e40c",
-        "version": "0.2.3"
+        "hash": "sha256:2175fddd31a352f05ba9a24a6e8adb740556b41a071c7d81ad83ea63dc330e25",
+        "version": "0.2.4"
       }
     },
     "show-all-message-buttons": {
@@ -491,7 +536,7 @@
       "platforms": []
     },
     "show-timeout-duration": {
-      "description": "Shows remaining timeout duration beside usernames",
+      "description": "Shows how much longer a timeout lasts when hovering its icon",
       "format": "wasm",
       "platforms": []
     },
@@ -535,7 +580,12 @@
       "platforms": []
     },
     "translate": {
-      "description": "Translates messages from the message menu, or every message in selected channels, using Kagi or Google",
+      "description": "Translates messages from the message menu, or every message in selected servers and channels, using Kagi or Google",
+      "format": "wasm",
+      "platforms": []
+    },
+    "unindent": {
+      "description": "Removes shared leading indentation from fenced code blocks",
       "format": "wasm",
       "platforms": []
     },
@@ -565,8 +615,15 @@
       "description": "Shows a speaker icon next to the name of anyone in a voice channel you can see",
       "format": "wasm",
       "platforms": []
+    },
+    "voice-message-button": {
+      "description": "Puts Record Voice Message in the chat bar on Windows and Linux, where Discord keeps it in the + menu",
+      "format": "wasm",
+      "platforms": [
+        "linux-x86_64"
+      ]
     }
   },
-  "registryRev": "37f1fb5719e20279c847e4c8e4c127d758786742",
-  "version": "0.8.7"
+  "registryRev": "5ffc002e11b7275eaa4ff69fdd7563783b174421",
+  "version": "0.8.8"
 }
