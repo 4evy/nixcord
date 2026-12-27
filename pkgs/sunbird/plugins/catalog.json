@@ -402,8 +402,8 @@
       "format": "wasm",
       "platforms": [],
       "registry": {
-        "hash": "sha256:4d5e47a4fdabf0326fe51c338ccb20c02881446fb68861fec141315cf3695acf",
-        "version": "1.0.5"
+        "hash": "sha256:e8ca7c5b1458b1fb9480dfddce1932eb37459e40ecf6d7b68d615a42a58fa038",
+        "version": "1.0.6"
       }
     },
     "preview-message": {
@@ -624,6 +624,6 @@
       ]
     }
   },
-  "registryRev": "5ffc002e11b7275eaa4ff69fdd7563783b174421",
+  "registryRev": "9772cb20bbcc9b0f99a54fd6986de5f6770503d8",
   "version": "0.8.8"
 }

@@ -27,10 +27,10 @@ buildLoader (finalAttrs: {
   src = fetchFromGitHub {
     owner = "sunbird-tools";
     repo = "sunbird";
-    rev = "1dcc035e34e6b0cc64a6fbd1e5c4e3064e55e143";
-    hash = "sha256-oef09E+qBRpN4rQOs2ZnKQkkFMqOgi0dn/aTF6kP/bM=";
+    rev = "953e85e83ad428dc7eb03e8526f1197883d44b42";
+    hash = "sha256-4sRutbrkRomudyyzfSZ2y/PUqQ7x9muMbqGY8uAJg1c=";
   };
-  cargoHash = "sha256-Kv6DfC0+wG0iVb0Q5RseWsJvv7Td6pfd1jWgjR/nuNA=";
+  cargoHash = "sha256-x8/x1UkYLm3qfaotCBX/52ps1aUH0cedTZ/1OmBL7vI=";
   loaderCrate = "phoenix-loader";
   library = "libphoenix";
 
