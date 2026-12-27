@@ -25,9 +25,9 @@
     "hash": "sha256:86d0af33f9defaaae2e30450b5edc7518e26c1c74f3fedf28d051ff59846c403"
   },
   "x86_64-linux-canary": {
-    "version": "2.0.102244",
-    "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/linux/x64/2.0.102244/full.distro",
-    "hash": "sha256:a756c0e8fdbd541bf12085d3bbdb9f69e32bd9b3e71febb09078557fb11fca31"
+    "version": "2.0.102245",
+    "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/linux/x64/2.0.102245/full.distro",
+    "hash": "sha256:fe49a380dd0d3cac10a13e01e553d1808ac35eb7ad8ab3852f26a88d27451b9a"
   },
   "x86_64-linux-development": {
     "version": "2.0.102043",
