@@ -8,112 +8,59 @@
   withTTS ? true,
   enableAutoscroll ? false,
   lib,
-  stdenv,
+  pkgs,
   makeShellWrapper,
   gtk3,
   addDriverRunpath,
   makeDesktopItem,
   autoPatchelfHook,
   patchelf,
-  cups,
-  curl,
-  libxdamage,
-  libx11,
-  libxcb,
   wrapGAppsHook3,
-  alsa-lib,
-  libgbm,
-  nspr,
-  nss,
-  libpulseaudio,
-  systemdLibs,
-  at-spi2-core,
-  cairo,
-  dbus,
-  expat,
   ffmpeg_7-headless,
-  fontconfig,
-  krb5,
-  gdk-pixbuf,
   glib,
-  libglvnd,
   libnotify,
   libsecret,
-  libxcomposite,
-  libva,
-  libxcursor,
-  libxext,
-  libxfixes,
-  libxrandr,
-  libxkbcommon,
-  pango,
-  pipewire,
-  pciutils,
   libdbusmenu,
-  wayland,
   speechd-minimal,
+  systemdLibs,
   xdg-utils,
 }:
+let
+  runtime = import ../../linux-runtime.nix pkgs;
+  dlopen =
+    runtime.dlopen
+    ++ [
+      libdbusmenu
+      libnotify
+      libsecret
+      systemdLibs # discord_utils opens libsystemd independently of libudev
+    ]
+    ++ lib.lists.optional withTTS speechd-minimal;
+in
 finalAttrs: {
-  # Only expose libraries loaded dynamically by Electron and native modules
-  # Link-time dependencies get a RUNPATH from autoPatchelf instead
-  runtimeLibraries = [
-    systemdLibs
-    libpulseaudio
-    fontconfig
-    gdk-pixbuf
-    gtk3
-    libglvnd
-    libnotify
-    libx11
-    libva
-    libxcursor
-    libxcb
-    pipewire
-    libdbusmenu
-    wayland
-    # The staged Krisp module needs libstdc++
-    (lib.attrsets.getLib stdenv.cc.cc)
-    # Electron dlopens these for keyring storage, GPU discovery and Crashpad
-    libsecret
-    pciutils
-    curl
-    # Chromium dlopens GSSAPI for HTTP Negotiate authentication
-    krb5.lib
+  # Staged modules and ANGLE load libraries themselves. Use per-object
+  # RUNPATHs so xdg-open and its children don't inherit Discord's libraries
+  appendRunpaths = [
+    "${placeholder "out"}/${layout.appDir}"
   ]
-  ++ lib.lists.optionals withTTS [ speechd-minimal ];
-
-  # Keep NSS out of LD_LIBRARY_PATH so xdg-open cannot leak an incompatible
-  # version into Firefox children; autoPatchelf finds it through buildInputs
-  libPath = lib.strings.makeLibraryPath finalAttrs.runtimeLibraries;
+  ++ map (pkg: "${lib.attrsets.getLib pkg}/lib") dlopen
+  ++ [
+    "${addDriverRunpath.driverLink}/lib"
+  ];
 
   nativeBuildInputs = [
     makeShellWrapper
     autoPatchelfHook
     wrapGAppsHook3
-  ]
-  ++ lib.lists.optionals (moduleSrcs ? discord_ndi) [ patchelf ];
+    patchelf
+  ];
 
   buildInputs =
-    finalAttrs.runtimeLibraries
+    runtime.linked
+    ++ dlopen
     ++ [
-      alsa-lib
-      at-spi2-core
-      cairo
-      cups
-      dbus
-      expat
       glib
-      libgbm
-      libxcomposite
-      libxdamage
-      libxext
-      libxfixes
-      libxkbcommon
-      libxrandr
-      nspr
-      nss
-      pango
+      gtk3
     ]
     ++ lib.lists.optional (moduleSrcs ? discord_dispatch) dispatchOpenSSL;
 
@@ -144,7 +91,12 @@ finalAttrs: {
     ln --symbolic "$desktopItem/share/applications" $out/share/
   '';
 
-  preFixup = lib.strings.optionalString (moduleSrcs ? discord_ndi) ''
+  preFixup = ''
+    # The downloaded OpenH264 codec has no Nix RUNPATH. Load its C++ runtime
+    # with the bundled FFmpeg before it dlopens the codec in Chromium processes
+    patchelf --add-needed libstdc++.so.6 "$out/${layout.appDir}/libffmpeg.so"
+  ''
+  + lib.strings.optionalString (moduleSrcs ? discord_ndi) ''
     addNdiCodecRunpath() {
       # NDI dlopens the FFmpeg 7 ABI; keep it out of other processes' search paths
       patchelf --add-rpath "${ffmpeg_7-headless.lib}/lib" \
@@ -163,9 +115,7 @@ finalAttrs: {
       "''${gappsWrapperArgs[@]}" \
       --prefix XDG_DATA_DIRS : "${gtk3}/share/gsettings-schemas/${gtk3.name}/" \
       --prefix PATH : ${lib.strings.makeBinPath [ xdg-utils ]} \
-      --prefix LD_LIBRARY_PATH : "$out/${layout.appDir}:${addDriverRunpath.driverLink}/lib" \
-      --prefix LD_LIBRARY_PATH : ${finalAttrs.libPath} \
-      --suffix VK_ADD_DRIVER_FILES : "${addDriverRunpath.driverLink}/share/vulkan/icd.d" \
+      --run ${lib.strings.escapeShellArg runtime.driverEnv} \
       --run ${lib.strings.escapeShellArg ''
         # Electron forwards all wrapper and user arguments on relaunch
         if [[ ''${NIXCORD_RELAUNCH:-} != 1 ]]; then

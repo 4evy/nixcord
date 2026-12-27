@@ -29,7 +29,7 @@ stdenv.mkDerivation {
     autoPatchelfHook
     patchelf
   ];
-  buildInputs = runtime.linked ++ runtime.dlopen ++ [ stdenv.cc.cc.lib ];
+  buildInputs = runtime.linked ++ runtime.dlopen;
   autoPatchelfFlags = [ "--preserve-origin" ];
   # dlopen can originate in a shared library, not just the executable
   appendRunpaths = map (pkg: "${lib.attrsets.getLib pkg}/lib") runtime.dlopen ++ [
