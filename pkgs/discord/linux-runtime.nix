@@ -55,6 +55,9 @@ pkgs: with pkgs; {
           ! -v __EGL_VENDOR_LIBRARY_DIRS && ! -v __EGL_VENDOR_LIBRARY_FILENAMES ]]; then
       export __EGL_VENDOR_LIBRARY_DIRS=${mesa}/share/glvnd/egl_vendor.d
     fi
+    if [[ ! -d ${addDriverRunpath.driverLink}/lib/gbm && ! -v GBM_BACKENDS_PATH ]]; then
+      export GBM_BACKENDS_PATH=${mesa}/lib/gbm
+    fi
     if [[ ! -d ${addDriverRunpath.driverLink}/lib/dri && ! -v LIBVA_DRIVERS_PATH ]]; then
       export LIBVA_DRIVERS_PATH=${mesa}/lib/dri:/usr/lib/dri:/usr/lib64/dri:/usr/lib/${stdenvNoCC.hostPlatform.parsed.cpu.name}-linux-gnu/dri
     fi
