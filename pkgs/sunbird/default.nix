@@ -22,13 +22,13 @@ let
 in
 buildLoader (finalAttrs: {
   pname = "sunbird";
-  version = "0.8.9-unstable-2026-12-27";
+  version = "0.8.9-unstable-2026-12-28";
 
   src = fetchFromGitHub {
     owner = "sunbird-tools";
     repo = "sunbird";
-    rev = "0acba05d26415b13ad6d48852aac0b439bdbef43";
-    hash = "sha256-yLsXxie9OxqzEPlMo3vyTPw61M3r8MOjBvsm6Ym6OEw=";
+    rev = "c165a6e86cfc09f3a0b9dd24f4bd745e2e7bb757";
+    hash = "sha256-Ncvv+lOFjvVVQuULLnkq+rBeweYLbZvEjn6N00LpNms=";
   };
   cargoHash = "sha256-EdQcmRkaS4bqbuMGXHUBqIL/kY3oIOtejgD8g51IBm0=";
   loaderCrate = "phoenix-loader";
