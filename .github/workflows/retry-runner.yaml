@@ -11,8 +11,10 @@ on: # zizmor: ignore[dangerous-triggers]
     - cron: "13,43 * * * *"
 
 concurrency:
-  group: retry-runner-${{ github.event.workflow_run.id || 'scheduled' }}
+  # Serialize scheduled and event-driven recovery of the same attempt
+  group: retry-unavailable-macos-runner
   cancel-in-progress: false
+  queue: max
 
 permissions: {}
 
@@ -22,8 +24,7 @@ jobs:
     if: >-
       github.event_name == 'schedule' ||
       (github.event.workflow_run.conclusion == 'failure' &&
-       (github.event.workflow_run.run_attempt == 1 ||
-        (github.event.workflow_run.name == 'Project Checks' && github.event.workflow_run.run_attempt == 2)) &&
+       github.event.workflow_run.run_attempt < 4 &&
        github.event.workflow_run.head_repository.id == github.event.repository.id &&
        github.event.workflow_run.event != 'pull_request')
     runs-on: ubuntu-26.04
@@ -48,7 +49,8 @@ jobs:
           retry() {
             local jobs job missed
             jobs=$(gh api "$repo/actions/runs/$1/attempts/$2/jobs?per_page=100" --jq '
-              .jobs[] | select(.conclusion == "cancelled" and .runner_id == 0 and
+              .jobs | sort_by(.started_at, .id)[] |
+              select(.conclusion == "cancelled" and (.runner_id // 0) == 0 and
                 (.labels | index("macos-15") or index("macos-26"))) | .id')
             for job in $jobs; do
               missed=$(gh api "$repo/check-runs/$job/annotations" --jq '
@@ -62,7 +64,12 @@ jobs:
 
           # Never schedule a rerun of an update that could publish
           if [[ "$WORKFLOW" == 'Update Discord and Plugins' ]]; then
-            retry "$RUN_ID" "$RUN_ATTEMPT"
+            # A queued completion can refer to an attempt that has since been rerun
+            attempt=$(gh api "$repo/actions/runs/$RUN_ID" --jq '
+              select(.status == "completed" and .conclusion == "failure") | .run_attempt')
+            if [[ "$attempt" == "$RUN_ATTEMPT" ]]; then
+              retry "$RUN_ID" "$RUN_ATTEMPT"
+            fi
             exit 0
           fi
 
@@ -70,7 +77,7 @@ jobs:
           for branch in main dev; do
             [[ -z "$BRANCH" || "$branch" == "$BRANCH" ]] || continue
             candidate=$(gh api "$repo/actions/workflows/check.yaml/runs?branch=$branch&per_page=1" --jq '
-              .workflow_runs[] | select(.conclusion == "failure" and .run_attempt < 3 and
+              .workflow_runs[] | select(.status == "completed" and .conclusion == "failure" and .run_attempt < 4 and
                 .head_repository.id == .repository.id and
                 (.event == "push" or .event == "workflow_dispatch")) |
               [.id, .run_attempt, .head_sha] | @tsv')
