@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --python 3.14 --script
 # /// script
 # requires-python = "==3.14.*"
-# dependencies = ["macholib==1.16.4", "pyyaml==6.0.3"]
+# dependencies = ["macholib==1.16.4", "pyyaml==6.0.5"]
 # ///
 
 """Carry usable upstream signing settings into the patched host's ad-hoc signature"""

@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --python 3.14 --script
 # /// script
 # requires-python = "==3.14.*"
-# dependencies = ["pyyaml==6.0.3"]
+# dependencies = ["pyyaml==6.0.5"]
 # ///
 
 """Carry usable upstream signing settings into the launcher's ad-hoc signature"""
