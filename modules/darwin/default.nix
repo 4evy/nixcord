@@ -8,8 +8,10 @@
 let
   cfg = config.programs.nixcord;
   inherit (nixcordContext) systemActivationScripts;
+  # Stream the fragments so the settings list is not limited by exec's argv size
   asUser = script: ''
-    sudo --user=${lib.strings.escapeShellArg cfg.user} -- ${pkgs.runtimeShell} -c ${lib.strings.escapeShellArg script}
+    printf '%s' ${lib.strings.escapeShellArg script} |
+      /usr/bin/sudo --user=${lib.strings.escapeShellArg cfg.user} --non-interactive --set-home -- ${pkgs.runtimeShell} -e -s
   '';
 in
 {
@@ -26,13 +28,11 @@ in
 
     environment.systemPackages = nixcordContext.packages.installed;
 
-    # nix-darwin only runs named stages, after creating the user
+    # This stage follows user creation and app installation; no GUI session is needed
     system.activationScripts = lib.modules.mkIf (systemActivationScripts != { }) {
-      applications.text = lib.trivial.pipe systemActivationScripts [
-        lib.attrsets.attrValues
-        (lib.strings.concatMapStringsSep "\n" asUser)
-        lib.modules.mkAfter
-      ];
+      applications.text = lib.modules.mkAfter (
+        asUser (lib.strings.concatStringsSep "\n" (lib.attrsets.attrValues systemActivationScripts))
+      );
     };
   };
 }
