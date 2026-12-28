@@ -43,6 +43,18 @@
       "default": 10.0
     }
   },
+  "audio-spectrum": {
+    "spectrum": {
+      "type": "bool",
+      "description": "Show the volume at each frequency, from low to high",
+      "default": true
+    },
+    "wave": {
+      "type": "bool",
+      "description": "Draw the waveform over the bars",
+      "default": false
+    }
+  },
   "better-folders": {
     "closeAllFolders": {
       "type": "bool",
@@ -77,6 +89,18 @@
     "sidebar": {
       "type": "bool",
       "description": "Show open folders in a column beside the server list",
+      "default": true
+    }
+  },
+  "better-youtube-embeds": {
+    "block-ads": {
+      "type": "bool",
+      "description": "Plays YouTube embeds without their ads. Reopen the player after changing this. A video may take a few seconds to start",
+      "default": true
+    },
+    "fix-blocked": {
+      "type": "bool",
+      "description": "Reopens a video YouTube won't play outside its site, like many music videos, from youtube-nocookie.com",
       "default": true
     }
   },
@@ -398,6 +422,18 @@
       "default": ""
     }
   },
+  "gif-links": {
+    "shown": {
+      "type": "enum",
+      "values": [
+        "picture",
+        "name",
+        "address"
+      ],
+      "description": "With only the picture, the message looks empty to anyone whose Discord doesn't load it, and its notification is blank. A name shows in both, and goes away once a GIF sent on its own loads",
+      "default": "picture"
+    }
+  },
   "gif-names": {
     "replace": {
       "type": "bool",
@@ -466,6 +502,11 @@
       "type": "bool",
       "description": "Hide the previews under links, embeds included",
       "default": true
+    },
+    "quickButton": {
+      "type": "bool",
+      "description": "Hide or reveal media from the message toolbar (x86-64 desktop only)",
+      "default": false
     },
     "stickers": {
       "type": "bool",
@@ -766,6 +807,11 @@
       "type": "bool",
       "description": "Show new and deleted messages immediately instead of fading them in and out",
       "default": true
+    },
+    "typingDots": {
+      "type": "bool",
+      "description": "Keep the dots still while someone types (Windows x64 only)",
+      "default": false
     }
   },
   "no-blocked-messages": {
@@ -1203,6 +1249,13 @@
       "type": "str",
       "description": "Language code to translate into, like en or de",
       "default": "en"
+    }
+  },
+  "view-raw": {
+    "hoverButton": {
+      "type": "bool",
+      "description": "Show View Raw over messages on desktop. Right-click to copy the raw text.",
+      "default": true
     }
   },
   "voice-indicator": {

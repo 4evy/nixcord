@@ -1,5 +1,5 @@
 {
-  "hash": "sha256-UqWQeIQoPkOjdlwfL2Al77Vtm3LV16zEg7lbbLHVzZU=",
+  "hash": "sha256-HUGUxYJ8M5WQlmqbYbWfJBP+29GdpvGjC7FM5Q8JxKA=",
   "plugins": {
     "always-expand-roles": {
       "description": "Always expands the role list in profile popouts (Desktop)",
@@ -18,11 +18,25 @@
       "format": "wasm",
       "platforms": []
     },
+    "audio-spectrum": {
+      "description": "Show a live spectrum, waveform or both on playing voice messages",
+      "format": "wasm",
+      "platforms": [
+        "linux-x86_64"
+      ]
+    },
     "better-folders": {
       "description": "Shows open folders in a sidebar, opens or closes them as you switch servers, and offers plain or custom folder icons (Desktop)",
       "format": "wasm",
       "platforms": [
         "desktop"
+      ]
+    },
+    "better-youtube-embeds": {
+      "description": "Blocks ads in YouTube embeds. Also retries blocked videos on desktop",
+      "format": "wasm",
+      "platforms": [
+        "linux-x86_64"
       ]
     },
     "bigger-stream-preview": {
@@ -185,6 +199,11 @@
       "platforms": [
         "desktop"
       ]
+    },
+    "gif-links": {
+      "description": "Shows the GIFs you send without their address, as the picture alone or with a short name",
+      "format": "wasm",
+      "platforms": []
     },
     "gif-names": {
       "description": "Names your GIFs so :name: in a message sends them, with a library of every name",
@@ -607,7 +626,7 @@
       ]
     },
     "view-raw": {
-      "description": "Opens a message's raw text and JSON in a viewer",
+      "description": "View a message's raw text and JSON, or right-click its hover button to copy the text",
       "format": "wasm",
       "platforms": []
     },
@@ -622,8 +641,15 @@
       "platforms": [
         "linux-x86_64"
       ]
+    },
+    "who-reacted": {
+      "description": "Shows the avatars of who reacted inside each reaction",
+      "format": "wasm",
+      "platforms": [
+        "linux-x86_64"
+      ]
     }
   },
   "registryRev": "9772cb20bbcc9b0f99a54fd6986de5f6770503d8",
-  "version": "0.8.8"
+  "version": "0.8.9"
 }
