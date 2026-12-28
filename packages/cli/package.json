@@ -24,9 +24,9 @@
     "@nixcord/parser": "workspace:*",
     "@optique/core": "^1.4.0",
     "@optique/run": "^1.4.0",
-    "deepmerge-ts": "^8.0.2",
+    "deepmerge-ts": "^9.0.0",
     "consola": "^3.4.2",
-    "effect": "4.2.1",
+    "effect": "4.2.2",
     "fs-extra": "^11.4.1",
     "ora": "^10.0.0",
     "pathe": "^2.0.3"

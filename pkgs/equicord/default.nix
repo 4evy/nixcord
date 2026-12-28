@@ -13,7 +13,7 @@
     hash = "sha256-GAR28Pln+K0UwvCMCRshZNA7OC7uPGtRVQyaOQrjf30=";
   };
   patches = [ ./equicord-content-warning-settings.patch ];
-  bunDepsHash = "sha256-JosRsuyFIRtjPO69/q6OyX1hgkWhSrSHHC0Qj4Ezlb8=";
+  bunDepsHash = "sha256-gpG/poYjNgWQgOKFmQIPph1J56X8DjST+zp35bVGKxY=";
   inherit buildWebExtension;
   bunLock = ./bun.lock;
   # Upstream nests desktop and browser artifacts inside dist/

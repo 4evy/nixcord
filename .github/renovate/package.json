@@ -1,10 +1,10 @@
 {
   "private": true,
   "devDependencies": {
-    "renovate": "45.28.5"
+    "renovate": "45.57.0"
   },
   "engines": {
-    "bun": "1.4.5"
+    "bun": "1.5.0"
   },
-  "packageManager": "bun@1.4.5"
+  "packageManager": "bun@1.5.0"
 }

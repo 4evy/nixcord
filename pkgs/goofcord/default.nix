@@ -13,7 +13,13 @@
   copyDesktopItems,
   rcodesign,
 }:
-(goofcord.override { inherit electron; }).overrideAttrs (
+let
+  goofcordWithBun = goofcord.override {
+    inherit electron;
+    bun = callPackage ../../nix/bun/bun.nix { };
+  };
+in
+goofcordWithBun.overrideAttrs (
   finalAttrs: old:
   let
     inherit (stdenv.hostPlatform) isDarwin isLinux;
@@ -37,7 +43,7 @@
       bunDeps = (callPackage ../bun/fetch-deps.nix { }) {
         name = "${finalAttrs.pname}-bun-deps";
         inherit (modules) src patches postPatch;
-        hash = "sha256-Ti4r85p1NPZRC4gPJRXDZwcHloBOberISBGe4bMiJiE=";
+        hash = "sha256-6SmeN7yXe30OH48oYYVmBt4F8cYOL3j39TtjQ96peNc=";
       };
       buildInputs = lib.lists.optionals isLinux [
         libx11
@@ -50,7 +56,8 @@
         runHook postInstall
       '';
     });
-    patches = (old.patches or [ ]) ++ dependencyPatches;
+    # Bun 1.5 rejects Sass-style suffixes in plain CSS nesting
+    patches = (old.patches or [ ]) ++ dependencyPatches ++ [ ./scrollbar-css.patch ];
     env =
       builtins.removeAttrs (old.env or { }) [
         "GOOFCORD_PATCHCORD_PATH"

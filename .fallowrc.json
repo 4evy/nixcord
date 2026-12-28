@@ -29,11 +29,34 @@
     "maxCognitive": 60,
     "maxCrap": 300
   },
-  "duplicates": {
+  "duplication": {
     "ignore": [
       "**/tests/**",
       "**/*.test.ts"
-    ]
+    ],
+    "mode": "exact",
+    "ignoreSymlinks": false,
+    "tests": {
+      "ignore": false
+    }
+  },
+  "rules": {
+    "duplicate-export": "error",
+    "dynamic-segment-name-conflict": "error",
+    "high-cognitive-complexity": "error",
+    "high-crap-score": "error",
+    "high-cyclomatic-complexity": "error",
+    "long-file": "error",
+    "misconfigured-dependency-override": "error",
+    "route-collision": "error",
+    "unresolved-catalog-reference": "error",
+    "unresolved-import": "error",
+    "unused-class-member": "error",
+    "unused-enum-member": "error",
+    "unused-file": "error"
+  },
+  "security": {
+    "candidates": ["security-sinks", "server-leaks"]
   },
   "framework": [
     {

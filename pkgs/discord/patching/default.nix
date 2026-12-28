@@ -42,7 +42,7 @@ in
     bunDeps = (callPackage ../../bun/fetch-deps.nix { }) {
       name = "discord-patch-tools-bun-deps";
       inherit src;
-      hash = "sha256-t1CHxnPsjbyEtXo/umHP7fwrEgZ8sNXSOOEeKjLdMkk=";
+      hash = "sha256-++y2qZv8A2A7c0Ot3oJxggn4iRmOVV/A+ik1Bnbt5xE=";
     };
     dontBuild = true;
     installPhase = ''

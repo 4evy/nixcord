@@ -25,7 +25,7 @@
     "clean": "bun scripts/clean/clean.ts",
     "format": "bun --bun biome check --write .",
     "format:check": "bun --bun biome check .",
-    "lint": "bun --bun fallow dead-code && bun --bun fallow dupes",
+    "lint": "bun --bun fallow dead-code && bun --bun fallow architecture && bun --bun fallow duplication",
     "lint:health": "bun --bun fallow health",
     "docs:dev": "bun run --cwd docs/site dev",
     "docs:dev:options": "bun run --cwd docs/site dev:options",
@@ -37,22 +37,22 @@
     "build:packages": "bun run --bun --filter './packages/*' build:bundle && bun --bun tsc --build packages/* modules/lib --emitDeclarationOnly --force"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
-    "@types/bun": "1.4.5",
+    "@biomejs/biome": "2.6.12",
+    "@types/bun": "1.5.0",
     "@types/fs-extra": "11.0.4",
     "@types/node": "26.6.12",
     "equicord": "https://github.com/Equicord/Equicord/archive/3da8577e4f10acaf1a170c0e4b2bcac9771b7f47.tar.gz",
-    "fallow": "3.57.0",
-    "svelte": "^5.60.2",
-    "typescript": "7.1.0-beta",
+    "fallow": "4.1.0",
+    "svelte": "^5.63.0",
+    "typescript": "7.1.2",
     "vencord": "https://github.com/Vendicated/Vencord/archive/39263b01c71bc93d0c31dab5df4d28dfc99f29aa.tar.gz",
-    "vite": "8.4.2",
+    "vite": "8.4.6",
     "vitest": "5.1.2"
   },
   "engines": {
     "bun": ">=1.4.3"
   },
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "overrides": {
     "equicord": {
       "@ffmpeg/ffmpeg": "^0.12.15",

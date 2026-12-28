@@ -1,0 +1,27 @@
+--- a/src/windows/settings/renderer/settings.css
++++ b/src/windows/settings/renderer/settings.css
+@@ -167,16 +167,16 @@
+ ::-webkit-scrollbar {
+ 	width: var(--scrollbar-width);
+ 	background: transparent;
++}
+ 
+-	&-thumb {
+-		background-color: var(--bg-tertiary);
+-		border-radius: var(--scrollbar-width);
+-		border: 2px solid var(--bg-body);
++::-webkit-scrollbar-thumb {
++	background-color: var(--bg-tertiary);
++	border-radius: var(--scrollbar-width);
++	border: 2px solid var(--bg-body);
++}
+ 
+-		&:hover {
+-			background-color: var(--bg-primary);
+-		}
+-	}
++::-webkit-scrollbar-thumb:hover {
++	background-color: var(--bg-primary);
+ }
+ 
+ /* ==================== Layout & Components ==================== */

@@ -12,7 +12,7 @@
     rev = "39263b01c71bc93d0c31dab5df4d28dfc99f29aa";
     hash = "sha256-00mWA/0j2aoosRoN1Omurl6t1Ym1p/Ut+43f3OVy3OU=";
   };
-  bunDepsHash = "sha256-BauMDKcBfdFXqf1ZJ1+eN0m3VLsplyaGVspq4L4+gd8=";
+  bunDepsHash = "sha256-pd6c6Pg0TMBSpk/hHEUPbYpm8D+z/sjBjg6dhn3zUoc=";
   inherit buildWebExtension;
   bunLock = ./bun.lock;
   meta.homepage = "https://github.com/Vendicated/Vencord";

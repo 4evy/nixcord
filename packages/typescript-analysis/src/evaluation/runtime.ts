@@ -12,10 +12,7 @@ import {
 export type StaticScalar = null | string | number | boolean;
 
 export type StaticValue =
-  | undefined
-  | StaticScalar
-  | readonly StaticValue[]
-  | { readonly [key: string]: StaticValue };
+  undefined | StaticScalar | readonly StaticValue[] | { readonly [key: string]: StaticValue };
 
 export interface EvaluationEvidence {
   readonly file: string;

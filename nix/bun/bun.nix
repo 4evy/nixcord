@@ -5,7 +5,7 @@
   stdenvNoCC,
 }:
 let
-  version = "1.4.5";
+  version = "1.5.0";
 in
 # Bun 1.4.3 supports the scoped overrides needed by upstream catalog dependencies
 if lib.strings.versionAtLeast bun.version version then
@@ -26,9 +26,9 @@ else
       src = finalAttrs.passthru.sources.${stdenvNoCC.hostPlatform.system};
       passthru = previous.passthru // {
         sources = {
-          aarch64-darwin = fetchArchive "bun-darwin-aarch64" "sha256-tda8LhPK8U5XyJZh6J79Bz/xYWW0G/5DiCYWQQYJzRA=";
-          aarch64-linux = fetchArchive "bun-linux-aarch64" "sha256-GGVqO/DqVkH1eWrkITt1JVV5pwoP3tLzN5M3hVaM34Q=";
-          x86_64-linux = fetchArchive "bun-linux-x64-baseline" "sha256-3LI6GKHC//EtV7zvaW27tC62f94p9DgW7LWVRZokxGM=";
+          aarch64-darwin = fetchArchive "bun-darwin-aarch64" "sha256-8ZTCyXwYzzseVbW+hrzG8x2PthThltomaYbfRAJ+bmc=";
+          aarch64-linux = fetchArchive "bun-linux-aarch64" "sha256-JPAjC8twdHz0iSAZeiK6TgV9Z2NjgaOnZLanf3Bi8Vk=";
+          x86_64-linux = fetchArchive "bun-linux-x64-baseline" "sha256-leV+7L4V1FcLA1O60Onu4zZWyKTlM67oZ3ga2+LacB0=";
         };
       };
       meta = previous.meta // {
