@@ -271,15 +271,13 @@ in
             '';
           };
         userPlugins = mkSunbirdEntriesOption {
-          elemType = sunbirdFile [
-            ".js"
-            ".wasm"
-          ];
+          elemType = lib.types.path;
           example = lib.options.literalExpression "{ my-plugin = ./my-plugin.wasm; }";
           description = ''
             Compiled JavaScript (`.js`) or WebAssembly (`.wasm`) Sunbird bundles
-            keyed by plugin ID. A custom bundle takes precedence over a catalog
-            entry with the same ID. These are not Vencord or Equicord sources.
+            keyed by plugin ID. Fetched files can omit the extension.
+            A custom bundle takes precedence over a catalog entry with the
+            same ID. These are not Vencord or Equicord sources.
             Remove any copy already installed in Sunbird to use the bundled
             version.
           '';
