@@ -135,9 +135,11 @@ export async function normalizeSetting(
         ? { kind: 'unresolved' }
         : { kind: 'absent' };
 
+  // A typed list default describes the setting without evaluating its component
   if (
     (optionType === 'COMPONENT' || optionType === 'CUSTOM') &&
     defaultEvidence.kind !== 'known' &&
+    !(defaultEvidence.kind === 'unresolved' && contextualType?.element) &&
     component
   )
     return normalizeComponentSetting({
