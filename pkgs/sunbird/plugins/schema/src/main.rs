@@ -11,7 +11,7 @@ use fs_err as fs;
 use serde::Serialize;
 use serde_json::Value;
 use syn::punctuated::Punctuated;
-use syn::{Attribute, Expr, Ident, Item, Lit, Meta, Token, Type};
+use syn::{Attribute, Expr, Ident, Item, Lit, Meta, Token, Type, UnOp};
 
 #[derive(Clone, Serialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
@@ -34,14 +34,49 @@ struct Setting {
 type Settings = BTreeMap<String, Setting>;
 
 fn literal(expr: &Expr) -> Option<Value> {
-    let Expr::Lit(expr) = expr else { return None };
-    Some(match &expr.lit {
-        Lit::Str(s) => s.value().into(),
-        Lit::Bool(b) => b.value.into(),
-        Lit::Float(f) => f.base10_parse::<f64>().ok()?.into(),
-        Lit::Int(i) => i.base10_parse::<i64>().ok()?.into(),
-        _ => return None,
-    })
+    match expr {
+        Expr::Lit(expr) => Some(match &expr.lit {
+            Lit::Str(s) => s.value().into(),
+            Lit::Bool(b) => b.value.into(),
+            Lit::Float(f) => f.base10_parse::<f64>().ok()?.into(),
+            Lit::Int(i) => i.base10_parse::<i64>().ok()?.into(),
+            _ => return None,
+        }),
+        Expr::Unary(unary) if matches!(unary.op, UnOp::Neg(_)) => {
+            let Expr::Lit(inner) = &*unary.expr else {
+                return None;
+            };
+            Some(match &inner.lit {
+                Lit::Float(f) => (-f.base10_parse::<f64>().ok()?).into(),
+                Lit::Int(i) => {
+                    let text = format!("-{}", i.base10_digits());
+                    text.parse::<i64>().ok()?.into()
+                }
+                _ => return None,
+            })
+        }
+        _ => None,
+    }
+}
+
+fn is_numeric_type(ty: &Ident) -> bool {
+    matches!(
+        ty.to_string().as_str(),
+        "f32"
+            | "f64"
+            | "i8"
+            | "i16"
+            | "i32"
+            | "i64"
+            | "i128"
+            | "isize"
+            | "u8"
+            | "u16"
+            | "u32"
+            | "u64"
+            | "u128"
+            | "usize"
+    )
 }
 
 fn arguments(attrs: &[Attribute], name: &str) -> syn::Result<Vec<Meta>> {
@@ -116,6 +151,9 @@ fn extract(source: &str) -> Result<Settings> {
             continue;
         }
         for field in &item.fields {
+            if !field.attrs.iter().any(|a| a.path().is_ident("setting")) {
+                continue;
+            }
             let args = arguments(&field.attrs, "setting")?;
             if args.iter().any(|arg| arg.path().is_ident("secret")) {
                 continue;
@@ -134,7 +172,7 @@ fn extract(source: &str) -> Result<Settings> {
                 (Kind::Bool, literal(default))
             } else if ty == "String" {
                 (Kind::Str, literal(default))
-            } else if ty == "f64" {
+            } else if is_numeric_type(ty) {
                 (Kind::Number, literal(default))
             } else {
                 choice(&file.items, ty, default)?
@@ -202,4 +240,87 @@ fn main() -> Result<()> {
     ensure!(!schema.is_empty(), "no Sunbird settings found");
     println!("{}", serde_json::to_string_pretty(&schema)?);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extracts_derived_primitives_negatives_and_skips_unannotated() {
+        let src = r#"
+            #[derive(Choice)]
+            enum Mode {
+                #[choice(value = "fast")]
+                Fast,
+                #[choice(value = "slow")]
+                Slow,
+            }
+
+            #[derive(Settings)]
+            struct Config {
+                #[setting(key = "enabled", title = "Enable", default = true)]
+                enabled: bool,
+                #[setting(key = "offset", description = "Pixel offset", default = -12)]
+                offset: i32,
+                #[setting(key = "gain", title = "Gain", default = -0.5)]
+                gain: f64,
+                #[setting(key = "mode", title = "Mode", default = Mode::Fast)]
+                mode: Mode,
+                #[setting(key = "token", title = "Token", default = "", secret)]
+                token: String,
+                internal_cache: u64,
+            }
+        "#;
+        let settings = extract(src).unwrap();
+        assert_eq!(settings.len(), 4);
+        assert_eq!(settings["enabled"].default, Some(Value::Bool(true)));
+        assert!(matches!(settings["offset"].kind, Kind::Number));
+        assert_eq!(settings["offset"].default, Some(Value::from(-12)));
+        assert!(matches!(settings["gain"].kind, Kind::Number));
+        assert_eq!(settings["gain"].default, Some(Value::from(-0.5)));
+        assert!(matches!(
+            settings["mode"].kind,
+            Kind::Enum { ref values } if values == &["fast", "slow"]
+        ));
+        assert_eq!(
+            settings["mode"].default,
+            Some(Value::String("fast".to_owned()))
+        );
+    }
+
+    #[test]
+    fn manual_specs_handle_empty_some_and_scope_switches() {
+        let src = r#"
+            fn first() {
+                let switches = [("a", "Alpha")];
+                let specs = vec![
+                    Spec {
+                        key: key,
+                        title: Some(),
+                        kind: Kind::Switch(SwitchOptions { default: true }),
+                    },
+                    Spec {
+                        key: "neg",
+                        title: "Negative",
+                        kind: Kind::Number(-3),
+                    },
+                ];
+            }
+
+            fn second() {
+                let specs = vec![
+                    Spec {
+                        key: key,
+                        title: "Should not inherit first's switches",
+                        kind: Kind::Switch(SwitchOptions { default: false }),
+                    },
+                ];
+            }
+        "#;
+        let settings = extract(src).unwrap();
+        assert_eq!(settings.len(), 2);
+        assert!(settings.contains_key("a"));
+        assert_eq!(settings["neg"].default, Some(Value::from(-3)));
+    }
 }

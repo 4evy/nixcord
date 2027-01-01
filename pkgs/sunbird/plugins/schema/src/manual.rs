@@ -23,7 +23,7 @@ fn unwrapped(expr: &Expr) -> &Expr {
             unwrapped(&m.receiver)
         }
         Expr::Call(c) if callee(c).is_some_and(|id| id == "Some") => {
-            unwrapped(&c.args[0])
+            c.args.first().map_or(expr, unwrapped)
         }
         Expr::If(i) => match i.then_branch.stmts.last() {
             Some(Stmt::Expr(value, None)) => unwrapped(value),
@@ -102,17 +102,14 @@ impl Specs<'_> {
             // Font slots and notification switches come from tuple tables
             Expr::Path(p) if p.path.is_ident("key") => {
                 for (key, title) in &self.switches {
-                    self.settings.insert(
-                        key.clone(),
-                        Setting {
-                            kind: kind.clone(),
-                            default: default.clone(),
-                            description: description
-                                .as_ref()
-                                .unwrap_or(title)
-                                .clone(),
-                        },
-                    );
+                    self.settings.entry(key.clone()).or_insert(Setting {
+                        kind: kind.clone(),
+                        default: default.clone(),
+                        description: description
+                            .as_ref()
+                            .unwrap_or(title)
+                            .clone(),
+                    });
                 }
                 return Some(());
             }
@@ -157,14 +154,11 @@ impl Specs<'_> {
         } else {
             return None;
         };
-        self.settings.insert(
-            key,
-            Setting {
-                kind,
-                description,
-                default,
-            },
-        );
+        self.settings.entry(key).or_insert(Setting {
+            kind,
+            description,
+            default,
+        });
         Some(())
     }
 
@@ -195,7 +189,9 @@ impl Specs<'_> {
 impl Visit<'_> for Specs<'_> {
     fn visit_item_fn(&mut self, func: &ItemFn) {
         if func.sig.ident != "define_phone" {
+            let saved = self.switches.clone();
             visit::visit_item_fn(self, func);
+            self.switches = saved;
         }
     }
 
