@@ -3,10 +3,12 @@ name: Collect unused Nix cache packs
 on:
   schedule:
     - cron: "23 3 * * *"
+    # Check storage between nightly collections, outside the build pipeline
+    - cron: "23 0,6,9,12,15,18,21 * * *"
   workflow_dispatch:
     inputs:
       dry-run:
-        description: Report unused packs without modifying the cache
+        description: Report superseded manifests and unused packs without deleting them
         type: boolean
         default: true
 
@@ -18,7 +20,7 @@ permissions: {}
 
 jobs:
   gc:
-    name: Repack live Nix outputs and remove expired packs
+    name: Reclaim Nix cache space
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-26.04
     timeout-minutes: 15
@@ -27,7 +29,23 @@ jobs:
       actions: write # Repack and remove unreachable Hestia cache entries
       contents: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: Make room for the next Hestia manifest
+        id: manifests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry-run || false }}
+        run: bash .github/scripts/clean-cache-manifests.sh
+
+      # Only Hestia can determine which packs still contain live paths
       - uses: Mic92/hestia/gc@3810628b712e04690a9b526954d6036ed3240410 # v3.2.0
+        if: >-
+          github.event_name == 'workflow_dispatch' || github.event.schedule == '23 3 * * *' ||
+          steps.manifests.outputs.pressure == 'true'
         with:
           version: v3.2.0
           dry-run: ${{ inputs.dry-run || false }}
