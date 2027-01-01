@@ -50,6 +50,7 @@ TARGETS: Final = (
     "equicord",
     "equicord.webExtension",
     "equicord-phoenix",
+    "generate",
     "goofcord",
     "moonlight",
     "openasar",

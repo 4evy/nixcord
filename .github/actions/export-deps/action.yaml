@@ -1,5 +1,5 @@
 name: Export portable dependencies
-description: Share Equicord, Vencord and Sunbird dependencies across native jobs
+description: Share portable Bun and Cargo dependencies across native jobs
 
 outputs:
   publish:

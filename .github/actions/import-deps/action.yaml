@@ -9,16 +9,13 @@ runs:
         name: nix-deps
         path: ${{ runner.temp }}/nix-deps
 
-    - name: Import dependency caches
+    - name: Make prepared stores available on demand
       shell: bash
       run: |
         set -o errexit -o nounset -o pipefail
         cache="$RUNNER_TEMP/nix-deps"
-        release="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/nix-cache"
+        # A cached client may need none of its build dependencies
+        # The release is already a substituter, add just this run's misses
         if [[ -s "$cache/prepared" ]]; then
-          nix copy --from "file://$cache" --stdin < "$cache/prepared"
-        fi
-        # The following native build realizes any paths evicted during this run
-        if [[ -s "$cache/remote" ]] && ! nix copy --from "$release" --stdin < "$cache/remote"; then
-          echo "::warning::Release cache unavailable; using normal Nix builds"
+          echo "extra-substituters = file://$cache?priority=20" > "$RUNNER_TEMP/prepared.conf"
         fi

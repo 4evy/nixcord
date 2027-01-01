@@ -38,7 +38,9 @@ KEEP: Final = 10
 # Only vendorStaging is portable; the unpacked vendor and compiler outputs
 # differ across Linux and Darwin and belong in the native build cache
 TARGETS: Final = {
+    "discord-patch-tools-bun-deps": "discord-patch-tools.bunDeps",
     "equicord-bun-deps": "equicord.bunDeps",
+    "goofcord-bun-deps": "goofcord.node-modules.bunDeps",
     "vencord-bun-deps": "vencord.bunDeps",
     "sunbird-vendor-staging": "sunbird.cargoDeps.vendorStaging",
 }

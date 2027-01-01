@@ -46,6 +46,7 @@ jobs:
       - uses: $/.github/actions/install-nix
         with:
           expected-system: ${{ matrix.system }}
+          cache-native: ${{ inputs.export-packages && matrix.partition != 'modules' }}
 
       - uses: $/.github/actions/import-deps
 

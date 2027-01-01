@@ -6,6 +6,10 @@ inputs:
     description: Native Nix system required by a platform job
     required: false
     default: ""
+  cache-native:
+    description: Save native intermediates from the default branch
+    required: false
+    default: "false"
 
 runs:
   using: composite
@@ -26,10 +30,26 @@ runs:
           exit 1
         fi
 
-    # Batch local outputs, including portable Bun stores, not nixpkgs closures
     - uses: Mic92/hestia@3810628b712e04690a9b526954d6036ed3240410 # v3.2.0
       with:
         version: v3.2.0
         no-closure: true
-        read-only: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
-        drain-timeout: 120
+        read-only: >-
+          ${{ inputs.cache-native != 'true' ||
+              github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
+        drain-timeout: 30
+
+    - name: Configure Nixcord caches
+      shell: bash
+      run: |
+        set -o errexit -o nounset -o pipefail
+        # Hestia prepends its private config and only installs a hook for writers
+        config=${NIX_USER_CONF_FILES%%:*}
+        [[ "$config" == "$RUNNER_TEMP/"*/nix.conf ]]
+        echo "include $GITHUB_WORKSPACE/nix/cache.conf" >> "$config"
+        echo "!include $RUNNER_TEMP/prepared.conf" >> "$config"
+        dir=${config%/*}
+        if [[ -x "$dir/post-build-hook" ]]; then
+          install -m 755 "$GITHUB_ACTION_PATH/cache-native.sh" "$dir/cache-native.sh"
+          echo "post-build-hook = $dir/cache-native.sh" >> "$config"
+        fi
