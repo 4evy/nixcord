@@ -42,8 +42,7 @@ jobs:
         with:
           expected-system: ${{ matrix.system }}
 
-      # Both partitions transitively depend on the client Bun stores
-      - uses: $/.github/actions/import-bun-deps
+      - uses: $/.github/actions/import-deps
 
       - name: Build native flake partition
         env:

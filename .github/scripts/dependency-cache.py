@@ -4,20 +4,29 @@
 # dependencies = []
 # ///
 
-"""Share portable Bun stores within a run and across successful main builds."""
+"""Share fixed-output dependencies within a run and across successful main builds."""
 
 import argparse
 import json
 import os
 import re
 import subprocess
+from collections import defaultdict
+from email import policy
+from email.parser import HeaderParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 TAG = "nix-cache-v1"
 KEEP = 10
-CLIENTS = ("equicord", "vencord")
-STORE = re.compile(r"[0-9abcdfghijklmnpqrsvwxyz]{32}-(equicord|vencord)-bun-deps")
+# Only vendorStaging is portable; the unpacked vendor and compiler outputs
+# differ across Linux and Darwin and belong in the native build cache
+TARGETS = {
+    "equicord-bun-deps": "equicord.bunDeps",
+    "vencord-bun-deps": "vencord.bunDeps",
+    "sunbird-vendor-staging": "sunbird.cargoDeps.vendorStaging",
+}
+DIGEST = re.compile(r"[0-9abcdfghijklmnpqrsvwxyz]{32}")
 ROOT = "nix-cache-info"
 SUFFIX = ".nar.zst"
 
@@ -29,18 +38,24 @@ def release(repo):
         capture_output=True,
         text=True,
     )
-    if "(HTTP 404)" in result.stderr:
+    data = json.loads(result.stdout or "{}")
+    if result.returncode and data.get("status") == "404":
         return None
-    if result.returncode:
-        raise RuntimeError(result.stderr.strip())
-    data = json.loads(result.stdout)
+    result.check_returncode()
     if not data["prerelease"] or data["draft"] or data["immutable"]:
         raise ValueError(f"Expected a mutable prerelease at {TAG}")
     return {asset["name"]: asset for asset in data["assets"]}
 
 
+def dependency(store):
+    digest, _, name = store.partition("-")
+    if name in TARGETS and DIGEST.fullmatch(digest):
+        return name
+    return None
+
+
 def names(store):
-    return store + SUFFIX, store[:32] + ".narinfo"
+    return store + SUFFIX, store.partition("-")[0] + ".narinfo"
 
 
 def uploaded(assets, name):
@@ -55,15 +70,17 @@ def complete(assets, store):
 def obsolete(assets, current):
     # A store-named NAR identifies its client and matching narinfo without
     # downloading historical metadata. Never collect unrelated release assets
-    history = {client: [] for client in CLIENTS}
+    history = defaultdict(list)
     for name, asset in assets.items():
+        if not name.endswith(SUFFIX):
+            continue
         store = name.removesuffix(SUFFIX)
-        if name == store or not (match := STORE.fullmatch(store)):
+        if not (group := dependency(store)):
             continue
         if not complete(assets, store):
             yield store
             continue
-        history[match[1]].append(
+        history[group].append(
             (store in current, asset["created_at"], asset["id"], store)
         )
     for builds in history.values():
@@ -91,19 +108,19 @@ def export(directory, targets):
         for store in targets.values():
             nar, info = names(store)
             text = (cache / info).read_text()
-            fields = dict(
-                line.split(": ", 1) for line in text.splitlines() if ": " in line
-            )
-            if fields.get("CA") != "fixed:r:" + fields["NarHash"]:
+            fields = HeaderParser(policy=policy.compat32).parsestr(text)
+            if fields["CA"] != "fixed:r:" + fields["NarHash"]:
                 raise ValueError(f"Not a recursive fixed-output store: {store}")
-            # Releases have a flat namespace. URL is not part of the fingerprint
+            # Flatten the URL without folding long lines or losing repeated Sig fields
             (directory / nar).hardlink_to(cache / fields["URL"])
+            fields.replace_header("URL", nar)
             (directory / info).write_text(
-                text.replace("URL: " + fields["URL"], "URL: " + nar)
+                fields.as_string(maxheaderlen=0).rstrip("\n") + "\n"
             )
 
 
 def prepare(repo, directory):
+    outputs = " ".join(f"p.{attr}.outPath" for attr in TARGETS.values())
     paths = json.loads(
         subprocess.check_output(
             [
@@ -112,25 +129,33 @@ def prepare(repo, directory):
                 "--json",
                 ".#packages.x86_64-linux",
                 "--apply",
-                "p: [ p.equicord.bunDeps.outPath p.vencord.bunDeps.outPath ]",
+                f"p: [ {outputs} ]",
             ]
         )
     )
-    stores = [Path(path).name for path in paths]
     try:
         assets = release(repo) or {}
-    except RuntimeError as error:
-        print(f"::warning::Release lookup failed; preparing both stores: {error}")
+    except (subprocess.CalledProcessError, json.JSONDecodeError) as error:
+        print(f"::warning::Release lookup failed; preparing locally: {error}")
         assets = {}
 
     directory.mkdir()
-    (directory / "paths").write_text("\n".join(paths) + "\n")
-    missing = {
-        f".#{client}.bunDeps": store
-        for client, store in zip(CLIENTS, stores, strict=True)
-        if not uploaded(assets, ROOT) or not complete(assets, store)
-    }
-    print(f"Bun release cache: {len(stores) - len(missing)}/{len(stores)} hits")
+    missing = {}
+    stores = [Path(path).name for path in paths]
+    with (
+        (directory / "prepared").open("w") as prepared,
+        (directory / "remote").open("w") as remote,
+    ):
+        for path, store, name in zip(paths, stores, TARGETS, strict=True):
+            if dependency(store) != name:
+                raise ValueError(f"Unexpected {name} store: {store}")
+            if uploaded(assets, ROOT) and complete(assets, store):
+                print(path, file=remote)
+            else:
+                print(path, file=prepared)
+                missing[f".#{TARGETS[name]}"] = store
+
+    print(f"Release cache: {len(stores) - len(missing)}/{len(stores)} hits")
     if missing:
         export(directory, missing)
     if missing or any(obsolete(assets, stores)):
@@ -140,11 +165,12 @@ def prepare(repo, directory):
 
 def publish(repo, directory):
     stores = [
-        Path(path).name for path in (directory / "paths").read_text().splitlines()
+        Path(path).name
+        for manifest in ("prepared", "remote")
+        for path in (directory / manifest).read_text().splitlines()
     ]
-    for client, store in zip(CLIENTS, stores, strict=True):
-        if not (match := STORE.fullmatch(store)) or match[1] != client:
-            raise ValueError(f"Unexpected {client} store: {store}")
+    if len(stores) != len(TARGETS) or {dependency(s) for s in stores} != TARGETS.keys():
+        raise ValueError(f"Unexpected dependency stores: {stores}")
 
     head = subprocess.check_output(
         ["gh", "api", f"repos/{repo}/git/ref/heads/main", "--jq", ".object.sha"],
@@ -169,7 +195,7 @@ def publish(repo, directory):
                 "--prerelease",
                 "--latest=false",
                 "--title",
-                "Nixcord Bun dependency cache",
+                "Nixcord dependency cache",
                 "--notes",
                 "Rolling Nix binary cache for the last ten dependency builds per client.",
             ],
@@ -182,27 +208,35 @@ def publish(repo, directory):
             url = f"repos/{repo}/releases/assets/{asset['id']}"
             subprocess.run(["gh", "api", "--method", "DELETE", url], check=True)
 
-    def upload(name):
+    def upload(files):
         subprocess.run(
-            ["gh", "release", "upload", TAG, "--repo", repo, directory / name],
+            [
+                "gh",
+                "release",
+                "upload",
+                TAG,
+                "--repo",
+                repo,
+                *(directory / f for f in files),
+            ],
             check=True,
         )
 
+    pending = [names(store) for store in stores if not complete(assets, store)]
     if not uploaded(assets, ROOT):
         remove(ROOT)
-        upload(ROOT)
-    for store in stores:
-        if complete(assets, store):
-            continue
-        nar, info = names(store)
-        # An interrupted upload may have used different compression settings
-        # Never pair an old archive with fresh metadata or advertise it early
-        if not (directory / nar).is_file() or not (directory / info).is_file():
-            raise ValueError(f"Missing prepared cache entry: {store}")
-        remove(info)
-        remove(nar)
-        upload(nar)
-        upload(info)
+        upload([ROOT])
+    if pending:
+        # Never pair an interrupted upload with freshly compressed metadata
+        # Let gh upload each batch in parallel, making metadata visible last
+        archives, metadata = zip(*pending, strict=True)
+        for nar, info in pending:
+            if not (directory / nar).is_file() or not (directory / info).is_file():
+                raise ValueError(f"Missing prepared cache entry: {nar}")
+            remove(info)
+            remove(nar)
+        upload(archives)
+        upload(metadata)
 
     assets = release(repo)
     if (
@@ -222,5 +256,5 @@ if __name__ == "__main__":
     parser.add_argument("command", choices=("prepare", "publish"))
     command = prepare if parser.parse_args().command == "prepare" else publish
     command(
-        os.environ["GITHUB_REPOSITORY"], Path(os.environ["RUNNER_TEMP"]) / "bun-deps"
+        os.environ["GITHUB_REPOSITORY"], Path(os.environ["RUNNER_TEMP"]) / "nix-deps"
     )

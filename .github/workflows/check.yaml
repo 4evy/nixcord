@@ -83,8 +83,8 @@ jobs:
           bun .github/renovate/node_modules/renovate/dist/config-validator.js
           --strict --no-global .github/renovate.json
 
-  prepare-bun-deps:
-    name: Prepare Bun dependencies
+  prepare-deps:
+    name: Prepare portable dependencies
     runs-on: ubuntu-26.04
     timeout-minutes: 360
     permissions:
@@ -102,11 +102,11 @@ jobs:
           expected-system: x86_64-linux
 
       - id: export
-        uses: $/.github/actions/export-bun-deps
+        uses: $/.github/actions/export-deps
 
   nix:
     name: Nix
-    needs: prepare-bun-deps
+    needs: prepare-deps
     permissions:
       contents: read
       actions: read # Let native jobs detect evicted Nix cache packs
@@ -115,7 +115,7 @@ jobs:
   required:
     name: CI required
     if: ${{ !cancelled() }}
-    needs: [quality, javascript, renovate-config, prepare-bun-deps, nix]
+    needs: [quality, javascript, renovate-config, prepare-deps, nix]
     runs-on: ubuntu-26.04
     timeout-minutes: 360
     permissions: {}
@@ -125,17 +125,17 @@ jobs:
         with:
           jobs: ${{ toJSON(needs) }}
 
-  publish-bun-cache:
-    name: Publish Bun dependency cache
-    needs: [required, prepare-bun-deps]
+  publish-dependency-cache:
+    name: Publish dependency cache
+    needs: [required, prepare-deps]
     if: >-
       github.repository == '4evy/nixcord' && github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-      needs.prepare-bun-deps.outputs.publish == 'true'
+      needs.prepare-deps.outputs.publish == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     cache-mode: none
-    concurrency: nixcord-bun-cache
+    concurrency: nixcord-dependency-cache
     permissions:
       contents: write # Manage only the dedicated cache prerelease
     steps:
@@ -148,10 +148,10 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: bun-deps
-          path: ${{ runner.temp }}/bun-deps
+          name: nix-deps
+          path: ${{ runner.temp }}/nix-deps
 
       - name: Publish verified stores and prune old builds
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/scripts/bun-cache.py publish
+        run: .github/scripts/dependency-cache.py publish

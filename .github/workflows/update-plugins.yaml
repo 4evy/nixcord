@@ -7,13 +7,13 @@ on:
       - dev
     paths:
       - ".github/actions/install-nix/**"
-      - ".github/actions/export-bun-deps/**"
-      - ".github/actions/import-bun-deps/**"
+      - ".github/actions/export-deps/**"
+      - ".github/actions/import-deps/**"
       - ".github/actions/setup-uv/**"
       - ".github/actions/upload-update/**"
       - ".github/actions/apply-update/**"
       - ".github/actions/dispatch-if-updated/**"
-      - ".github/scripts/bun-cache.py"
+      - ".github/scripts/dependency-cache.py"
       - ".github/scripts/discord-update.py"
       - ".github/scripts/run-nix-build.sh"
       - ".github/scripts/update-message.py"
@@ -142,7 +142,7 @@ jobs:
         if: steps.prepare-update.outputs.changed == 'true'
         run: nix flake check --no-build
 
-      - uses: $/.github/actions/export-bun-deps
+      - uses: $/.github/actions/export-deps
         if: steps.prepare-update.outputs.changed == 'true'
 
   verify-platforms:
@@ -187,7 +187,7 @@ jobs:
         with:
           expected-system: ${{ matrix.system }}
 
-      - uses: $/.github/actions/import-bun-deps
+      - uses: $/.github/actions/import-deps
 
       # Reproduce the candidate from pinned sources and its recorded migration history
       - name: Verify generated plugin metadata

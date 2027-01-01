@@ -1,5 +1,5 @@
-name: Export Bun dependencies
-description: Build and upload the portable plugin dependency stores
+name: Export portable dependencies
+description: Share Equicord, Vencord and Sunbird dependencies across native jobs
 
 outputs:
   publish:
@@ -11,18 +11,18 @@ runs:
   steps:
     - uses: $/.github/actions/setup-uv
 
-    - name: Prepare missing Bun dependency stores
+    - name: Prepare missing dependency stores
       id: prepare
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
-      run: .github/scripts/bun-cache.py prepare
+      run: .github/scripts/dependency-cache.py prepare
 
-    # On a full hit only the two expected store paths cross jobs
+    # On a full hit only the expected store paths cross jobs
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
-        name: bun-deps
-        path: ${{ runner.temp }}/bun-deps
+        name: nix-deps
+        path: ${{ runner.temp }}/nix-deps
         compression-level: 0
         if-no-files-found: error
         retention-days: 1
