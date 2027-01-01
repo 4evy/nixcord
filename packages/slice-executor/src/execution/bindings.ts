@@ -1,4 +1,4 @@
-import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { isAbsolute, relative, sep } from 'node:path';
 import {
   type ImportDeclaration,
   type Node,
@@ -21,11 +21,8 @@ export const declarationKey = (declaration: Node): string =>
   `${declaration.getSourceFile().getFilePath()}:${declaration.getStart()}`;
 
 export const isWithinRoot = (filePath: string, allowedRoot: string): boolean => {
-  const pathFromRoot = relative(resolve(allowedRoot), resolve(filePath));
-  return (
-    pathFromRoot === '' ||
-    (pathFromRoot !== '..' && !pathFromRoot.startsWith(`..${sep}`) && !isAbsolute(pathFromRoot))
-  );
+  const path = relative(allowedRoot, filePath);
+  return path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path);
 };
 
 export const topLevelDeclaration = (declaration: Node): Node | undefined => {
@@ -159,18 +156,13 @@ export const directTopLevelBindingName = (declaration: Node): string | undefined
 };
 
 export const importBindingsFor = (
-  nodes: readonly Node[],
+  identifiers: Iterable<Node>,
   checker: TypeChecker
 ): ImportBinding[] => {
   const bindings = new Map<string, ImportBinding>();
-  for (const node of nodes) {
-    for (const identifier of [
-      ...(node.isKind(SyntaxKind.Identifier) ? [node] : []),
-      ...node.getDescendantsOfKind(SyntaxKind.Identifier),
-    ]) {
-      const binding = importBinding(identifier, checker);
-      if (binding) bindings.set(binding.localName, binding);
-    }
+  for (const identifier of identifiers) {
+    const binding = importBinding(identifier, checker);
+    if (binding) bindings.set(binding.localName, binding);
   }
   return [...bindings.values()].sort((left, right) =>
     left.localName.localeCompare(right.localName)

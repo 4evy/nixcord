@@ -1,7 +1,6 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import type { Node, TypeChecker } from '@nixcord/typescript-analysis';
 import { Deferred, Effect } from 'effect';
 import { buildSlice } from './execution/build.js';
@@ -12,13 +11,9 @@ import {
   type SliceExecutionResult,
 } from './types/types.js';
 
-const runnerPath = (): string => {
-  const directory = dirname(fileURLToPath(import.meta.url));
-  const candidates = ['runner.js', 'runner.ts', '../src/runner.ts'].map((path) =>
-    resolve(directory, path)
-  );
-  return candidates.find(existsSync) ?? candidates[0];
-};
+const runnerCandidates = ['runner.js', 'runner.ts', '../src/runner.ts'].map((path) =>
+  resolve(import.meta.dirname, path)
+);
 
 const transpileSlice = (code: string): string => {
   const source = `const __executeSlice = async (__runtime: unknown, React: unknown) => {\n${code}\n};`;
@@ -71,11 +66,15 @@ export function executeComponentSliceEffect(
         ): SliceExecutionResult => ({ ok: false, code, message, evidence: slice.evidence });
         const child = yield* Effect.acquireRelease(
           Effect.sync(() =>
-            spawn(process.execPath, ['--smol', runnerPath()], {
-              stdio: ['pipe', 'pipe', 'pipe'],
-              env: {},
-              cwd: options.allowedRoot,
-            })
+            spawn(
+              process.execPath,
+              ['--smol', runnerCandidates.find(existsSync) ?? runnerCandidates[0]],
+              {
+                stdio: ['pipe', 'pipe', 'pipe'],
+                env: {},
+                cwd: options.allowedRoot,
+              }
+            )
           ),
           (child) =>
             Effect.sync(() => {

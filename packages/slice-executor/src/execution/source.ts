@@ -18,13 +18,8 @@ export const executableText = async (node: Node, defaultName: string): Promise<s
   return unexportedText(node);
 };
 
-export const uniqueNameFactory = (nodes: readonly Node[]) => {
-  const occupied = new Set(
-    nodes.flatMap((node) => [
-      ...(node.isKind(SyntaxKind.Identifier) ? [node.getText()] : []),
-      ...node.getDescendantsOfKind(SyntaxKind.Identifier).map((identifier) => identifier.getText()),
-    ])
-  );
+export const uniqueNameFactory = (identifiers: Iterable<Node>) => {
+  const occupied = new Set(Iterator.from(identifiers).map((identifier) => identifier.getText()));
   return (base: string): string => {
     let candidate = base;
     let suffix = 0;

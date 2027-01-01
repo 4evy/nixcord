@@ -33,7 +33,7 @@ export async function buildSlice(
   const declarations: Node[] = [];
   const declarationKeys = new Set<string>();
   const enclosingBindings = new Set<string>();
-  const visiting = new Set<string>();
+  const identifiers = new Map<Node, Node[]>();
   const enclosingVariable = target.getFirstAncestorByKind(SyntaxKind.VariableDeclaration);
   if (enclosingVariable?.getVariableStatement()?.getParent()?.isKind(SyntaxKind.SourceFile)) {
     const name = enclosingVariable.getNameNode();
@@ -41,10 +41,12 @@ export async function buildSlice(
   }
 
   const visit = (node: Node): boolean => {
-    for (const identifier of [
-      ...(node.isKind(SyntaxKind.Identifier) ? [node] : []),
-      ...node.getDescendantsOfKind(SyntaxKind.Identifier),
-    ]) {
+    // Reuse this traversal for generated names and module imports
+    const references = node.isKind(SyntaxKind.Identifier)
+      ? [node]
+      : node.getDescendantsOfKind(SyntaxKind.Identifier);
+    identifiers.set(node, references);
+    for (const identifier of references) {
       const declaration = resolvedDeclaration(identifier, checker);
       if (
         !declaration ||
@@ -60,8 +62,7 @@ export async function buildSlice(
       if (!topLevel) continue;
       if (
         topLevel.getSourceFile() === target.getSourceFile() &&
-        topLevel.getStart() <= target.getStart() &&
-        topLevel.getEnd() >= target.getEnd()
+        topLevel.containsRange(target.getStart(), target.getEnd())
       ) {
         const bindingName =
           declaration === target ? undefined : directTopLevelBindingName(declaration);
@@ -69,11 +70,9 @@ export async function buildSlice(
         continue;
       }
       const key = declarationKey(topLevel);
-      if (declarationKeys.has(key) || visiting.has(key)) continue;
-      visiting.add(key);
-      if (!visit(topLevel)) return false;
-      visiting.delete(key);
+      if (declarationKeys.has(key)) continue;
       declarationKeys.add(key);
+      if (!visit(topLevel)) return false;
       declarations.push(topLevel);
       if (declarations.length > options.maxDeclarations) return false;
     }
@@ -89,8 +88,7 @@ export async function buildSlice(
     };
   }
 
-  const allNodes = [...declarations, target];
-  const uniqueName = uniqueNameFactory(allNodes);
+  const uniqueName = uniqueNameFactory(identifiers.values().flatMap((nodes) => nodes));
   const factoriesName = uniqueName('__sliceFactories');
   const cacheName = uniqueName('__sliceCache');
   const requireName = uniqueName('__sliceRequire');
@@ -101,9 +99,7 @@ export async function buildSlice(
 
   const moduleNodes = Map.groupBy(declarations, (node) => node.getSourceFile().getFilePath());
   const targetPath = target.getSourceFile().getFilePath();
-  if (!moduleNodes.has(targetPath)) moduleNodes.set(targetPath, []);
-  const modulePaths = [...moduleNodes.keys()].sort((left, right) => left.localeCompare(right));
-  const moduleIds = new Map(modulePaths.map((filePath, index) => [filePath, String(index)]));
+  moduleNodes.getOrInsertComputed(targetPath, () => []);
   const defaultNames = new Map<string, string>();
   for (const declaration of declarations) {
     if (declaration.isKind(SyntaxKind.ExportAssignment))
@@ -122,13 +118,30 @@ export async function buildSlice(
     `};`,
   ];
 
-  for (const filePath of modulePaths) {
-    const moduleId = moduleIds.get(filePath) as string;
-    const selected = moduleNodes.get(filePath) ?? [];
-    const sourceFile = selected[0]?.getSourceFile() ?? target.getSourceFile();
-    const nodesForImports =
-      sourceFile === target.getSourceFile() ? [...selected, target] : selected;
-    const importLines = importBindingsFor(nodesForImports, checker)
+  const targetInitializer = target.isKind(SyntaxKind.VariableDeclaration)
+    ? target.getInitializer()
+    : target;
+  const targetCanBeInitializedBeforeImports =
+    targetInitializer?.isKind(SyntaxKind.ArrowFunction) ||
+    targetInitializer?.isKind(SyntaxKind.FunctionExpression) ||
+    target.isKind(SyntaxKind.FunctionDeclaration) ||
+    target.isKind(SyntaxKind.MethodDeclaration);
+
+  const modules = new Map(
+    [...moduleNodes]
+      .sort(([left], [right]) => left.localeCompare(right))
+      .values()
+      .map(([path, selected], index) => {
+        const sourceFile = selected[0]?.getSourceFile() ?? target.getSourceFile();
+        const exports = exportedNames(sourceFile, declarationKeys, defaultNames, checker);
+        return [path, { id: String(index), selected, sourceFile, exports }] as const;
+      })
+  );
+  for (const { id: moduleId, selected, sourceFile, exports } of modules.values()) {
+    const isTargetModule = sourceFile === target.getSourceFile();
+    const nodesForImports = isTargetModule ? [...selected, target] : selected;
+    const imports = nodesForImports.values().flatMap((node) => identifiers.get(node)!);
+    const importLines = importBindingsFor(imports, checker)
       .filter((binding) => binding.localName !== 'React')
       .map((binding) => {
         const declaredTarget = bindingTarget(binding, checker);
@@ -137,19 +150,21 @@ export async function buildSlice(
           binding.importedName === '*'
             ? moduleSource
             : (declaredTarget?.getSourceFile() ?? moduleSource);
-        const targetId = targetSource && moduleIds.get(targetSource.getFilePath());
-        if (targetSource && targetId !== undefined) {
+        const imported = targetSource && modules.get(targetSource.getFilePath());
+        if (imported) {
           if (binding.importedName === '*')
-            return `const ${binding.localName} = ${requireParameter}(${JSON.stringify(targetId)});`;
-          const targetExports = exportedNames(targetSource, declarationKeys, defaultNames, checker);
+            return `const ${binding.localName} = ${requireParameter}(${JSON.stringify(imported.id)});`;
           const targetLocalName = declaredTarget
             ? localDeclarationName(declaredTarget, defaultNames)
             : undefined;
           const exportName =
-            [...targetExports.entries()].find(
-              ([name, localName]) => name === binding.importedName || localName === targetLocalName
-            )?.[0] ?? binding.importedName;
-          return `const ${binding.localName} = ${requireParameter}(${JSON.stringify(targetId)})[${JSON.stringify(exportName)}];`;
+            imported.exports
+              .entries()
+              .find(
+                ([name, localName]) =>
+                  name === binding.importedName || localName === targetLocalName
+              )?.[0] ?? binding.importedName;
+          return `const ${binding.localName} = ${requireParameter}(${JSON.stringify(imported.id)})[${JSON.stringify(exportName)}];`;
         }
         return `const ${binding.localName} = __runtime.importValue(${JSON.stringify(binding.moduleName)}, ${JSON.stringify(binding.importedName)}, ${JSON.stringify(binding.localName)});`;
       });
@@ -161,11 +176,11 @@ export async function buildSlice(
         )
       )
     );
-    const exportLines = [...exportedNames(sourceFile, declarationKeys, defaultNames, checker)].map(
+    const exportLines = Array.from(
+      exports,
       ([exportName, localName]) =>
         `${exportsParameter}[${JSON.stringify(exportName)}] = ${localName};`
     );
-    const isTargetModule = sourceFile === target.getSourceFile();
     const targetLocalName = isTargetModule ? localDeclarationName(target, defaultNames) : undefined;
     const targetTopLevel = isTargetModule ? topLevelDeclaration(target) : undefined;
     const targetExports = targetTopLevel
@@ -177,42 +192,25 @@ export async function buildSlice(
           ...(targetLocalName && targetLocalName !== targetName
             ? [`const ${targetLocalName} = ${targetName};`]
             : []),
-          ...[...targetExports].map(
-            ([exportName]) => `${exportsParameter}[${JSON.stringify(exportName)}] = ${targetName};`
-          ),
+          ...targetExports
+            .keys()
+            .map(
+              (exportName) => `${exportsParameter}[${JSON.stringify(exportName)}] = ${targetName};`
+            ),
           `${exportsParameter}[${JSON.stringify(targetExport)}] = ${targetName};`,
         ]
       : [];
-    const enclosingBindingLines = isTargetModule
-      ? [...enclosingBindings]
-          .sort((left, right) => left.localeCompare(right))
-          .map(
-            (bindingName) =>
-              `const ${bindingName} = __runtime.importValue("", "", ${JSON.stringify(bindingName)});`
-          )
+    const bindings = isTargetModule
+      ? [...enclosingBindings].sort((left, right) => left.localeCompare(right))
       : [];
-    const enclosingBindingExportLines = isTargetModule
-      ? [...enclosingBindings]
-          .sort((left, right) => left.localeCompare(right))
-          .map(
-            (bindingName) => `${exportsParameter}[${JSON.stringify(bindingName)}] = ${bindingName};`
-          )
-      : [];
-    const targetInitializer = target.isKind(SyntaxKind.VariableDeclaration)
-      ? target.getInitializer()
-      : target;
-    const targetCanBeInitializedBeforeImports = Boolean(
-      targetInitializer?.isKind(SyntaxKind.ArrowFunction) ||
-        targetInitializer?.isKind(SyntaxKind.FunctionExpression) ||
-        target.isKind(SyntaxKind.FunctionDeclaration) ||
-        target.isKind(SyntaxKind.MethodDeclaration)
-    );
     lines.push(
       `${factoriesName}[${JSON.stringify(moduleId)}] = (${exportsParameter}, ${requireParameter}) => {`,
       ...[
         ...(targetCanBeInitializedBeforeImports ? targetLines : []),
-        ...enclosingBindingLines,
-        ...enclosingBindingExportLines,
+        ...bindings.map(
+          (name) => `const ${name} = __runtime.importValue("", "", ${JSON.stringify(name)});`
+        ),
+        ...bindings.map((name) => `${exportsParameter}[${JSON.stringify(name)}] = ${name};`),
         ...importLines,
         ...(!targetCanBeInitializedBeforeImports ? targetLines : []),
         ...declarationLines,
@@ -222,7 +220,7 @@ export async function buildSlice(
     );
   }
 
-  const rootModuleId = moduleIds.get(target.getSourceFile().getFilePath()) as string;
+  const rootModuleId = modules.get(targetPath)!.id;
   lines.push(
     `return __runtime.run(${requireName}(${JSON.stringify(rootModuleId)})[${JSON.stringify(targetExport)}]);`
   );
