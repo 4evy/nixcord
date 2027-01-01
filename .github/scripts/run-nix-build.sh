@@ -6,7 +6,12 @@ set -o errexit -o nounset -o pipefail
 
 case "${EXPECTED_SYSTEM:-}" in
 *-darwin) exec nix --max-jobs 1 --cores 2 "$@" ;;
-aarch64-linux) ;;
+aarch64-linux)
+  # Only the flake checks run competing emulated Phoenix guests
+  if [[ $1 == flake && $2 == check ]]; then
+    set -- "$@" --max-jobs 1
+  fi
+  ;;
 *) exec nix "$@" ;;
 esac
 

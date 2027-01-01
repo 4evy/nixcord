@@ -13,6 +13,7 @@ on:
       - ".github/actions/upload-update/**"
       - ".github/actions/apply-update/**"
       - ".github/actions/dispatch-if-updated/**"
+      - ".github/scripts/build-plugin-update.sh"
       - ".github/scripts/dependency-cache.py"
       - ".github/scripts/discord-update.py"
       - ".github/scripts/run-nix-build.sh"
@@ -201,34 +202,11 @@ jobs:
             exit 1
           fi
 
-      - name: Build packages and run checks
-        run: |
-          set -o errexit -o nounset -o pipefail
-          packages=(.#equicord .#vencord .#moonlight .#goofcord)
-          if [[ "$EXPECTED_SYSTEM" != "aarch64-linux" ]] &&
-            ! git diff --quiet HEAD -- pkgs/equicord/phoenix.nix; then
-            packages+=(.#equicord-phoenix)
-          fi
-          # Sunbird also supplies the expiry patcher used by standalone Phoenix
-          if ! git diff --quiet HEAD -- pkgs/sunbird/default.nix; then
-            channels=(stable ptb canary development)
-            if [[ "$EXPECTED_SYSTEM" == "aarch64-linux" ]]; then
-              channels=(development)
-            fi
-            for channel in "${channels[@]}"; do
-              packages+=(".#discord-phoenix-$channel-patched.tests.desktop")
-            done
-          fi
-          if [[ "$EXPECTED_SYSTEM" == "aarch64-darwin" ]]; then
-            packages+=(.#docs)
-          fi
-          bash .github/scripts/run-nix-build.sh build --no-link --print-build-logs "${packages[@]}"
-          nix_args=()
-          if [[ "$EXPECTED_SYSTEM" == "aarch64-linux" ]]; then
-            # Run the Phoenix VMs without competing emulators on the same host
-            nix_args+=(--max-jobs 1)
-          fi
-          bash .github/scripts/run-nix-build.sh flake check "${nix_args[@]}" --print-build-logs
+      - name: Build affected plugin packages
+        run: bash .github/scripts/build-plugin-update.sh
+
+      - name: Run native flake checks
+        run: bash .github/scripts/run-nix-build.sh flake check --print-build-logs
 
   publish:
     name: Publish verified plugin update
