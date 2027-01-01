@@ -1,5 +1,5 @@
 [toolchain]
 # Keep compiler output and dependency cache keys stable between checkouts
-channel = "nightly-2026-12-28"
+channel = "nightly-2027-01-01"
 profile = "minimal"
 components = ["clippy", "rustfmt"]
