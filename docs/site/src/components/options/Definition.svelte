@@ -31,6 +31,7 @@ const open = $derived(openNames.has(name));
 const guide = $derived(guideForOption(name));
 const plugin = $derived(!!children);
 const choices = $derived(!plugin && option?.type?.startsWith('one of '));
+const badgeLabel = $derived(badge && (choices ? 'enum' : badge));
 const optionId = $derived(`opt-${option?.name ?? name}`);
 </script>
 
@@ -86,12 +87,12 @@ const optionId = $derived(`opt-${option?.name ?? name}`);
           {/each}
         </span>
       {/if}
-      {#if badge}
+      {#if badgeLabel}
         <span
           class="col-start-2 max-w-full justify-self-start rounded-md bg-panel px-2 py-0.5 text-xs/5 text-muted wrap-anywhere @min-[30rem]:col-start-3 @min-[30rem]:row-start-1 @min-[30rem]:max-w-[35cqi] @min-[30rem]:justify-self-end"
         >
           {#if option?.sunbird?.badge}<span class="sr-only">Platforms: </span>{/if}
-          {choices ? 'enum' : badge}
+          {badgeLabel}
         </span>
       {/if}
     </summary>
