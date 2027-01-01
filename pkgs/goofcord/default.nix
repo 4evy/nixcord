@@ -59,9 +59,9 @@ goofcordWithBun.overrideAttrs (
         runHook postInstall
       '';
     });
+    # Do not inherit nixpkgs patches targeting a different GoofCord version
     patches =
-      (old.patches or [ ])
-      ++ dependencyPatches
+      dependencyPatches
       # Bun 1.5 rejects Sass-style suffixes in plain CSS nesting
       ++ [ ./scrollbar-css.patch ]
       # System Electron's resourcesPath isn't the directory containing app.asar
