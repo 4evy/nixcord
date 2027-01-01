@@ -35,33 +35,28 @@ export async function bundle(nativePath: string, filename: string): Promise<Bund
   );
   const { SyntaxKind } = Node;
   filename = resolve(filename);
-  const config = resolve(dirname(filename), '.nixcord-patch.json');
   const text = readFileSync(filename, 'utf8');
-  const api = new API({ cwd: dirname(filename) });
-  const fileSystem = createFileSystemLayer([
-    [filename, text],
-    [
-      config,
-      JSON.stringify({
-        compilerOptions: { allowJs: true, noLib: true, noResolve: true, noEmit: true },
-        files: [filename],
-      }),
-    ],
-  ]);
   await using resources = new AsyncDisposableStack();
-  resources.defer(() => api.close());
-  const snapshot = resources.adopt(
-    await api.createSnapshot({ openProjects: [config], fileSystem }),
-    (snapshot) => snapshot.dispose()
+  const api = resources.use(new API({ cwd: dirname(filename) }));
+  const snapshot = resources.use(
+    await api.createSnapshot({
+      fileSystem: createFileSystemLayer([[filename, text]]),
+      createPrograms: [
+        {
+          rootFiles: [filename],
+          compilerOptions: { allowJs: true, noLib: true, noResolve: true, noEmit: true },
+        },
+      ],
+    })
   );
-  const project = snapshot.getConfiguredProject(config)!;
-  const file = (await project.program.getSourceFile(filename))!;
-  async function validate(program: typeof project.program): Promise<void> {
-    const diagnostics = await program.getSyntacticDiagnostics(filename);
+  const [program] = snapshot.operation.createdPrograms;
+  const file = (await program.getSourceFile(filename))!;
+  async function validate(candidate: typeof program): Promise<void> {
+    const diagnostics = await candidate.getSyntacticDiagnostics(filename);
     if (diagnostics.length)
       throw new Error(`${filename}: ${diagnostics.map((d) => d.text).join('\n')}`);
   }
-  await validate(project.program);
+  await validate(program);
 
   function one<T>(nodes: readonly T[], description: string): T {
     if (nodes.length !== 1)
@@ -121,7 +116,7 @@ export async function bundle(nativePath: string, filename: string): Promise<Bund
   async function apply(changes: readonly Edit[]): Promise<void> {
     const patched = rewrite(file, changes);
     await api.runWithTemporaryFileUpdate(snapshot, filename, patched, async (replacement) => {
-      await validate(replacement.getConfiguredProject(config)!.program);
+      await validate(replacement.getProgram(program.id)!);
     });
     writeFileSync(filename, patched);
   }
