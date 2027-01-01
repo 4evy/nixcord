@@ -39,7 +39,7 @@ moonlight.overrideAttrs (old: {
         gh
       ];
       text = ''
-        exec bun pkgs/moonlight/update.ts ${lib.strings.escapeShellArg moonlight.version}
+        exec bun pkgs/moonlight/update.ts ${moonlight.src}
       '';
     });
   };

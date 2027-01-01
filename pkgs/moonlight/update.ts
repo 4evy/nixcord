@@ -1,4 +1,4 @@
-// bun pkgs/moonlight/update.ts [version] [extensions-dist-ref]
+// bun pkgs/moonlight/update.ts <moonlight-source> [extensions-dist-ref]
 import { $ } from 'bun';
 
 type Manifest = {
@@ -29,22 +29,14 @@ function readManifest(asar: Buffer): Manifest {
 }
 
 const catalog = Bun.file(`${import.meta.dir}/catalog.json`);
-const version = Bun.argv[2] ?? (await catalog.json()).version;
-const ref = Bun.argv[3] ?? 'HEAD';
-const repo = 'repos/moonlight-mod/extensions-dist';
-const revision = (await $`gh api ${repo}/commits/${ref} --jq .sha`.text()).trim();
-const source = `repos/moonlight-mod/moonlight/contents/packages/types/src/constants.ts?ref=v${version}`;
-const [release, registry, constants] = await Promise.all([
-  $`gh release download v${version} -R moonlight-mod/moonlight -p dist.tar.gz -O -`.arrayBuffer(),
-  $`gh api ${repo}/tarball/${revision}`.arrayBuffer(),
-  $`gh api ${source} -H 'Accept: application/vnd.github.raw+json'`.text(),
-]);
+const [source, ref = 'HEAD'] = Bun.argv.slice(2);
+if (!source) throw new Error('Expected the packaged Moonlight source directory');
+// The runtime copies core manifests verbatim from its pinned source tree
+const { version } = await Bun.file(`${source}/package.json`).json();
+const constants = await Bun.file(`${source}/packages/types/src/constants.ts`).text();
 const level = constants.match(/^export const apiLevel = (\d+);/m);
 if (!level) throw new Error('Missing Moonlight API level');
 const apiLevel = Number(level[1]);
-const core = await new Bun.Archive(release).files(['core-extensions/*/manifest.json']);
-const extensions = await new Bun.Archive(registry).files(['*/exts/*.asar']);
-if (!core.size || !extensions.size) throw new Error('Empty Moonlight extension archive');
 
 const plugins = new Map<string, Plugin>();
 function add({ id, meta, settings, dependencies, apiLevel }: Manifest, hash?: string) {
@@ -60,7 +52,17 @@ function add({ id, meta, settings, dependencies, apiLevel }: Manifest, hash?: st
   });
 }
 
-for (const file of core.values()) add(await file.json());
+const core = `${source}/packages/core-extensions/src`;
+for await (const path of new Bun.Glob('*/manifest.json').scan(core)) {
+  add(await Bun.file(`${core}/${path}`).json());
+}
+if (!plugins.size) throw new Error('Missing Moonlight core extensions');
+
+const repo = 'repos/moonlight-mod/extensions-dist';
+const revision = (await $`gh api ${repo}/commits/${ref} --jq .sha`.text()).trim();
+const registry = await $`gh api ${repo}/tarball/${revision}`.arrayBuffer();
+const extensions = await new Bun.Archive(registry).files(['*/exts/*.asar']);
+if (!extensions.size) throw new Error('Empty Moonlight extension archive');
 for (const [path, file] of extensions) {
   const bytes = Buffer.from(await file.arrayBuffer());
   const manifest = readManifest(bytes);
