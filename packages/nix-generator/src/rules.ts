@@ -22,87 +22,49 @@ const baseUpperNames = [
   'minimizeToTray',
 ] as const;
 
-const baseLowerPluginTitles: readonly string[] = [];
-
-type PluginCollections = ReadonlyArray<Readonly<Record<string, PluginConfig>>>;
-
-function collectLowerPluginTitles(...collections: PluginCollections): string[] {
-  const entriesList = collections.flatMap((collection) => Object.entries(collection));
-  const lowerNames = entriesList
-    .filter(([, config]) => {
-      const name = config.name?.trim();
-      if (!name) return false;
-      const firstChar = name.slice(0, 1);
-      return firstChar.toLowerCase() === firstChar;
-    })
-    .map(([slug]) => slug);
-  return [...new Set([...baseLowerPluginTitles, ...lowerNames])].sort();
-}
-
-function collectSettingRenames(
-  ...collections: PluginCollections
-): Record<string, Record<string, string>> {
-  const renames: Record<string, Record<string, string>> = {};
-
-  const collectFromConfig = (parentNixName: string, config: Readonly<PluginConfig>): void => {
-    for (const setting of Object.values(config.settings)) {
-      const nixName = toNixIdentifier(setting.name);
-      if (nixName !== setting.name) {
-        renames[parentNixName] ??= {};
-        renames[parentNixName][nixName] = setting.name;
-      }
-      if ('settings' in setting) {
-        const nestedNixName = toNixIdentifier(setting.name);
-        collectFromConfig(nestedNixName, setting);
-      }
-    }
-  };
-
-  for (const collection of collections) {
-    for (const [pluginSlug, config] of Object.entries(collection)) {
-      collectFromConfig(toNixIdentifier(pluginSlug), config);
-    }
-  }
-
-  return Object.fromEntries(
-    sortedEntries(renames).map(([pluginName, settings]) => [
-      pluginName,
-      Object.fromEntries(sortedEntries(settings)),
-    ])
-  );
-}
-
-function collectPluginRenames(...collections: PluginCollections): Record<string, string> {
-  const renames: Record<string, string> = {};
-
-  for (const collection of collections) {
-    for (const [pluginSlug, config] of Object.entries(collection)) {
-      const nixName = toNixIdentifier(pluginSlug);
-      const upstreamName = config.name?.trim() || pluginSlug;
-      if (nixName !== upstreamName) {
-        renames[nixName] = upstreamName;
-      }
-    }
-  }
-
-  return Object.fromEntries(sortedEntries(renames));
-}
-
 export function generateParseRulesModule(
   shared: Readonly<Record<string, PluginConfig>>,
   vencordOnly: Readonly<Record<string, PluginConfig>>,
   equicordOnly: Readonly<Record<string, PluginConfig>>
 ): string {
-  const lowerPluginTitles = collectLowerPluginTitles(shared, vencordOnly, equicordOnly);
-  const settingRenames = collectSettingRenames(shared, vencordOnly, equicordOnly);
-  const pluginRenames = collectPluginRenames(shared, vencordOnly, equicordOnly);
+  const lowerPluginTitles = new Set<string>();
+  const pluginRenames: Record<string, string> = {};
+  const settingRenames: Record<string, Record<string, string>> = {};
+
+  function collectSettingRenames(parent: string, config: Readonly<PluginConfig>): void {
+    for (const setting of Object.values(config.settings)) {
+      const nixName = toNixIdentifier(setting.name);
+      if (nixName !== setting.name) {
+        (settingRenames[parent] ??= {})[nixName] = setting.name;
+      }
+      if ('settings' in setting) collectSettingRenames(nixName, setting);
+    }
+  }
+
+  for (const collection of [shared, vencordOnly, equicordOnly]) {
+    for (const [slug, config] of Object.entries(collection)) {
+      const name = config.name?.trim();
+      const first = name?.charAt(0);
+      if (first && first.toLowerCase() === first) lowerPluginTitles.add(slug);
+
+      const nixName = toNixIdentifier(slug);
+      const upstreamName = name || slug;
+      if (nixName !== upstreamName) pluginRenames[nixName] = upstreamName;
+      collectSettingRenames(nixName, config);
+    }
+  }
 
   return `${JSON.stringify(
     {
-      lowerPluginTitles,
-      pluginRenames,
-      settingRenames,
-      upperNames: [...baseUpperNames],
+      lowerPluginTitles: [...lowerPluginTitles].sort(),
+      pluginRenames: Object.fromEntries(sortedEntries(pluginRenames)),
+      settingRenames: Object.fromEntries(
+        sortedEntries(settingRenames).map(([plugin, settings]) => [
+          plugin,
+          Object.fromEntries(sortedEntries(settings)),
+        ])
+      ),
+      upperNames: baseUpperNames,
     },
     null,
     2

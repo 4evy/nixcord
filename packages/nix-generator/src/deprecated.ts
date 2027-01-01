@@ -17,11 +17,7 @@ function isValidPluginName(name: string): boolean {
 }
 
 function isExpired(dateStr: string, expiryDays: number): boolean {
-  const date = new Date(dateStr);
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffDays = diffMs / (1000 * 60 * 60 * 24);
-  return diffDays > expiryDays;
+  return Date.now() - Date.parse(dateStr) > expiryDays * 86_400_000;
 }
 
 // Persisted history is best-effort: keep valid entries even if another entry is malformed
@@ -70,12 +66,7 @@ async function readDeprecatedJson(filePath: string): Promise<DeprecatedData> {
 }
 
 export function generateDeprecatedJson(data: DeprecatedData): string {
-  const output: {
-    renames: Record<string, { to: string; date?: string }>;
-    removals: Record<string, { date: string }>;
-    settingRenames: Record<string, Record<string, string>>;
-    settingRemovals: Record<string, Record<string, { date: string }>>;
-  } = {
+  const output: Required<DeprecatedData> = {
     renames: {},
     removals: {},
     settingRenames: {},
@@ -83,12 +74,11 @@ export function generateDeprecatedJson(data: DeprecatedData): string {
   };
 
   // Renames: permanent first, then dated (sorted)
-  for (const [name, entry] of sortedEntries(data.renames).filter(([, v]) => !v.date)) {
-    output.renames[name] = { to: entry.to };
-  }
-  for (const [name, entry] of sortedEntries(data.renames).filter(([, v]) => v.date)) {
-    output.renames[name] = { to: entry.to, date: entry.date! };
-  }
+  const { permanent = [], dated = [] } = Object.groupBy(sortedEntries(data.renames), ([, entry]) =>
+    entry.date ? 'dated' : 'permanent'
+  );
+  for (const [name, { to }] of permanent) output.renames[name] = { to };
+  for (const [name, { to, date }] of dated) output.renames[name] = { to, date };
 
   for (const [name, entry] of sortedEntries(data.removals)) {
     output.removals[name] = { date: entry.date };
@@ -109,17 +99,11 @@ export function generateDeprecatedJson(data: DeprecatedData): string {
  * Remove A -> B / B -> A pairs left by reversals in Git history
  */
 function removeCircularRenames(renames: Record<string, DeprecatedRenameEntry>): void {
-  const toRemove = new Set<string>();
-  for (const [from, entry] of Object.entries(renames)) {
-    if (toRemove.has(from)) continue;
-    const to = entry.to;
+  for (const [from, { to }] of Object.entries(renames)) {
     if (renames[to]?.to === from) {
-      toRemove.add(from);
-      toRemove.add(to);
+      delete renames[from];
+      delete renames[to];
     }
-  }
-  for (const name of toRemove) {
-    delete renames[name];
   }
 }
 
@@ -134,14 +118,15 @@ function removeSelfRenames(
   }
 }
 
-function collectSettingNames(config: Readonly<PluginConfig>, prefix = ''): Set<string> {
-  const names = new Set<string>();
+function collectSettingNames(
+  config: Readonly<PluginConfig>,
+  prefix = '',
+  names = new Set<string>()
+): Set<string> {
   for (const [key, setting] of Object.entries(config.settings)) {
     const name = prefix ? `${prefix}.${key}` : key;
     names.add(name);
-    if ('settings' in setting) {
-      for (const nestedName of collectSettingNames(setting, name)) names.add(nestedName);
-    }
+    if ('settings' in setting) collectSettingNames(setting, name, names);
   }
   return names;
 }
@@ -209,32 +194,28 @@ function mergeObservedPluginHistory(
   // Merge new renames (skip dot-named plugins, don't overwrite existing entries)
   for (const rename of migrations.renames) {
     if (!isValidPluginName(rename.oldName) || !isValidPluginName(rename.newName)) continue;
-    const dateStr = rename.commitDate.split('T')[0];
-    if (isExpired(dateStr, RENAME_EXPIRY_DAYS)) continue;
-    if (!existing.renames[rename.oldName]) {
-      existing.renames[rename.oldName] = { to: rename.newName, date: dateStr };
-    }
+    const [date] = rename.commitDate.split('T', 1);
+    if (isExpired(date, RENAME_EXPIRY_DAYS)) continue;
+    existing.renames[rename.oldName] ??= { to: rename.newName, date };
   }
 
   // Merge new deletions (skip dot-named plugins)
   for (const deletion of migrations.deletions) {
     if (!isValidPluginName(deletion.pluginName)) continue;
-    const dateStr = deletion.commitDate.split('T')[0];
-    if (isExpired(dateStr, REMOVAL_EXPIRY_DAYS)) continue;
-    if (!existing.removals[deletion.pluginName]) {
-      existing.removals[deletion.pluginName] = { date: dateStr };
-    }
+    const [date] = deletion.commitDate.split('T', 1);
+    if (isExpired(date, REMOVAL_EXPIRY_DAYS)) continue;
+    existing.removals[deletion.pluginName] ??= { date };
   }
 
   // Merge settings removed from active plugins
   for (const removal of migrations.settingRemovals ?? []) {
     if (!isValidPluginName(removal.plugin) || !isValidPluginName(removal.setting)) continue;
-    const dateStr = removal.commitDate.split('T')[0];
-    if (isExpired(dateStr, REMOVAL_EXPIRY_DAYS)) continue;
+    const [date] = removal.commitDate.split('T', 1);
+    if (isExpired(date, REMOVAL_EXPIRY_DAYS)) continue;
     const pluginName = normalize(removal.plugin);
-    const settings = (existing.settingRemovals ??= {})[pluginName] ?? {};
-    settings[removal.setting] ??= { date: dateStr };
-    existing.settingRemovals[pluginName] = settings;
+    const removals = (existing.settingRemovals ??= {});
+    const settings = (removals[pluginName] ??= {});
+    settings[removal.setting] ??= { date };
   }
 }
 
@@ -246,13 +227,15 @@ function reconcilePluginHistory(
 ): void {
   removeCircularRenames(existing.renames);
 
+  let activeNames: Set<string> | Map<string, string> | undefined = activePluginNames;
   if (activePluginNames && normalizeNames) {
-    const activeNameByNormalizedName = new Map(
-      [...activePluginNames].map((name) => [normalize(name), name])
-    );
-    const activeNameByLowercaseName = new Map(
-      [...activePluginNames].map((name) => [name.toLowerCase(), name])
-    );
+    const activeNameByNormalizedName = new Map<string, string>();
+    const activeNameByLowercaseName = new Map<string, string>();
+    for (const name of activePluginNames) {
+      activeNameByNormalizedName.set(normalize(name), name);
+      activeNameByLowercaseName.set(name.toLowerCase(), name);
+    }
+    activeNames = activeNameByNormalizedName;
     for (const entry of Object.values(existing.renames)) {
       entry.to =
         activeNameByNormalizedName.get(normalize(entry.to)) ??
@@ -264,20 +247,15 @@ function reconcilePluginHistory(
 
   // A rename must not also remove the plugin. Compare names without case
   // because Git history may contain different spellings
-  const renameKeysLower = new Map(Object.keys(existing.renames).map((k) => [k.toLowerCase(), k]));
+  const renameKeysLower = new Set(Object.keys(existing.renames).map((key) => key.toLowerCase()));
   for (const name of Object.keys(existing.removals)) {
-    if (existing.renames[name] || renameKeysLower.has(name.toLowerCase())) {
+    // An active plugin may appear deleted in Git after a file move
+    if (
+      existing.renames[name] ||
+      renameKeysLower.has(name.toLowerCase()) ||
+      activeNames?.has(normalize(name))
+    ) {
       delete existing.removals[name];
-    }
-  }
-
-  // An active plugin may appear deleted in Git after a file move
-  if (activePluginNames) {
-    const normalizedActiveNames = new Set([...activePluginNames].map(normalize));
-    for (const name of Object.keys(existing.removals)) {
-      if (normalizedActiveNames.has(normalize(name))) {
-        delete existing.removals[name];
-      }
     }
   }
 }
@@ -290,15 +268,13 @@ function mergeObservedSettingRenames(
   // Merge setting renames from migratePluginSetting() calls
   for (const rename of settingRenames) {
     const nixName = normalize(rename.pluginName);
-    if (!existing.settingRenames[nixName]) {
-      existing.settingRenames[nixName] = {};
-    }
-    const renames = existing.settingRenames[nixName];
+    const renames = (existing.settingRenames[nixName] ??= {});
     if (renames[rename.newSetting] === rename.oldSetting) delete renames[rename.newSetting];
     renames[rename.oldSetting] = rename.newSetting;
-    delete existing.settingRemovals?.[nixName]?.[rename.oldSetting];
-    if (Object.keys(existing.settingRemovals?.[nixName] ?? {}).length === 0) {
-      delete existing.settingRemovals?.[nixName];
+    const removals = existing.settingRemovals?.[nixName];
+    if (removals) {
+      delete removals[rename.oldSetting];
+      if (Object.keys(removals).length === 0) delete existing.settingRemovals?.[nixName];
     }
   }
 }
@@ -313,11 +289,7 @@ function reconcileSettingHistory(
   {
     const deduped: Record<string, Record<string, string>> = {};
     for (const [key, settings] of Object.entries(existing.settingRenames)) {
-      const nixKey = normalize(key);
-      if (!deduped[nixKey]) {
-        deduped[nixKey] = {};
-      }
-      Object.assign(deduped[nixKey], settings);
+      Object.assign((deduped[normalize(key)] ??= {}), settings);
     }
     existing.settingRenames = deduped;
   }

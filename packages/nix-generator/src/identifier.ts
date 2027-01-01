@@ -1,46 +1,20 @@
 import { camelCase } from 'change-case';
 
-const PARENTHESES_PATTERN = /\s*\([^)]*\)\s*/g;
-const INVALID_CHARS_PATTERN = /[^A-Za-z0-9_'-]/g;
-const LEADING_TRAILING_UNDERSCORES_PATTERN = /^_+|_+$/g;
-const MULTIPLE_UNDERSCORES_PATTERN = /_+/g;
 const VALID_IDENTIFIER_START_PATTERN = /^[A-Za-z_]/;
-const LEADING_UNDERSCORE_PREFIX = '_';
-const PLUS_PATTERN = /\+/g;
 
-function sanitizeIdentifierInput(name: string): {
-  sanitized: string;
-  originalStartsWithUnderscore: boolean;
-  originalEndsWithUnderscore: boolean;
-} {
-  return {
-    originalStartsWithUnderscore: name.startsWith('_'),
-    originalEndsWithUnderscore: name.endsWith('_'),
-    sanitized: name
-      .replace(PARENTHESES_PATTERN, '')
-      .replace(INVALID_CHARS_PATTERN, '_')
-      .replace(LEADING_TRAILING_UNDERSCORES_PATTERN, '')
-      .replace(MULTIPLE_UNDERSCORES_PATTERN, '_'),
-  };
+function sanitizeIdentifierInput(name: string): string {
+  return name
+    .replace(/\s*\([^)]*\)\s*/g, '')
+    .replace(/[^A-Za-z0-9'-]+/g, '_')
+    .replace(/^_|_$/g, '');
 }
 
-function finalizeIdentifier(
-  sanitized: string,
-  originalStartsWithUnderscore: boolean,
-  originalEndsWithUnderscore: boolean,
-  needsPrefix: boolean
-): string {
-  if (
-    originalStartsWithUnderscore &&
-    !originalEndsWithUnderscore &&
-    sanitized &&
-    VALID_IDENTIFIER_START_PATTERN.test(sanitized)
-  )
-    return '_' + sanitized;
-  if (needsPrefix || sanitized.length === 0 || !VALID_IDENTIFIER_START_PATTERN.test(sanitized))
-    sanitized = LEADING_UNDERSCORE_PREFIX + sanitized;
-
-  return sanitized;
+function finalizeIdentifier(name: string, sanitized: string, converted: string): string {
+  const needsPrefix =
+    (name.startsWith('_') && !name.endsWith('_')) ||
+    !VALID_IDENTIFIER_START_PATTERN.test(sanitized) ||
+    !VALID_IDENTIFIER_START_PATTERN.test(converted);
+  return needsPrefix ? `_${converted}` : converted;
 }
 
 /**
@@ -48,34 +22,9 @@ function finalizeIdentifier(
  * Older releases preserved upstream acronym casing.
  */
 export function toLegacyNixIdentifier(name: string): string {
-  const {
-    originalStartsWithUnderscore,
-    originalEndsWithUnderscore,
-    sanitized: initialSanitized,
-  } = sanitizeIdentifierInput(name);
-  let sanitized = initialSanitized;
-
-  const needsPrefix = sanitized.length === 0 || !VALID_IDENTIFIER_START_PATTERN.test(sanitized);
-
-  const hasAcronym = /[A-Z]{2}/.test(sanitized);
-
-  const needsCamelCase = sanitized.includes('_') || sanitized.includes(' ');
-  if (!hasAcronym || needsCamelCase) {
-    try {
-      sanitized = camelCase(sanitized);
-    } catch {}
-  }
-
-  return finalizeIdentifier(
-    sanitized,
-    originalStartsWithUnderscore,
-    originalEndsWithUnderscore,
-    needsPrefix
-  );
-}
-
-function normalizePluralAcronyms(segment: string): string {
-  return segment.replace(/([A-Z]{2,})s(?=$|[A-Z_\s'-])/g, '$1S');
+  const sanitized = sanitizeIdentifierInput(name);
+  const preserveAcronym = /[A-Z]{2}/.test(sanitized) && !sanitized.includes('_');
+  return finalizeIdentifier(name, sanitized, preserveAcronym ? sanitized : camelCase(sanitized));
 }
 
 /**
@@ -83,23 +32,8 @@ function normalizePluralAcronyms(segment: string): string {
  * ClearURLs becomes clearUrls, rather than clearUrLs.
  */
 export function toNixIdentifier(name: string): string {
-  name = name.replace(PLUS_PATTERN, ' Plus ');
-  const {
-    originalStartsWithUnderscore,
-    originalEndsWithUnderscore,
-    sanitized: initialSanitized,
-  } = sanitizeIdentifierInput(name);
-  const needsPrefix =
-    initialSanitized.length === 0 || !VALID_IDENTIFIER_START_PATTERN.test(initialSanitized);
-
-  const sanitized = camelCase(normalizePluralAcronyms(initialSanitized), {
-    mergeAmbiguousCharacters: true,
-  });
-
-  return finalizeIdentifier(
-    sanitized,
-    originalStartsWithUnderscore,
-    originalEndsWithUnderscore,
-    needsPrefix
-  );
+  const sanitized = sanitizeIdentifierInput(name.replaceAll('+', ' Plus '));
+  const normalized = sanitized.replace(/([A-Z]{2,})s(?=$|[A-Z_'-])/g, '$1S');
+  const converted = camelCase(normalized, { mergeAmbiguousCharacters: true });
+  return finalizeIdentifier(name, sanitized, converted);
 }

@@ -25,89 +25,34 @@ interface SettingNamePair {
   current: string;
 }
 
-function normalizeSettingPath(
-  path: string,
-  normalizer: (name: string) => string = toNixIdentifier
-): string {
-  return path.split('.').map(normalizer).join('.');
-}
-
-function normalizePathParts(
-  path: string,
-  normalizer: (name: string) => string = toNixIdentifier
-): string[] {
-  return path.split('.').map(normalizer);
-}
-
 /** Collect leaf setting paths, including each config's "enable" option */
-function collectSettingNames(
+function* settingNamePairs(
   config: Readonly<PluginConfig>,
-  normalizer: (name: string) => string = toNixIdentifier
-): string[] {
-  const names = new Set<string>(['enable']);
-
+  legacyPrefix = '',
+  currentPrefix = ''
+): Generator<SettingNamePair> {
+  yield { legacy: `${legacyPrefix}enable`, current: `${currentPrefix}enable` };
   for (const [key, setting] of Object.entries(config.settings)) {
-    const settingName = normalizer(
-      'name' in setting && typeof setting.name === 'string' ? setting.name : key
-    );
+    const name = typeof setting.name === 'string' ? setting.name : key;
+    const legacy = legacyPrefix + toLegacyNixIdentifier(name);
+    const current = currentPrefix + toNixIdentifier(name);
     if ('settings' in setting) {
-      for (const nestedName of collectSettingNames(setting, normalizer)) {
-        names.add(`${settingName}.${nestedName}`);
-      }
+      yield* settingNamePairs(setting, `${legacy}.`, `${current}.`);
     } else {
-      names.add(settingName);
+      yield { legacy, current };
     }
   }
-
-  return [...names];
-}
-
-function collectSettingNamePairs(config: Readonly<PluginConfig>): SettingNamePair[] {
-  const pairs: SettingNamePair[] = [{ legacy: 'enable', current: 'enable' }];
-
-  for (const [key, setting] of Object.entries(config.settings)) {
-    const rawName = 'name' in setting && typeof setting.name === 'string' ? setting.name : key;
-    const legacyName = toLegacyNixIdentifier(rawName);
-    const currentName = toNixIdentifier(rawName);
-
-    if ('settings' in setting) {
-      for (const nestedPair of collectSettingNamePairs(setting)) {
-        pairs.push({
-          legacy: `${legacyName}.${nestedPair.legacy}`,
-          current: `${currentName}.${nestedPair.current}`,
-        });
-      }
-    } else {
-      pairs.push({ legacy: legacyName, current: currentName });
-    }
-  }
-
-  const seen = new Set<string>();
-  return pairs.filter((pair) => {
-    const key = optionPathKey([pair.legacy, pair.current]);
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
 }
 
 function mkRenameEntry(
-  oldPlugin: string,
-  newPlugin: string,
-  fromSettingPath: string,
-  toSettingPath = fromSettingPath,
-  warn = false,
-  fromSettingNormalizer: (name: string) => string = toLegacyNixIdentifier,
-  toSettingNormalizer: (name: string) => string = toNixIdentifier
+  oldId: string,
+  newId: string,
+  { legacy, current }: SettingNamePair,
+  warn: boolean
 ): MigrationRenameJson {
-  const oldId = toLegacyNixIdentifier(oldPlugin);
-  const newId = toNixIdentifier(newPlugin);
-
-  // Plugin options commonly have defaults. Warning aliases can therefore fire
-  // during evaluation even when users never referenced the obsolete option
   return {
-    from: [oldId, ...normalizePathParts(fromSettingPath, fromSettingNormalizer)],
-    to: [newId, ...normalizePathParts(toSettingPath, toSettingNormalizer)],
+    from: [oldId, ...legacy.split('.')],
+    to: [newId, ...current.split('.')],
     warn,
   };
 }
@@ -116,50 +61,38 @@ function optionPathKey(parts: readonly string[]): string {
   return parts.join('\u0000');
 }
 
-function collectActiveOptionPaths(sources: Readonly<Record<string, PluginConfig>>[]): Set<string> {
-  const paths = new Set<string>();
+function indexSources(sources: Readonly<Record<string, PluginConfig>>[]) {
+  // A shared plugin can have different settings in Vencord and Equicord
+  const allSettingsByNixName = new Map<string, Set<string>>();
+  const candidates = new Map<string, MigrationRenameJson>();
+  const pathsBySource = sources.map((source) => {
+    const paths = new Set<string>();
+    for (const [name, config] of Object.entries(source)) {
+      const legacyId = toLegacyNixIdentifier(name);
+      const currentId = toNixIdentifier(name);
+      const settings = allSettingsByNixName.getOrInsertComputed(currentId, () => new Set<string>());
+      for (const pair of settingNamePairs(config)) {
+        settings.add(pair.current);
+        paths.add(optionPathKey([currentId, ...pair.current.split('.').map(toNixIdentifier)]));
 
-  for (const source of sources) {
-    for (const [pluginName, config] of Object.entries(source)) {
-      const pluginId = toNixIdentifier(pluginName);
-      for (const settingPath of collectSettingNames(config)) {
-        paths.add(optionPathKey([pluginId, ...normalizePathParts(settingPath)]));
+        if (legacyId === currentId && pair.legacy === pair.current) continue;
+        const rename = mkRenameEntry(legacyId, currentId, pair, true);
+        candidates.set(`${optionPathKey(rename.from)}->${optionPathKey(rename.to)}`, rename);
       }
     }
-  }
+    return paths;
+  });
 
-  return paths;
-}
+  const hasOption = (key: string) => pathsBySource.some((paths) => paths.has(key));
 
-function generateIdentifierRenames(
-  sources: Readonly<Record<string, PluginConfig>>[]
-): MigrationRenameJson[] {
-  const activeOptionPaths = collectActiveOptionPaths(sources);
-  const renames = new Map<string, MigrationRenameJson>();
+  // Check aliases only after all clients' active paths are known
+  const identifierRenames = candidates
+    .values()
+    .filter(({ from, to }) => !hasOption(optionPathKey(from)) && hasOption(optionPathKey(to)))
+    .toArray()
+    .sort((a, b) => optionPathKey(a.from).localeCompare(optionPathKey(b.from)));
 
-  for (const source of sources) {
-    for (const [pluginName, config] of Object.entries(source)) {
-      const legacyPluginId = toLegacyNixIdentifier(pluginName);
-      const newPluginId = toNixIdentifier(pluginName);
-
-      for (const settingPair of collectSettingNamePairs(config)) {
-        const from = [legacyPluginId, ...normalizePathParts(settingPair.legacy, (name) => name)];
-        const to = [newPluginId, ...normalizePathParts(settingPair.current, (name) => name)];
-        const fromKey = optionPathKey(from);
-        const toKey = optionPathKey(to);
-
-        if (fromKey === toKey) continue;
-        if (activeOptionPaths.has(fromKey)) continue;
-        if (!activeOptionPaths.has(toKey)) continue;
-
-        renames.set(`${fromKey}->${toKey}`, { from, to, warn: true });
-      }
-    }
-  }
-
-  return Array.from(renames.values()).sort((a, b) =>
-    optionPathKey(a.from).localeCompare(optionPathKey(b.from))
-  );
+  return { allSettingsByNixName, pathsBySource, hasOption, identifierRenames };
 }
 
 export function generateMigrationsData(
@@ -167,164 +100,124 @@ export function generateMigrationsData(
   allPlugins: Readonly<Record<string, PluginConfig>>,
   pluginSources?: Readonly<Record<string, PluginConfig>>[]
 ): MigrationsJson {
-  // Build lookup of active plugin nix identifiers to skip conflicting migrations
-  const activeNixNames = new Set(Object.keys(allPlugins).map((k) => toNixIdentifier(k)));
+  const pluginsByNixName = new Map(
+    Object.entries(allPlugins).map(([name, config]) => [toNixIdentifier(name), config])
+  );
+  const { allSettingsByNixName, pathsBySource, hasOption, identifierRenames } = indexSources(
+    pluginSources ?? [allPlugins]
+  );
 
   // Merge settings when source names such as "platformIndicators" and
   // "PlatformIndicators" normalize to the same Nix identifier
   const settingRenamesByNixName = new Map<string, Record<string, string>>();
   for (const [pluginName, settings] of sortedEntries(deprecated.settingRenames ?? {})) {
     const nixName = toNixIdentifier(pluginName);
-    if (!activeNixNames.has(nixName)) continue;
-    const existing = settingRenamesByNixName.get(nixName) ?? {};
-    Object.assign(existing, settings);
-    settingRenamesByNixName.set(nixName, existing);
+    if (!pluginsByNixName.has(nixName)) continue;
+    Object.assign(
+      settingRenamesByNixName.getOrInsertComputed(nixName, () => ({})),
+      settings
+    );
   }
-  const settingRenameEntries = Array.from(settingRenamesByNixName.entries());
 
-  const pluginsByNixName = new Map(
-    Object.entries(allPlugins).map(([name, config]) => [toNixIdentifier(name), config])
-  );
-  const sources = pluginSources ?? [allPlugins];
-  const activeOptionPathsBySource = sources.map((source) => collectActiveOptionPaths([source]));
-  const activeOptionPaths = new Set(activeOptionPathsBySource.flatMap((paths) => [...paths]));
+  // Keep the last spelling of each normalized rename in sorted history order
+  const renameEntries = new Map<string, { oldName: string; oldId: string; newId: string }>();
+  for (const [oldName, entry] of sortedEntries(deprecated.renames)) {
+    const newId = toNixIdentifier(entry.to);
+    if (!pluginsByNixName.has(newId)) continue;
+    const oldId = toNixIdentifier(oldName);
+    if (oldId !== newId) renameEntries.set(`${oldId}->${newId}`, { oldName, oldId, newId });
+  }
 
-  // Keep plugin renames whose target still exists. Renames whose old name is
-  // active in another client cannot alias `enable`, but can still expose any
-  // non-conflicting target settings for old client-specific configurations
-  const renameEntries = [
-    ...new Map(
-      sortedEntries(deprecated.renames)
-        .filter(([oldName, entry]) => {
-          const newNixName = toNixIdentifier(entry.to);
-          return activeNixNames.has(newNixName) && toNixIdentifier(oldName) !== newNixName;
-        })
-        .map(
-          (entry) =>
-            [`${toNixIdentifier(entry[0])}->${toNixIdentifier(entry[1].to)}`, entry] as const
-        )
-    ).values(),
-  ];
-
-  // Pre-compute removals while skipping plugin names that came back upstream
-  const removalEntries = sortedEntries(deprecated.removals).filter(
-    ([pluginName]) => !activeNixNames.has(toNixIdentifier(pluginName))
-  );
   const migrations: MigrationsJson = {
     renames: [],
-    identifierRenames: [],
-    removals: removalEntries.map(([pluginName]) => toLegacyNixIdentifier(pluginName)),
+    identifierRenames,
+    removals: sortedEntries(deprecated.removals)
+      .values()
+      .filter(([name]) => !pluginsByNixName.has(toNixIdentifier(name)))
+      .map(([name]) => toLegacyNixIdentifier(name))
+      .toArray(),
   };
   const clientRenames: ClientMigrationRenameJson[] = [];
 
-  for (const [oldName, entry] of renameEntries) {
-    const newName = entry.to;
-    const oldNixName = toNixIdentifier(oldName);
-    const newNixName = toNixIdentifier(newName);
-    const oldNameIsActive = activeNixNames.has(oldNixName);
-    const isClientSpecificRename =
-      oldNameIsActive &&
-      !sources.some((source) => {
-        const sourceNames = new Set(Object.keys(source).map(toNixIdentifier));
-        return sourceNames.has(oldNixName) && sourceNames.has(newNixName);
-      });
+  for (const { oldName, oldId, newId } of renameEntries.values()) {
+    // Every plugin has an enable option. Only alias an active name if the
+    // old and new plugins belong to different clients
+    const oldNameIsActive = pluginsByNixName.has(oldId);
+    if (oldNameIsActive) {
+      const oldKey = optionPathKey([oldId, 'enable']);
+      const newKey = optionPathKey([newId, 'enable']);
+      if (pathsBySource.some((paths) => paths.has(oldKey) && paths.has(newKey))) continue;
+    }
 
-    const targetPlugin = pluginsByNixName.get(newNixName);
-
+    const targetPlugin = pluginsByNixName.get(newId);
+    const legacyId = toLegacyNixIdentifier(oldName);
     if (!targetPlugin) {
       // Without a target schema, only the enable option can be forwarded
       if (!oldNameIsActive) {
-        migrations.renames.push(mkRenameEntry(oldName, newName, 'enable'));
+        migrations.renames.push({ from: [legacyId, 'enable'], to: [newId, 'enable'], warn: false });
       }
-    } else {
-      const settingPairs = collectSettingNamePairs(targetPlugin).sort((a, b) =>
-        a.current.localeCompare(b.current)
-      );
-      for (const setting of settingPairs) {
-        const migration = mkRenameEntry(
-          oldName,
-          newName,
-          setting.legacy,
-          setting.current,
-          false,
-          (name) => name,
-          (name) => name
-        );
-        const fromKey = optionPathKey(migration.from);
-        if (!oldNameIsActive) {
-          migrations.renames.push(migration);
-        } else if (isClientSpecificRename) {
-          clientRenames.push({ ...migration, declare: !activeOptionPaths.has(fromKey) });
-        }
-      }
+      continue;
     }
-  }
-  // Check conflicts against both clients' settings. A shared plugin name can
-  // have different settings in Vencord and Equicord
-  const allSettingsByNixName = new Map<string, Set<string>>();
-  migrations.identifierRenames = generateIdentifierRenames(sources);
-  for (const source of sources) {
-    for (const [name, config] of Object.entries(source)) {
-      const nixName = toNixIdentifier(name);
-      const existing = allSettingsByNixName.get(nixName) ?? new Set<string>();
-      for (const s of collectSettingNames(config)) {
-        existing.add(s);
+
+    const uniquePairs = new Map<string, SettingNamePair>();
+    for (const pair of settingNamePairs(targetPlugin)) {
+      uniquePairs.set(optionPathKey([pair.legacy, pair.current]), pair);
+    }
+    const pairs = uniquePairs
+      .values()
+      .toArray()
+      .sort((a, b) => a.current.localeCompare(b.current));
+    for (const pair of pairs) {
+      // Defaulted plugin options can warn even if the old name was never used
+      const migration = mkRenameEntry(legacyId, newId, pair, false);
+      if (oldNameIsActive) {
+        clientRenames.push({ ...migration, declare: !hasOption(optionPathKey(migration.from)) });
+      } else {
+        migrations.renames.push(migration);
       }
-      allSettingsByNixName.set(nixName, existing);
     }
   }
 
   const settingRemovals = sortedEntries(deprecated.settingRemovals ?? {}).flatMap(
     ([pluginName, settings]) => {
       const nixName = toNixIdentifier(pluginName);
-      if (!activeNixNames.has(nixName)) return [];
-      const activeSettingNames = allSettingsByNixName.get(nixName) ?? new Set<string>();
+      if (!pluginsByNixName.has(nixName)) return [];
+      const activeSettingNames = allSettingsByNixName.get(nixName);
       const renamedSettings = settingRenamesByNixName.get(nixName) ?? {};
       return sortedEntries(settings).flatMap(([settingName]) => {
-        const normalizedSetting = normalizeSettingPath(settingName, toLegacyNixIdentifier);
-        if (activeSettingNames.has(normalizedSetting) || renamedSettings[settingName]) return [];
-        return [[nixName, ...normalizePathParts(normalizedSetting, (name) => name)]];
+        if (renamedSettings[settingName]) return [];
+        const parts = settingName.split('.').map(toLegacyNixIdentifier);
+        return activeSettingNames?.has(parts.join('.')) ? [] : [[nixName, ...parts]];
       });
     }
   );
   if (settingRemovals.length > 0) migrations.settingRemovals = settingRemovals;
 
-  for (const [nixName, settings] of settingRenameEntries) {
-    // Filter out renames where the old setting name still exists on the active plugin,
-    // as mkRenamedOptionModule would conflict with the existing option declaration
-    const activeSettingNames = allSettingsByNixName.get(nixName) ?? new Set<string>();
-
+  for (const [nixName, settings] of settingRenamesByNixName) {
+    const activeSettingNames = allSettingsByNixName.get(nixName);
     const normalizedRenames = Object.entries(settings)
-      .map(
-        ([oldSetting, newSetting]) =>
-          [
-            normalizeSettingPath(oldSetting, toLegacyNixIdentifier),
-            normalizeSettingPath(newSetting),
-          ] as const
-      )
-      .sort(([a], [b]) => a.localeCompare(b));
+      .map(([oldSetting, newSetting]) => ({
+        legacy: oldSetting.split('.').map(toLegacyNixIdentifier).join('.'),
+        current: newSetting.split('.').map(toNixIdentifier).join('.'),
+      }))
+      .sort((a, b) => a.legacy.localeCompare(b.legacy));
 
-    for (const [oldSetting, newSetting] of normalizedRenames) {
-      const migration = mkRenameEntry(
-        nixName,
-        nixName,
-        oldSetting,
-        newSetting,
-        true,
-        (name) => name,
-        (name) => name
-      );
-      if (!activeSettingNames.has(oldSetting)) {
+    const legacyId = toLegacyNixIdentifier(nixName);
+    const currentId = toNixIdentifier(nixName);
+    for (const pair of normalizedRenames) {
+      const migration = mkRenameEntry(legacyId, currentId, pair, true);
+      if (!activeSettingNames?.has(pair.legacy)) {
         migrations.renames.push(migration);
         continue;
       }
 
+      // An active option cannot also be declared as an alias in the same client
       const fromKey = optionPathKey(migration.from);
       const toKey = optionPathKey(migration.to);
-      const coexistsInOneSource = activeOptionPathsBySource.some(
-        (paths) => paths.has(fromKey) && paths.has(toKey)
-      );
-      if (activeOptionPaths.has(toKey) && !coexistsInOneSource) {
+      if (
+        hasOption(toKey) &&
+        !pathsBySource.some((paths) => paths.has(fromKey) && paths.has(toKey))
+      ) {
         clientRenames.push({ ...migration, warn: false, declare: false });
       }
     }
