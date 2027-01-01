@@ -132,6 +132,10 @@ const stepClass = `${exampleClass} relative [counter-increment:step] before:abso
           Add <code class={literalCodeClass}>nixcord.url</code> to your existing
           <code class={literalCodeClass}>inputs</code>.
         </p>
+        <p class={paragraphClass}>
+          To download prebuilt mods instead of compiling them, set up the
+          <a class={linkClass} href="https://redirect.github.com/4evy/nixcord#binary-cache">binary cache</a>.
+        </p>
       </div>
       <CodeBlock code={flakeExample} label="flake.nix" wrap />
     {/if}

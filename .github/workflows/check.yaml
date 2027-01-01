@@ -111,6 +111,10 @@ jobs:
       contents: read
       actions: read # Let native jobs detect evicted Nix cache packs
     uses: $/.github/workflows/nix-check.yaml
+    with:
+      export-packages: >-
+        ${{ github.repository == '4evy/nixcord' && github.ref == 'refs/heads/main' &&
+            (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
 
   required:
     name: CI required
@@ -125,15 +129,14 @@ jobs:
         with:
           jobs: ${{ toJSON(needs) }}
 
-  publish-dependency-cache:
-    name: Publish dependency cache
+  publish-cache:
+    name: Publish Nix binary cache
     needs: [required, prepare-deps]
     if: >-
       github.repository == '4evy/nixcord' && github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-      needs.prepare-deps.outputs.publish == 'true'
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     cache-mode: none
     concurrency: nixcord-dependency-cache
     permissions:
@@ -142,16 +145,46 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: .github
+          sparse-checkout: |
+            .github
+            nix
 
       - uses: $/.github/actions/setup-uv
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.prepare-deps.outputs.publish == 'true'
         with:
           name: nix-deps
           path: ${{ runner.temp }}/nix-deps
 
-      - name: Publish verified stores and prune old builds
+      - name: Publish verified CI dependencies
+        if: needs.prepare-deps.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/dependency-cache.py publish
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: nix-packages-*
+          path: ${{ runner.temp }}/nix-packages
+
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+        with:
+          github-token: ${{ github.token }}
+
+      - name: Sign and publish verified native packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
+        run: |
+          set -o errexit -o nounset -o pipefail
+          if [[ -z "$NIX_CACHE_SIGNING_KEY" ]]; then
+            echo "::error::Set the NIX_CACHE_SIGNING_KEY repository secret"
+            exit 1
+          fi
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/nix-cache-key.XXXXXXXX")
+          trap 'rm -f -- "$key"' EXIT
+          printf '%s\n' "$NIX_CACHE_SIGNING_KEY" > "$key"
+          unset NIX_CACHE_SIGNING_KEY
+          uv run --script .github/scripts/package-cache.py publish "$key"

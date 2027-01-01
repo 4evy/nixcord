@@ -12,12 +12,22 @@ import os
 import re
 import subprocess
 from collections import defaultdict
-from email import policy
-from email.parser import HeaderParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-TAG = "nix-cache"
+from release_cache import (
+    ROOT,
+    SUFFIX,
+    TAG,
+    flatten,
+    main_head,
+    narinfo,
+    release,
+    remove,
+    upload,
+    uploaded,
+)
+
 KEEP = 10
 # Only vendorStaging is portable; the unpacked vendor and compiler outputs
 # differ across Linux and Darwin and belong in the native build cache
@@ -27,24 +37,6 @@ TARGETS = {
     "sunbird-vendor-staging": "sunbird.cargoDeps.vendorStaging",
 }
 DIGEST = re.compile(r"[0-9abcdfghijklmnpqrsvwxyz]{32}")
-ROOT = "nix-cache-info"
-SUFFIX = ".nar.zst"
-
-
-def release(repo):
-    result = subprocess.run(
-        ["gh", "api", f"repos/{repo}/releases/tags/{TAG}"],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    data = json.loads(result.stdout or "{}")
-    if result.returncode and data.get("status") == "404":
-        return None
-    result.check_returncode()
-    if not data["prerelease"] or data["draft"] or data["immutable"]:
-        raise ValueError(f"Expected a mutable prerelease at {TAG}")
-    return {asset["name"]: asset for asset in data["assets"]}
 
 
 def dependency(store):
@@ -56,11 +48,6 @@ def dependency(store):
 
 def names(store):
     return store + SUFFIX, store.partition("-")[0] + ".narinfo"
-
-
-def uploaded(assets, name):
-    asset = assets.get(name)
-    return asset and asset["state"] == "uploaded" and asset["size"] > 0
 
 
 def complete(assets, store):
@@ -107,16 +94,10 @@ def export(directory, targets):
         (cache / ROOT).rename(directory / ROOT)
         for store in targets.values():
             nar, info = names(store)
-            text = (cache / info).read_text()
-            fields = HeaderParser(policy=policy.compat32).parsestr(text)
+            fields = narinfo(cache, info)
             if fields["CA"] != "fixed:r:" + fields["NarHash"]:
                 raise ValueError(f"Not a recursive fixed-output store: {store}")
-            # Flatten the URL without folding long lines or losing repeated Sig fields
-            (directory / nar).hardlink_to(cache / fields["URL"])
-            fields.replace_header("URL", nar)
-            (directory / info).write_text(
-                fields.as_string(maxheaderlen=0).rstrip("\n") + "\n"
-            )
+            flatten(cache, directory, nar, info, fields)
 
 
 def prepare(repo, directory):
@@ -172,11 +153,7 @@ def publish(repo, directory):
     if len(stores) != len(TARGETS) or {dependency(s) for s in stores} != TARGETS.keys():
         raise ValueError(f"Unexpected dependency stores: {stores}")
 
-    head = subprocess.check_output(
-        ["gh", "api", f"repos/{repo}/git/ref/heads/main", "--jq", ".object.sha"],
-        text=True,
-    ).strip()
-    if head != os.environ["GITHUB_SHA"]:
+    if main_head(repo) != os.environ["GITHUB_SHA"]:
         print("Skipping cache publication for a superseded revision")
         return
 
@@ -195,37 +172,18 @@ def publish(repo, directory):
                 "--prerelease",
                 "--latest=false",
                 "--title",
-                "Nixcord dependency cache",
+                "Nixcord binary cache",
                 "--notes",
-                "Rolling Nix binary cache for the last ten dependency builds per client.",
+                "Rolling Nix binary cache for redistributable packages and CI dependencies.",
             ],
             check=True,
         )
         assets = {}
 
-    def remove(name):
-        if asset := assets.get(name):
-            url = f"repos/{repo}/releases/assets/{asset['id']}"
-            subprocess.run(["gh", "api", "--method", "DELETE", url], check=True)
-
-    def upload(files):
-        subprocess.run(
-            [
-                "gh",
-                "release",
-                "upload",
-                TAG,
-                "--repo",
-                repo,
-                *(directory / f for f in files),
-            ],
-            check=True,
-        )
-
     pending = [names(store) for store in stores if not complete(assets, store)]
     if not uploaded(assets, ROOT):
-        remove(ROOT)
-        upload([ROOT])
+        remove(repo, assets, ROOT)
+        upload(repo, [directory / ROOT])
     if pending:
         # Never pair an interrupted upload with freshly compressed metadata
         # Let gh upload each batch in parallel, making metadata visible last
@@ -233,10 +191,10 @@ def publish(repo, directory):
         for nar, info in pending:
             if not (directory / nar).is_file() or not (directory / info).is_file():
                 raise ValueError(f"Missing prepared cache entry: {nar}")
-            remove(info)
-            remove(nar)
-        upload(archives)
-        upload(metadata)
+            remove(repo, assets, info)
+            remove(repo, assets, nar)
+        upload(repo, (directory / nar for nar in archives))
+        upload(repo, (directory / info for info in metadata))
 
     assets = release(repo)
     if (
@@ -247,8 +205,8 @@ def publish(repo, directory):
         raise RuntimeError("Incomplete cache publication; skipping eviction")
     for store in obsolete(assets, stores):
         nar, info = names(store)
-        remove(info)
-        remove(nar)
+        remove(repo, assets, info)
+        remove(repo, assets, nar)
 
 
 if __name__ == "__main__":

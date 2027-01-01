@@ -281,6 +281,25 @@ nix run github:nix-community/home-manager/release-26.11 -- switch --flake .#sam
 
 Reopen Discord or Phoenix to load your plugins.
 
+## Binary cache
+
+To download prebuilt mods and Goofcord, add the two lines from
+[`nix/cache.conf`](nix/cache.conf) to your Nix configuration. For multi-user Nix
+(including Home Manager on NixOS or macOS), configure the Nix daemon, not just
+your user account. On NixOS and nix-darwin, add the URL and key under
+`nix.settings.extra-substituters` and `nix.settings.extra-trusted-public-keys`.
+
+If you use a Nixcord flake module, set `programs.nixcord.useGlobalPkgs = false`
+so the packages match the ones CI builds. Recent successful `main` builds
+publish Vencord, Equicord, their browser extension builds, Moonlight, Sunbird,
+Equicord-2, and Goofcord on supported platforms. Custom package overrides,
+source plugins, and older pins may still build locally.
+
+The cache does not redistribute Discord's proprietary Electron or Phoenix
+binaries. Nix still downloads those from Discord and assembles the client and
+your configuration locally; it can download the cached mods without compiling
+them.
+
 **[Explore plugins and themes](https://4evy.github.io/nixcord/#sec-configuration)**
 
 Vencord, Equicord, and Moonlight violate Discord’s terms of service. Read the
