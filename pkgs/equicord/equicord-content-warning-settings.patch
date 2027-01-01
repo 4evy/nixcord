@@ -1,14 +1,17 @@
 diff --git a/src/equicordplugins/contentWarning/index.tsx b/src/equicordplugins/contentWarning/index.tsx
 --- a/src/equicordplugins/contentWarning/index.tsx
 +++ b/src/equicordplugins/contentWarning/index.tsx
-@@ -21,7 +21,14 @@ const cl = classNameFactory("vc-content-warning-");
+@@ -21,7 +21,17 @@ const cl = classNameFactory("vc-content-warning-");
  
  const WORDS_KEY = "ContentWarning_words";
  
 -let triggerWords = [""];
 +let dataStoreTriggerWords = [""];
 +
-+const getTriggerWords = () => settings.plain.triggerWords ?? dataStoreTriggerWords;
++const getTriggerWords = () => {
++    const words = settings.plain.triggerWords ?? dataStoreTriggerWords;
++    return words.length > 0 ? words : [""];
++};
 +const setTriggerWords = (words: string[]) => {
 +    dataStoreTriggerWords = words;
 +    settings.store.triggerWords = words;
@@ -17,7 +20,7 @@ diff --git a/src/equicordplugins/contentWarning/index.tsx b/src/equicordplugins/
  
  function safeMatchesRegex(s: string, r: string) {
      if (r === "") return false;
-@@ -63,6 +70,7 @@ function TriggerContainer({ child }) {
+@@ -63,6 +73,7 @@ function TriggerContainer({ child }) {
  }
  
  function FlaggedInput({ index, forceUpdate }) {
@@ -25,7 +28,7 @@ diff --git a/src/equicordplugins/contentWarning/index.tsx b/src/equicordplugins/
      const [value, setValue] = useState(triggerWords[index]);
  
      if (value !== triggerWords[index]) {
-@@ -72,21 +80,23 @@ function FlaggedInput({ index, forceUpdate }) {
+@@ -72,21 +83,23 @@ function FlaggedInput({ index, forceUpdate }) {
      const isLast = index === triggerWords.length - 1;
  
      const updateValue = v => {
@@ -53,7 +56,7 @@ diff --git a/src/equicordplugins/contentWarning/index.tsx b/src/equicordplugins/
          forceUpdate();
      };
  
-@@ -118,7 +128,7 @@ function FlaggedInput({ index, forceUpdate }) {
+@@ -118,7 +131,7 @@ function FlaggedInput({ index, forceUpdate }) {
  function FlaggedWords() {
      const forceUpdate = useForceUpdater();
  
@@ -62,7 +65,7 @@ diff --git a/src/equicordplugins/contentWarning/index.tsx b/src/equicordplugins/
          return (
              <FlaggedInput
                  key={idx}
-@@ -137,6 +147,12 @@ function FlaggedWords() {
+@@ -137,6 +150,11 @@ function FlaggedWords() {
  }
  
  const settings = definePluginSettings({
@@ -70,16 +73,15 @@ diff --git a/src/equicordplugins/contentWarning/index.tsx b/src/equicordplugins/
 +        type: OptionType.CUSTOM,
 +        description: "Words to blur in messages",
 +        hidden: true,
-+        restartNeeded: true,
 +    },
      flagged: {
          type: OptionType.COMPONENT,
          component: () => <FlaggedWords />,
-@@ -167,2 +183,3 @@ export default definePlugin({
+@@ -167,2 +185,3 @@ export default definePlugin({
      modify(message, child) {
 +        const triggerWords = getTriggerWords();
          if (triggerWords.some(w => safeMatchesRegex(message.content, w))) {
-@@ -173,6 +190,6 @@ export default definePlugin({
+@@ -173,6 +192,6 @@ export default definePlugin({
      },
  
      async start() {
