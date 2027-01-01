@@ -10,10 +10,10 @@ if (import.meta.main) {
     !['linux', 'darwin'].includes(platform) ||
     !['host', 'core'].includes(kind) ||
     !filename ||
-    !launcher?.startsWith('/')
+    (launcher !== '--build-info' && !launcher?.startsWith('/'))
   ) {
     throw new Error(
-      'Usage: launcher/main.ts <native-api.js> <linux|darwin> <host|core> <bundle.js> <absolute-launcher> [modules-dir]'
+      'Usage: launcher/main.ts <native-api.js> <linux|darwin> <host|core> <bundle.js> <absolute-launcher|--build-info> [modules-dir]'
     );
   }
   await using patch = await bundle(nativePath, filename);
@@ -31,7 +31,11 @@ export function launcherEdits(
 ): Edit[] {
   const { file, Node, SyntaxKind, one, referenceName, descendantsOfKind, firstAncestor } = patch;
   const filename = file.fileName;
-  const launcherLiteral = JSON.stringify(launcher);
+  // The staged archives are shared by launchers with different store paths
+  const launcherLiteral =
+    launcher === '--build-info'
+      ? 'require(require("node:path").join(process.resourcesPath, "build_info.json")).launcherPath'
+      : JSON.stringify(launcher);
   const edits: Edit[] = [];
 
   if (platform === 'linux' && kind === 'host') {

@@ -8,10 +8,10 @@ if (
   !nativePath ||
   !['linux', 'darwin'].includes(platform) ||
   !filename ||
-  (launcher !== undefined && !launcher.startsWith('/'))
+  (launcher !== undefined && launcher !== '--build-info' && !launcher.startsWith('/'))
 ) {
   throw new Error(
-    'Usage: updater/main.ts <native-api.js> <linux|darwin> <extracted-file.js> [absolute-launcher]'
+    'Usage: updater/main.ts <native-api.js> <linux|darwin> <extracted-file.js> [absolute-launcher|--build-info]'
   );
 }
 await using patch = await bundle(nativePath, filename);

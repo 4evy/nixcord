@@ -1,7 +1,6 @@
 {
   stdenv,
   fetchurl,
-  brotli,
   lib,
   callPackage,
 
@@ -9,6 +8,8 @@
   branch ? "stable",
   # Override the complete host and module source record together
   source ? null,
+  # Custom injection uses the same patcher record exposed by passthru.mod
+  clientMod ? null,
   withVencord ? false,
   vencord ? null,
   withEquicord ? false,
@@ -25,11 +26,18 @@
   withNdi ? true,
   withTTS ? true,
   enableAutoscroll ? false,
-  # Darwin base directory; Discord appends its branch name
+  # Darwin appends the branch name to this base directory
   # Null resolves at launch to $HOME/Library/Application Support/nixcord
   appDataDir ? null,
   modDataDir ? null,
-}:
+  # Prepared inputs can be shared by several launchers
+  patchTools ? callPackage ./patching { },
+  patchedOpenasar ?
+    if openasar == null then null else callPackage ./patching/openasar { inherit openasar; },
+  krispModule ? null,
+  moduleStager ? null,
+  payload ? null,
+}@args:
 let
   inherit (stdenv.hostPlatform) isLinux isDarwin;
   metadata = callPackage ./metadata.nix { inherit branch; };
@@ -42,27 +50,18 @@ let
     layout
     ;
 
-  mod =
-    if withVencord then
-      {
-        patcher = "${vencord}/${vencord.patcherPath or "patcher.js"}";
-        dataDirEnv = "VENCORD_USER_DATA_DIR";
-        dataDirSuffix = "/Library/Application Support/Vencord";
-      }
-    else if withEquicord then
-      {
-        patcher = "${equicord}/${equicord.patcherPath or "desktop/patcher.js"}";
-        dataDirEnv = "EQUICORD_USER_DATA_DIR";
-        dataDirSuffix = "/Library/Application Support/Equicord";
-      }
-    else if withMoonlight then
-      {
-        patcher = "${moonlight}/injector.js";
-        # Moonlight takes the original host explicitly. Nix owns updates
-        invoke = ''.inject(require("node:path").join(__dirname, "../_app.asar"), { disablePersist: true })'';
-      }
-    else
-      null;
+  mod = import ./mod.nix {
+    inherit
+      lib
+      clientMod
+      withVencord
+      vencord
+      withEquicord
+      equicord
+      withMoonlight
+      moonlight
+      ;
+  };
 
   sourceSet = callPackage ./sources {
     inherit
@@ -76,42 +75,11 @@ let
   };
   inherit (sourceSet) moduleSrcs moduleVersions;
   hasKrispModule = moduleSrcs ? discord_krisp;
-  # The installer copies the separately prepared Krisp module
-  unpackedModules = builtins.removeAttrs moduleSrcs [ "discord_krisp" ];
-  hostDir = if isLinux then layout.appDir else builtins.dirOf layout.appDir;
-  patchTools = callPackage ./patching { };
-
-  patchedOpenasar = openasar.overrideAttrs (old: {
-    patches = (old.patches or [ ]) ++ [
-      ./patching/openasar/desktop-core.patch
-      ./patching/openasar/launcher.patch
-      ./patching/openasar/renderer.patch
-    ];
-    # Nixpkgs first updates the codec filename and removes EnableDrDc
-    postPatch = (old.postPatch or "") + ''
-      patch -p1 --fuzz=0 < ${./patching/openasar/chromium.patch}
-      rm src/updater/moduleUpdater.js src/firstRun.js src/asarUpdate.js
-    '';
-  });
 in
 assert lib.asserts.assertMsg (lib.meta.availableOn stdenv.hostPlatform {
   inherit meta;
 }) "Discord: unsupported platform '${stdenv.hostPlatform.system}'";
-assert lib.asserts.assertMsg (
-  !(withVencord && withEquicord)
-) "Discord: Vencord and Equicord cannot both be enabled";
-assert lib.asserts.assertMsg (
-  !withMoonlight || !(withVencord || withEquicord)
-) "Discord: Moonlight cannot be combined with Vencord or Equicord";
-assert lib.asserts.assertMsg (
-  !withMoonlight || moonlight != null
-) "Discord: withMoonlight requires a moonlight package";
-assert lib.asserts.assertMsg (
-  !withVencord || vencord != null
-) "Discord: withVencord requires a vencord package";
-assert lib.asserts.assertMsg (
-  !withEquicord || equicord != null
-) "Discord: withEquicord requires an equicord package";
+assert lib.asserts.assertMsg (mod == null || mod ? patcher) "Discord: clientMod requires a patcher";
 assert lib.asserts.assertMsg (
   !isDarwin || (builtins.isList commandLineArgs && builtins.all builtins.isString commandLineArgs)
 ) "Discord: commandLineArgs must be a list of strings on Darwin";
@@ -122,7 +90,7 @@ assert lib.asserts.assertMsg (
   modDataDir == null || (isDarwin && lib.strings.hasPrefix "/" modDataDir)
 ) "Discord: modDataDir must be an absolute Darwin path";
 assert lib.asserts.assertMsg (
-  !withOpenASAR || openasar != null
+  !withOpenASAR || patchedOpenasar != null
 ) "Discord: OpenASAR requires an openasar package for updater and data directory patching";
 assert lib.asserts.assertMsg (
   !isLinux || !(moduleSrcs ? discord_dispatch) || dispatchOpenSSL != null
@@ -131,11 +99,7 @@ stdenv.mkDerivation (
   finalAttrs:
   let
     inherit (finalAttrs) version;
-    krispModule = callPackage ./krisp {
-      krispSrc = moduleSrcs.discord_krisp;
-      patchKrispIndex = patchTools.krisp.index;
-    };
-
+    stages = finalAttrs.passthru;
     platformArgs = {
       inherit
         binaryName
@@ -165,76 +129,69 @@ stdenv.mkDerivation (
   // {
     inherit pname meta;
     inherit (sourceSet) version src;
-    nativeBuildInputs = [ brotli ] ++ platformAttrs.nativeBuildInputs;
     dontUnpack = true;
-    stageModules = lib.meta.getExe (
-      callPackage ./modules {
-        inherit version configDirName;
-        stagedModuleVersions = moduleVersions;
-      }
-    );
+    stageModules = lib.meta.getExe stages.moduleStager;
 
     installPhase = ''
       runHook preInstall
-
-      # Both host and module archives have a single files/ prefix
-      extractDistro() {
-        mkdir --parents "$2"
-        brotli --decompress < "$1" | tar --extract --file=- --strip-components=1 --directory="$2"
-      }
-
-      extractDistro "$src" "$out/${hostDir}"
-      ${lib.strings.concatMapAttrsStringSep "\n" (name: src: ''
-        extractDistro ${src} "$out/${layout.modulesDir}/${name}"
-      '') unpackedModules}
-
-      ${lib.strings.optionalString isDarwin ''
-        # The host archive includes a separate launcher bundle with mode-000 links
-        find "$out/${hostDir}" -type l -exec chmod --no-dereference 777 {} +
-      ''}
+      ${callPackage ./install.nix {
+        inherit mod withOpenASAR;
+        inherit (stages) payload;
+        launcherPath = "$out/${layout.executable}";
+        openasar = stages.patchedOpenasar;
+        resourcesDir = "$out/${layout.resourcesDir}";
+      }}
 
       mkdir --parents "$out/bin"
       ln --symbolic "$out/${layout.executable}" "$out/bin/${binaryName}"
-
       runHook postInstall
     '';
 
-    postInstall =
-      callPackage ./install.nix {
+    passthru =
+      (platformAttrs.passthru or { })
+      // {
+        inherit (sourceSet) source;
         inherit
+          branch
+          binaryName
+          desktopName
+          configDirName
+          moduleSrcs
+          moduleVersions
+          layout
+          patchTools
+          patchedOpenasar
           mod
-          withOpenASAR
-          hasKrispModule
-          krispModule
           ;
-        patchStockUpdater = patchTools.updater;
-        patchLauncher = patchTools.launcher;
-        patchVoiceKrisp = patchTools.krisp.voice;
-        launcherPath = "$out/${layout.executable}";
-        openasar = patchedOpenasar;
-        resourcesDir = "$out/${layout.resourcesDir}";
-        modulesDir = "$out/${layout.modulesDir}";
+        inherit (finalAttrs) stageModules;
+        moduleStager = lib.trivial.defaultTo (callPackage ./modules {
+          inherit version configDirName;
+          stagedModuleVersions = moduleVersions;
+        }) moduleStager;
+        payload = lib.trivial.defaultTo (callPackage ./payload.nix {
+          inherit (finalAttrs)
+            pname
+            version
+            src
+            meta
+            ;
+          inherit layout moduleSrcs withOpenASAR;
+          inherit (stages) patchTools;
+          krispModule = stages.krispModule or null;
+        }) payload;
+        branches =
+          lib.attrsets.mapAttrs (name: _: callPackage ./. (args // { branch = name; }))
+            (import ./common.nix { inherit lib; }).byBranch;
+        updateScript = lib.meta.getExe (callPackage ./sources/update { inherit branch; });
+        tests = import ./tests { inherit lib stdenv callPackage; };
+        commandLineArgsAsList = true;
+        krispPatched = hasKrispModule;
       }
-      + platformAttrs.postInstall;
-
-    passthru = {
-      inherit (sourceSet) source;
-      inherit
-        branch
-        binaryName
-        desktopName
-        configDirName
-        moduleSrcs
-        moduleVersions
-        ;
-      inherit (finalAttrs) stageModules;
-      updateScript = lib.meta.getExe (callPackage ./sources/update { inherit branch; });
-      tests = import ./tests { inherit lib stdenv callPackage; };
-      commandLineArgsAsList = true;
-      krispPatched = hasKrispModule;
-    }
-    // lib.attrsets.optionalAttrs hasKrispModule {
-      inherit krispModule;
-    };
+      // lib.attrsets.optionalAttrs hasKrispModule {
+        krispModule = lib.trivial.defaultTo (callPackage ./krisp {
+          krispSrc = moduleSrcs.discord_krisp;
+          patchKrispIndex = stages.patchTools.krisp.index;
+        }) krispModule;
+      };
   }
 )

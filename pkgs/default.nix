@@ -6,6 +6,13 @@ let
   inherit (pkgs) callPackage lib;
 
   availableOnHost = lib.meta.availableOn pkgs.stdenv.hostPlatform;
+  patchTools = callPackage ./discord/patching { };
+  mods = {
+    vencord = callPackage ./vencord { };
+    equicord = callPackage ./equicord { };
+    moonlight = callPackage ./moonlight { };
+  };
+  discord = callPackage ./discord (mods // { inherit patchTools; });
   phoenix = callPackage ./discord/phoenix { sunbird = null; };
   sunbird = callPackage ./sunbird { };
   equicord-phoenix = callPackage ./equicord/phoenix.nix { };
@@ -18,26 +25,18 @@ let
   generate = callPackage ./generate-options { };
   docs = callPackage ../docs { inherit generate revision; };
 in
-{
+mods
+// {
   inherit (pkgs) openasar;
   inherit generate;
 
-  discord-patch-tools = callPackage ./discord/patching { };
-
-  vencord = callPackage ./vencord { };
-  equicord = callPackage ./equicord { };
-  moonlight = callPackage ./moonlight { };
+  discord-patch-tools = patchTools;
   docs-json = docs.json;
 }
 // lib.attrsets.optionalAttrs (availableOnHost (callPackage ./discord/metadata.nix { })) (
   lib.attrsets.genAttrs' (import ./discord/common.nix { inherit lib; }).releases (
     { branch, pname, ... }:
-    lib.attrsets.nameValuePair pname (
-      callPackage ./discord {
-        inherit branch;
-        inherit (pkgs) openasar;
-      }
-    )
+    lib.attrsets.nameValuePair pname discord.branches.${branch}
   )
 )
 // lib.attrsets.filterAttrs (_: availableOnHost) (
