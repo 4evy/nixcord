@@ -14,50 +14,13 @@ config_dir="$config_base/${DISCORD_CONFIG_DIR_NAME:?}"
 modules_dir="$config_dir/${DISCORD_VERSION:?}/modules"
 staged_modules=" ${DISCORD_STAGED_MODULES:-} "
 
-# Different host versions share module_data. Lock the profile, not the version
+# Serialize launches while replacing modules and their manifest
 mkdir --parents "$config_dir"
 exec 9<"$config_dir"
 flock 9
 mkdir --parents "$modules_dir"
 
-# Legacy OpenASAR mixed voice profiles and utility dumps with the binaries.
-# Only migrate extra entries, never the packaged code or dependencies
-migrate_data() {
-  local version=$1 module source entry name target file
-  [[ ! -L "$version" && ! -L "$version/modules" ]] || return 0
-  for module in discord_voice discord_utils; do
-    source="$version/modules/$module"
-    [[ -d "$source" && ! -L "$source" ]] || continue
-    for entry in "$source"/*; do
-      [[ -e "$entry" && ! -L "$entry" ]] || continue
-      name=${entry##*/}
-      [[ ! -e "$store_modules/$module/$name" ]] || continue
-      case "$name" in
-      node_modules | *.js | *.node | *.so | *.so.* | *.dylib | *.tflite | manifest.json | package.json | gpu_encoder_helper) continue ;;
-      esac
-      target="$config_dir/module_data/$module"
-      mkdir --parents "$target"
-      file="$target/$name"
-      # Keep the active profile and save conflicting legacy data alongside it
-      if [[ -e "$file" || -L "$file" ]]; then
-        file=$(mktemp --directory "$target/legacy-${version##*/}.XXXXXX")/$name
-      fi
-      cp --archive --no-target-directory "$entry" "$file"
-    done
-  done
-}
-
 marker="$modules_dir/.nixcord-source"
-if [[ ! -f "$marker" ]]; then
-  migrate_data "$config_dir/$DISCORD_VERSION"
-  if [[ ! -e "$config_dir/.nixcord-migrated" ]]; then
-    for version in "$config_dir"/[0-9]*.[0-9]*.[0-9]*; do
-      [[ ${version##*/} =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && ${version##*/} != "$DISCORD_VERSION" ]] || continue
-      migrate_data "$version"
-    done
-    touch "$config_dir/.nixcord-migrated"
-  fi
-fi
 
 remove_module() {
   if [[ -L "$1" ]]; then
