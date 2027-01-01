@@ -34,29 +34,29 @@ export const jsxControl = (
   const component = jsx.getTagNameNode().getText().split('.').at(-1) ?? '';
   const kind = controlKinds[component];
   if (!kind) return undefined;
-  const referencesSetting = jsx.getAttributes().some((attribute) => {
+  const attributes = jsx.getAttributes();
+  const referencesSetting = attributes.some((attribute) => {
     const expression = attribute
       .asKind(SyntaxKind.JsxAttribute)
       ?.getInitializer()
       ?.asKind(SyntaxKind.JsxExpression)
       ?.getExpression();
     if (!expression) return false;
+    if (assumeRelated) return true;
     const evidence = storeEvidence(expression, settingKey, evaluator, checker, settingsBindings);
     return (
-      assumeRelated ||
       evidence.read ||
       evidence.write ||
       (directIdentifier &&
-        [expression, ...expression.getDescendants()].some(
-          (candidate) =>
-            candidate.isKind(SyntaxKind.Identifier) && candidate.getText() === settingKey
-        ))
+        ((expression.isKind(SyntaxKind.Identifier) && expression.getText() === settingKey) ||
+          expression
+            .getDescendantsOfKind(SyntaxKind.Identifier)
+            .some((candidate) => candidate.getText() === settingKey)))
     );
   });
   if (!referencesSetting) return undefined;
 
-  const optionsAttribute = jsx
-    .getAttributes()
+  const optionsAttribute = attributes
     .find(
       (attribute) =>
         attribute.asKind(SyntaxKind.JsxAttribute)?.getNameNode().getText() === 'options'

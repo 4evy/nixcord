@@ -18,6 +18,14 @@ import { isRecord } from './extract.js';
 import { type DefaultEvidence, inferTypeFromValue, type SelectOption } from './rules.js';
 import { checkedTypeContext, sourceTypeContext, type TypeContext } from './type-context.js';
 
+const assertedTypeNode = (node: Node) =>
+  node.asKind(SyntaxKind.AsExpression)?.getTypeNode() ??
+  node.asKind(SyntaxKind.TypeAssertionExpression)?.getTypeNode() ??
+  node.asKind(SyntaxKind.SatisfiesExpression)?.getTypeNode();
+
+const isSettingScalar = (value: unknown): value is SettingScalar =>
+  typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
+
 // Infer option values and private schemas without executing components
 export const explicitTypeContext = async (
   node: Node | undefined,
@@ -32,10 +40,7 @@ export const explicitTypeContext = async (
 
     // Unresolved upstream types still carry useful source annotations
     const unwrapped = node.isKind(SyntaxKind.ParenthesizedExpression) ? node.getExpression() : node;
-    const assertedType =
-      unwrapped.asKind(SyntaxKind.AsExpression)?.getTypeNode() ??
-      unwrapped.asKind(SyntaxKind.TypeAssertionExpression)?.getTypeNode() ??
-      unwrapped.asKind(SyntaxKind.SatisfiesExpression)?.getTypeNode();
+    const assertedType = assertedTypeNode(unwrapped);
     if (assertedType) return sourceTypeContext(assertedType);
     const declaration = resolvedDeclaration(unwrapped, checker);
     if (declaration?.isKind(SyntaxKind.VariableDeclaration)) {
@@ -53,10 +58,10 @@ export const rawOptions = (value: unknown): SelectOption[] =>
     ? value.flatMap((option) => {
         if (!isRecord(option)) return [];
         const scalar = option.value;
-        if (!['string', 'number', 'boolean'].includes(typeof scalar)) return [];
+        if (!isSettingScalar(scalar)) return [];
         return [
           {
-            value: scalar as SettingScalar,
+            value: scalar,
             ...(typeof option.label === 'string' ? { label: option.label } : {}),
             isDefault: option.default === true,
           },
@@ -71,12 +76,7 @@ const scalarFromNode = (
 ): SettingScalar | undefined => {
   if (!node) return undefined;
   const result = evaluator.evaluate(node, bindings);
-  return result.known &&
-    (typeof result.value === 'string' ||
-      typeof result.value === 'number' ||
-      typeof result.value === 'boolean')
-    ? result.value
-    : undefined;
+  return result.known && isSettingScalar(result.value) ? result.value : undefined;
 };
 
 interface SelectOptionsEvidence {
@@ -233,24 +233,23 @@ export const optionTypeFrom = (
   rawType: unknown,
   profile: SourceProfile
 ): OptionTypeName | undefined => {
-  const syntaxNames = typeNode
-    ? [typeNode, ...typeNode.getDescendants()]
-        .flatMap((node) =>
-          node.isKind(SyntaxKind.PropertyAccessExpression) ? [node.getName()] : []
-        )
-        .filter((name): name is OptionTypeName =>
-          Object.values(profile.optionTypes).includes(name as OptionTypeName)
-        )
-    : [];
-  return (
-    syntaxNames.find((name) => name !== 'COMPONENT' && name !== 'CUSTOM') ??
-    syntaxNames[0] ??
-    (typeof rawType === 'number' ? profile.optionTypes[rawType] : undefined) ??
-    (typeof rawType === 'string' &&
-    Object.values(profile.optionTypes).includes(rawType as OptionTypeName)
-      ? (rawType as OptionTypeName)
-      : undefined)
-  );
+  const names = Object.values(profile.optionTypes);
+  if (typeNode) {
+    const accesses = typeNode.getDescendantsOfKind(SyntaxKind.PropertyAccessExpression);
+    if (typeNode.isKind(SyntaxKind.PropertyAccessExpression)) accesses.unshift(typeNode);
+    let fallback: OptionTypeName | undefined;
+    for (const access of accesses) {
+      const name = access.getName();
+      const type = names.find((candidate) => candidate === name);
+      if (!type) continue;
+      if (type !== 'COMPONENT' && type !== 'CUSTOM') return type;
+      fallback ??= type;
+    }
+    if (fallback) return fallback;
+  }
+  return typeof rawType === 'number'
+    ? profile.optionTypes[rawType]
+    : names.find((name) => name === rawType);
 };
 
 export const implicitDefaultForType = (
@@ -264,9 +263,7 @@ export const implicitDefaultForType = (
 
 const scalarLiteralValue = (type: Type): SettingScalar | undefined => {
   const value = type.getLiteralValue();
-  return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
-    ? value
-    : undefined;
+  return isSettingScalar(value) ? value : undefined;
 };
 
 export const enumValuesFromType = async (
@@ -275,11 +272,7 @@ export const enumValuesFromType = async (
   checkedType?: Type
 ): Promise<readonly SettingScalar[] | undefined> => {
   const type = checkedType ?? (await checker.getTypeAtLocation(typeNode));
-  const explicitTypeNode =
-    typeNode.asKind(SyntaxKind.AsExpression)?.getTypeNode() ??
-    typeNode.asKind(SyntaxKind.TypeAssertionExpression)?.getTypeNode() ??
-    typeNode.asKind(SyntaxKind.SatisfiesExpression)?.getTypeNode() ??
-    unwrapExpression(typeNode);
+  const explicitTypeNode = assertedTypeNode(typeNode) ?? unwrapExpression(typeNode);
   const members = type.isUnion() ? await type.getUnionTypes() : [type];
   const values: SettingScalar[] = [];
   for (const member of members) {
@@ -344,10 +337,11 @@ const privateSettingsFromType = async (
       continue;
     }
     const path = parentPath ? `${parentPath}.${name}` : name;
+    const isList =
+      checkedType.isObject() && ((await checkedType.isArray()) || (await checkedType.isTuple()));
     const structural =
       checkedType.isObject() &&
-      !(await checkedType.isArray()) &&
-      !(await checkedType.isTuple()) &&
+      !isList &&
       !(await checkedType.getStringIndexType()) &&
       !(await checkedType.getNumberIndexType()) &&
       (await checkedType.getCallSignatures()).length === 0 &&
@@ -396,12 +390,9 @@ const privateSettingsFromType = async (
         ? { kind: 'boolean' }
         : checkedType.isNumber() || inferred.kind === 'float'
           ? { kind: 'integer' }
-          : checkedType.isObject() &&
-              !(await checkedType.isArray()) &&
-              !(await checkedType.isTuple())
+          : checkedType.isObject() && !isList
             ? { kind: 'attrs', nullable: false }
-            : inferred.kind !== 'list' &&
-                ((await checkedType.isArray()) || (await checkedType.isTuple()))
+            : inferred.kind !== 'list' && isList
               ? { kind: 'list', element: 'attrs' }
               : inferred;
       // withPrivateSettings only changes types and installs no runtime defaults

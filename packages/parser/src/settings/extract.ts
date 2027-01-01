@@ -6,6 +6,7 @@ import {
   SyntaxKind,
   type TypeChecker,
 } from '@nixcord/typescript-analysis';
+import { Predicate, Record } from 'effect';
 import * as v from 'valibot';
 import type { RawRecord, UnresolvedAstValue } from '../context.js';
 import { propertyInitializer, resolveNode } from '../resolve.js';
@@ -35,24 +36,22 @@ const recordUnresolvedAstValue = (
 };
 
 export const isRecord = (value: unknown): value is RawRecord =>
-  typeof value === 'object' && value !== null && !Array.isArray(value) && !('callable' in value);
+  Predicate.isObject(value) && !('callable' in value);
 
-export const JsonValueSchema: v.GenericSchema<unknown, SettingValue> = v.lazy(() =>
-  v.union([
-    v.null(),
-    v.string(),
-    v.pipe(v.number(), v.finite()),
-    v.boolean(),
-    v.array(JsonValueSchema),
-    v.pipe(
-      v.custom<RawRecord>(isRecord),
-      v.transform((value) =>
-        Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined))
-      ),
-      v.record(v.string(), JsonValueSchema)
-    ),
-  ])
-);
+const nestedValue: v.GenericSchema<unknown, SettingValue> = v.lazy(() => JsonValueSchema);
+
+export const JsonValueSchema: v.GenericSchema<unknown, SettingValue> = v.union([
+  v.null(),
+  v.string(),
+  v.pipe(v.number(), v.finite()),
+  v.boolean(),
+  v.array(nestedValue),
+  v.pipe(
+    v.custom<RawRecord>(isRecord),
+    v.transform((value) => Record.filter(value, Predicate.isNotUndefined)),
+    v.record(v.string(), nestedValue)
+  ),
+]);
 
 export const propertyKey = (node: Node, evaluator: StaticEvaluator): string | undefined => {
   if (node.isKind(SyntaxKind.StringLiteral) || node.isKind(SyntaxKind.NumericLiteral))

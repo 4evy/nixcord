@@ -194,10 +194,11 @@ export const findSettingsCall = (
 };
 
 export const settingsBindingsForCall = (call: CallExpression): readonly Node[] => {
-  const binding = call.getAncestors().find((ancestor) => {
-    if (ancestor.isKind(SyntaxKind.VariableDeclaration))
-      return ancestor.getInitializer()?.containsRange(call.getStart(), call.getEnd()) ?? false;
-    if (ancestor.isKind(SyntaxKind.PropertyAssignment))
+  const binding = call.getFirstAncestor((ancestor) => {
+    if (
+      ancestor.isKind(SyntaxKind.VariableDeclaration) ||
+      ancestor.isKind(SyntaxKind.PropertyAssignment)
+    )
       return ancestor.getInitializer()?.containsRange(call.getStart(), call.getEnd()) ?? false;
     return ancestor.isKind(SyntaxKind.ExportAssignment);
   });

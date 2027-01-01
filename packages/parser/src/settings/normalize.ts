@@ -14,6 +14,18 @@ import {
 } from './infer.js';
 import { applySettingRule, type DefaultEvidence } from './rules.js';
 
+const DEFINITION_KEYS = {
+  type: true,
+  default: true,
+  description: true,
+  name: true,
+  options: true,
+  component: true,
+  placeholder: true,
+  restartNeeded: true,
+  hidden: true,
+};
+
 // Normalize definitions using component evidence and bounded execution fallback
 export async function normalizeSetting(
   key: string,
@@ -24,19 +36,8 @@ export async function normalizeSetting(
   settingPath: string,
   settingsBindings: readonly Node[] = []
 ): Promise<PluginSetting | PluginConfig | undefined> {
-  const definitionKeys = new Set([
-    'type',
-    'default',
-    'description',
-    'name',
-    'options',
-    'component',
-    'placeholder',
-    'restartNeeded',
-    'hidden',
-  ]);
   const isDefinition =
-    Object.keys(raw).some((name) => definitionKeys.has(name)) ||
+    Object.keys(raw).some((name) => Object.hasOwn(DEFINITION_KEYS, name)) ||
     Boolean(
       definitionNode?.getProperties().some((property) => {
         if (
@@ -46,7 +47,7 @@ export async function normalizeSetting(
         )
           return false;
         const name = propertyKey(property.getNameNode(), context.evaluator);
-        return name !== undefined && definitionKeys.has(name);
+        return name !== undefined && Object.hasOwn(DEFINITION_KEYS, name);
       })
     );
   if (!isDefinition) {
@@ -107,9 +108,10 @@ export async function normalizeSetting(
     ...(raw.restartNeeded === true ? { restartNeeded: true } : {}),
   };
   const defaultNode = objectPropertyInitializer(definitionNode, 'default');
-  const convertedDefault = v.safeParse(JsonValueSchema, raw.default);
-  const hasDeclaredDefault = Object.hasOwn(raw, 'default');
-  if (hasDeclaredDefault && !convertedDefault.success) {
+  const convertedDefault = Object.hasOwn(raw, 'default')
+    ? v.safeParse(JsonValueSchema, raw.default)
+    : undefined;
+  if (convertedDefault && !convertedDefault.success) {
     context.diagnostics.push(
       diagnostic(
         'unsupported-default-value',
@@ -128,12 +130,11 @@ export async function normalizeSetting(
   const optionType = optionTypeFrom(typeNode, raw.type, context.profile);
   const component = componentInitializer(definitionNode);
   const contextualType = await explicitTypeContext(defaultNode, context.session.checker);
-  const defaultEvidence: DefaultEvidence =
-    hasDeclaredDefault && convertedDefault.success
-      ? { kind: 'known', value: convertedDefault.output }
-      : hasDeclaredDefault || definitionNode?.getProperty('default')
-        ? { kind: 'unresolved' }
-        : { kind: 'absent' };
+  const defaultEvidence: DefaultEvidence = convertedDefault?.success
+    ? { kind: 'known', value: convertedDefault.output }
+    : convertedDefault || definitionNode?.getProperty('default')
+      ? { kind: 'unresolved' }
+      : { kind: 'absent' };
 
   // A typed list default describes the setting without evaluating its component
   if (

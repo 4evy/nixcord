@@ -61,8 +61,7 @@ export const sourceTypeContext = (node: Node): TypeContext => {
   }
   if (node.isKind(SyntaxKind.TypeLiteral) || node.isKind(SyntaxKind.MappedType))
     return { name: 'record' };
-  if (node.isKind(SyntaxKind.LiteralType))
-    return sourceTypeContext(node.view.wrap(node.native.literal));
+  if (node.isKind(SyntaxKind.LiteralType)) return sourceTypeContext(node.getLiteral());
   const names: Partial<Record<SyntaxKind, string>> = {
     [SyntaxKind.StringKeyword]: 'string',
     [SyntaxKind.StringLiteral]: 'string',

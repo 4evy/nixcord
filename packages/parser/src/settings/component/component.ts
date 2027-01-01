@@ -3,6 +3,7 @@ import { traceComponentSetting, traceStoreSetting } from '@nixcord/setting-analy
 import type { SliceExecutionResult } from '@nixcord/slice-executor';
 import type { StaticValue } from '@nixcord/typescript-analysis';
 import { type Node, type ObjectLiteralExpression, SyntaxKind } from '@nixcord/typescript-analysis';
+import { Predicate, Record, Result } from 'effect';
 import * as v from 'valibot';
 import { diagnostic, type PluginContext } from '../../context.js';
 import type { SourceProfile } from '../../profiles.js';
@@ -26,58 +27,33 @@ const nestedConfigFromDefaults = (
   profile: SourceProfile
 ): PluginConfig => ({
   name,
-  settings: Object.fromEntries(
-    Object.entries(defaults).map(([entryName, value]) => {
-      if (value && typeof value === 'object' && !Array.isArray(value)) {
-        const label = labels?.[entryName];
-        const parentDescription = label
-          ? `${label}${profile.structuredComponentDescriptions.parentSuffix}`
-          : undefined;
-        const children = Object.fromEntries(
-          Object.entries(value).flatMap(([childName, childValue]) => {
-            const converted = v.safeParse(JsonValueSchema, childValue);
-            return converted.success
-              ? [
-                  [
-                    childName,
-                    {
-                      name: childName,
-                      type: inferTypeFromValue(converted.output),
-                      default: converted.output,
-                      ...(parentDescription &&
-                      profile.structuredComponentDescriptions.childTemplates[childName]
-                        ? {
-                            description: profile.structuredComponentDescriptions.childTemplates[
-                              childName
-                            ].replace('{parent}', parentDescription),
-                          }
-                        : {}),
-                    } satisfies PluginSetting,
-                  ],
-                ]
-              : [];
-          })
-        );
-        return [
-          entryName,
-          {
-            name: entryName,
-            ...(parentDescription ? { description: parentDescription } : {}),
-            settings: children,
-          } satisfies PluginConfig,
-        ];
-      }
-      const converted = v.safeParse(JsonValueSchema, value);
-      return [
-        entryName,
-        {
-          name: entryName,
-          type: inferTypeFromValue(converted.success ? converted.output : undefined),
-          ...(converted.success ? { default: converted.output } : {}),
-        } satisfies PluginSetting,
-      ];
-    })
-  ),
+  settings: Record.map(defaults, (value, entryName): PluginSetting | PluginConfig => {
+    if (Predicate.isObject(value)) {
+      const label = labels?.[entryName];
+      const { parentSuffix, childTemplates } = profile.structuredComponentDescriptions;
+      const description = label ? `${label}${parentSuffix}` : undefined;
+      const settings = Record.filterMap(value, (childValue, childName) => {
+        const converted = v.safeParse(JsonValueSchema, childValue);
+        if (!converted.success) return Result.fail(undefined);
+        const template = childTemplates[childName];
+        return Result.succeed({
+          name: childName,
+          type: inferTypeFromValue(converted.output),
+          default: converted.output,
+          ...(description && template
+            ? { description: template.replace('{parent}', description) }
+            : {}),
+        } satisfies PluginSetting);
+      });
+      return { name: entryName, ...(description ? { description } : {}), settings };
+    }
+    const converted = v.safeParse(JsonValueSchema, value);
+    return {
+      name: entryName,
+      type: inferTypeFromValue(converted.success ? converted.output : undefined),
+      ...(converted.success ? { default: converted.output } : {}),
+    };
+  }),
 });
 
 const settingFromComponentTrace = (
@@ -92,21 +68,19 @@ const settingFromComponentTrace = (
     return nestedConfigFromDefaults(key, trace.nestedDefaults, trace.nestedLabels, profile);
   if (!trace.persistent) return undefined;
   const control = trace.controls[0];
+  const converted = trace.hasDefault ? v.safeParse(JsonValueSchema, trace.defaultValue) : undefined;
   let type: SettingType;
   if (control?.kind === 'boolean') type = { kind: 'boolean' };
   else if (control?.kind === 'number') type = { kind: 'float' };
   else if (control?.kind === 'enum' && control.values?.length)
     type = { kind: 'enum', values: control.values };
-  else if (trace.hasDefault) {
-    const converted = v.safeParse(JsonValueSchema, trace.defaultValue);
-    type = inferTypeFromValue(converted.success ? converted.output : undefined);
-  } else type = inferTypeFromValue(undefined, contextualType);
-  const converted = v.safeParse(JsonValueSchema, trace.defaultValue);
+  else if (converted) type = inferTypeFromValue(converted.success ? converted.output : undefined);
+  else type = inferTypeFromValue(undefined, contextualType);
   return {
     name: key,
     type,
     ...metadata,
-    ...(trace.hasDefault && converted.success
+    ...(converted?.success
       ? { default: converted.output }
       : allowImplicitDefault
         ? implicitDefaultForType(type)
@@ -214,37 +188,39 @@ function settingFromExecution(
   const readsSetting = executed.events.some(
     (event) => event.kind === 'read' && event.path?.[0] === key
   );
-  const writes = executed.events.filter(
+  if (!readsSetting) return undefined;
+  const write = executed.events.findLast(
     (event) => event.kind === 'write' && event.path?.[0] === key
   );
-  if (readsSetting && writes.length > 0) {
-    const controlKind = executed.events.flatMap((event) => {
-      if (event.kind !== 'control' || !event.component) return [];
-      const component = event.component.split('.').at(-1);
-      const kind = component ? context.profile.controlComponents[component] : undefined;
-      return kind ? [kind] : [];
-    })[0];
-    const convertedDefault = v.safeParse(JsonValueSchema, executed.value);
-    const convertedWrite = v.safeParse(JsonValueSchema, writes.at(-1)?.value);
-    const type: SettingType =
-      controlKind === 'boolean'
-        ? { kind: 'boolean' }
-        : controlKind === 'number'
-          ? { kind: 'float' }
-          : executed.hasDefault && convertedDefault.success
-            ? inferTypeFromValue(convertedDefault.output, contextualType)
-            : convertedWrite.success
-              ? inferTypeFromValue(convertedWrite.output, contextualType)
-              : inferTypeFromValue(undefined, contextualType);
-    return {
-      name: key,
-      type,
-      ...metadata,
-      ...(executed.hasDefault && convertedDefault.success
-        ? { default: convertedDefault.output }
-        : defaultEvidence.kind === 'absent'
-          ? implicitDefaultForType(type)
-          : {}),
-    };
+  if (!write) return undefined;
+  const controlKind = executed.events
+    .values()
+    .map((event) => {
+      if (event.kind !== 'control') return undefined;
+      const component = event.component?.split('.').at(-1);
+      return component ? context.profile.controlComponents[component] : undefined;
+    })
+    .find(Predicate.isNotUndefined);
+  const convertedDefault = executed.hasDefault
+    ? v.safeParse(JsonValueSchema, executed.value)
+    : undefined;
+  let type: SettingType;
+  if (controlKind === 'boolean') type = { kind: 'boolean' };
+  else if (controlKind === 'number') type = { kind: 'float' };
+  else {
+    const source = convertedDefault?.success
+      ? convertedDefault
+      : v.safeParse(JsonValueSchema, write.value);
+    type = inferTypeFromValue(source.success ? source.output : undefined, contextualType);
   }
+  return {
+    name: key,
+    type,
+    ...metadata,
+    ...(convertedDefault?.success
+      ? { default: convertedDefault.output }
+      : defaultEvidence.kind === 'absent'
+        ? implicitDefaultForType(type)
+        : {}),
+  };
 }

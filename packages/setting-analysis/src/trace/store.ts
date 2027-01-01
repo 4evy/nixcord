@@ -21,7 +21,7 @@ const staticKey = (
     : undefined;
 };
 
-const nodeKey = (node: Node): string =>
+export const nodeKey = (node: Node): string =>
   `${node.getSourceFile().getFilePath()}:${node.getStart()}:${node.getEnd()}`;
 
 const bindingName = (node: Node): string | undefined => {
@@ -84,40 +84,24 @@ export const storePath = (
   checker: TypeChecker,
   settingsBindings: readonly Node[],
   bindings: ReadonlyMap<string, StaticValue> = new Map(),
-  aliases: ReadonlyMap<string, readonly string[]> = new Map()
+  aliases?: ReadonlyMap<string, readonly string[]>
 ): string[] | undefined => {
   const parts: string[] = [];
   let current: Node = node;
   while (true) {
     current = unwrapExpression(current);
-    const storeProperty = current.asKind(SyntaxKind.PropertyAccessExpression);
-    if (
-      storeProperty?.getName() === 'store' &&
-      isSettingsObject(storeProperty.getExpression(), checker, settingsBindings)
-    )
-      return parts;
-    const storeElement = current.asKind(SyntaxKind.ElementAccessExpression);
-    if (
-      storeElement &&
-      staticKey(storeElement.getArgumentExpression(), evaluator, bindings) === 'store' &&
-      isSettingsObject(storeElement.getExpression(), checker, settingsBindings)
-    )
-      return parts;
-    if (current.isKind(SyntaxKind.PropertyAccessExpression)) {
-      parts.unshift(current.getName());
-      current = current.getExpression();
-      continue;
-    }
-    if (current.isKind(SyntaxKind.ElementAccessExpression)) {
-      const key = staticKey(current.getArgumentExpression(), evaluator, bindings);
-      if (key === undefined) return undefined;
-      parts.unshift(key);
-      current = current.getExpression();
-      continue;
-    }
-    break;
+    const property = current.asKind(SyntaxKind.PropertyAccessExpression);
+    const element = current.asKind(SyntaxKind.ElementAccessExpression);
+    const access = property ?? element;
+    if (!access) break;
+    const key =
+      property?.getName() ?? staticKey(element?.getArgumentExpression(), evaluator, bindings);
+    if (key === undefined) return undefined;
+    current = access.getExpression();
+    if (key === 'store' && isSettingsObject(current, checker, settingsBindings)) return parts;
+    parts.unshift(key);
   }
-  const alias = current.asKind(SyntaxKind.Identifier) ? aliases.get(current.getText()) : undefined;
+  const alias = current.isKind(SyntaxKind.Identifier) ? aliases?.get(current.getText()) : undefined;
   return alias ? [...alias, ...parts] : undefined;
 };
 

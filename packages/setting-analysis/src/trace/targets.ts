@@ -4,6 +4,7 @@ import {
   SyntaxKind,
   type TypeChecker,
 } from '@nixcord/typescript-analysis';
+import { nodeKey } from './store.js';
 
 // Follow callable and JSX targets within the allowed source boundary, excluding
 // action callbacks while retaining callbacks that bind setting values
@@ -25,9 +26,7 @@ const callableBody = (declaration: Node | undefined): Node | undefined => {
 };
 
 export const collectTargets = (root: Node, checker: TypeChecker, allowedRoot?: string): Node[] => {
-  const queue: Node[] = [root];
-  const output: Node[] = [];
-  const seen = new Set<string>();
+  const targets = new Map([[nodeKey(root), root]]);
   const sourceMarker = '/src/';
   const sourceMarkerIndex = allowedRoot?.lastIndexOf(sourceMarker) ?? -1;
   const allowedSourceSuffix =
@@ -41,18 +40,11 @@ export const collectTargets = (root: Node, checker: TypeChecker, allowedRoot?: s
         (filePath.endsWith(allowedSourceSuffix) || filePath.includes(`${allowedSourceSuffix}/`))
     );
   const enqueue = (node: Node | undefined): void => {
-    if (!node) return;
-    if (!isAllowedSource(node.getSourceFile().getFilePath())) return;
-    queue.push(node);
+    if (node && isAllowedSource(node.getSourceFile().getFilePath()))
+      targets.getOrInsert(nodeKey(node), node);
   };
-  while (queue.length > 0) {
-    const current = queue.shift();
-    if (!current) continue;
-    const key = `${current.getSourceFile().getFilePath()}:${current.getStart()}:${current.getEnd()}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    output.push(current);
-
+  // Map iteration visits new targets in discovery order, once per source range
+  for (const current of targets.values()) {
     if (
       current.isKind(SyntaxKind.Identifier) ||
       current.isKind(SyntaxKind.PropertyAccessExpression)
@@ -76,10 +68,8 @@ export const collectTargets = (root: Node, checker: TypeChecker, allowedRoot?: s
       const body = callableBody(resolvedDeclaration(tag, checker));
       enqueue(body);
     }
-    const calls = [
-      ...(current.isKind(SyntaxKind.CallExpression) ? [current] : []),
-      ...current.getDescendantsOfKind(SyntaxKind.CallExpression),
-    ];
+    const calls = current.getDescendantsOfKind(SyntaxKind.CallExpression);
+    if (current.isKind(SyntaxKind.CallExpression)) calls.unshift(current);
     for (const call of calls) {
       if (isActionCallback(call)) continue;
       const expression = call.getExpression();
@@ -98,7 +88,7 @@ export const collectTargets = (root: Node, checker: TypeChecker, allowedRoot?: s
       }
     }
   }
-  return output;
+  return [...targets.values()];
 };
 
 const jsxCallbackAttribute = (node: Node): string | undefined => {

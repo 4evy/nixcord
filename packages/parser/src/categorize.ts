@@ -1,5 +1,5 @@
 import type { ParsedPluginsResult, PluginConfig } from '@nixcord/domain';
-import { Array as Arr, Result } from 'effect';
+import { Equal, Record, Result } from 'effect';
 import { SOURCE_PROFILES } from './profiles.js';
 
 const PLUGIN_RENAME_MAP: Record<string, string> = { oneko: 'CursorBuddy' };
@@ -27,17 +27,9 @@ const collectPluginSurface = (config: PluginConfig): readonly string[] => {
   collect(config.settings);
   for (const [group, names] of Object.entries(config.uiElements ?? {})) {
     if (names && names.length > 0)
-      entries.push(`uiElements.${group}:${JSON.stringify([...names].sort())}`);
+      entries.push(`uiElements.${group}:${JSON.stringify(names.toSorted())}`);
   }
   return entries.sort();
-};
-
-const hasSamePluginSurface = (left: PluginConfig, right: PluginConfig): boolean => {
-  const leftNames = collectPluginSurface(left);
-  const rightNames = collectPluginSurface(right);
-  return (
-    leftNames.length === rightNames.length && leftNames.every((name, i) => name === rightNames[i])
-  );
 };
 
 export interface CategorizedPlugins {
@@ -60,85 +52,56 @@ export function categorizePlugins(
     )
   );
 
-  const pluginMatches = Object.entries(vencordPlugins).map(([name, config]) => {
-    const getEquicordConfig = (): PluginConfig | undefined => {
-      const existing = equicordSharedPlugins[name];
-      if (existing) return existing;
+  const getEquicordConfig = (name: string, config: PluginConfig): PluginConfig | undefined => {
+    const existing = equicordSharedPlugins[name];
+    if (existing) return existing;
+    const renamed = PLUGIN_RENAME_MAP[name];
+    if (renamed) return equicordOnlyPlugins[renamed] ?? equicordSharedPlugins[renamed];
+    if (config.directoryName === undefined) return undefined;
+    const match = equicordDirectoryMap.get(config.directoryName.toLowerCase());
+    return match ? equicordSharedPlugins[match] : undefined;
+  };
 
-      const renamedPlugin = PLUGIN_RENAME_MAP[name];
-      if (renamedPlugin) {
-        return equicordOnlyPlugins[renamedPlugin] || equicordSharedPlugins[renamedPlugin];
-      }
-
-      const dirName = config?.directoryName;
-      if (typeof dirName === 'string') {
-        const equicordName = equicordDirectoryMap.get(dirName.toLowerCase());
-        if (equicordName) {
-          return equicordSharedPlugins[equicordName];
-        }
-      }
-
-      return undefined;
-    };
-
-    return { name, config, equicordConfig: getEquicordConfig() };
-  });
-
-  const [genericMatches, vencordMatches] = Arr.partition(pluginMatches, (match) => {
-    const { config, equicordConfig } = match;
-    return equicordConfig !== undefined &&
+  const matched = new Set<string>();
+  const modified = new Set<string>();
+  const [generic, vencordOnly] = Record.partition(vencordPlugins, (config, name) => {
+    const equicord = getEquicordConfig(name, config);
+    if (
+      equicord &&
       !CLIENT_SPECIFIC_PLUGINS.has(config.name) &&
-      !equicordConfig.isModified &&
-      hasSamePluginSurface(config, equicordConfig)
-      ? Result.succeed({ ...match, equicordConfig })
-      : Result.fail(match);
+      !equicord.isModified &&
+      Equal.equals(collectPluginSurface(config), collectPluginSurface(equicord))
+    ) {
+      matched.add(equicord.name);
+      return Result.succeed(equicord);
+    }
+    if (equicord && equicordSharedPlugins[equicord.name] !== undefined) modified.add(equicord.name);
+    return Result.fail(config);
   });
 
-  const genericTuples = genericMatches.map(
-    ({ name, equicordConfig }) => [name, equicordConfig] as const
+  const filteredEquicordOnly = Record.filter(
+    equicordOnlyPlugins,
+    (_, name) => !matched.has(name) && !modified.has(name)
   );
-  const vencordTuples = vencordMatches.map(({ name, config }) => [name, config] as const);
-  const matchedEquicordPluginNames = new Set(
-    genericMatches.map(({ equicordConfig }) => equicordConfig.name)
-  );
-
-  const modifiedEquicordSharedPluginNames = new Set(
-    vencordMatches
-      .map(({ equicordConfig }) => equicordConfig?.name)
-      .filter(
-        (name): name is string => name !== undefined && equicordSharedPlugins[name] !== undefined
-      )
-  );
-
-  const filteredEquicordOnly = Object.fromEntries(
-    Object.entries(equicordOnlyPlugins).filter(
-      ([name]) =>
-        !matchedEquicordPluginNames.has(name) && !modifiedEquicordSharedPluginNames.has(name)
-    )
-  );
-
-  const modifiedSharedPlugins = Object.fromEntries(
-    Object.entries(equicordSharedPlugins).filter(([name]) =>
-      modifiedEquicordSharedPluginNames.has(name)
-    )
+  const modifiedSharedPlugins = Record.filter(equicordSharedPlugins, (_, name) =>
+    modified.has(name)
   );
 
   // Include Equicord's ordinary plugins with no Vencord counterpart;
   // the Vencord loop above cannot discover them
   const renamedEquicordTargets = new Set(Object.values(PLUGIN_RENAME_MAP));
-  const equicordSharedExtras = Object.fromEntries(
-    Object.entries(equicordSharedPlugins).filter(
-      ([name]) =>
-        vencordPlugins[name] === undefined &&
-        !matchedEquicordPluginNames.has(name) &&
-        !modifiedEquicordSharedPluginNames.has(name) &&
-        !renamedEquicordTargets.has(name)
-    )
+  const equicordSharedExtras = Record.filter(
+    equicordSharedPlugins,
+    (_, name) =>
+      vencordPlugins[name] === undefined &&
+      !matched.has(name) &&
+      !modified.has(name) &&
+      !renamedEquicordTargets.has(name)
   );
 
   return {
-    generic: Object.fromEntries(genericTuples),
-    vencordOnly: Object.fromEntries(vencordTuples),
+    generic,
+    vencordOnly,
     equicordOnly: {
       ...filteredEquicordOnly,
       ...modifiedSharedPlugins,

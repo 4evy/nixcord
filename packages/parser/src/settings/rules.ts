@@ -1,5 +1,5 @@
 import type { SettingListElement, SettingScalar, SettingType, SettingValue } from '@nixcord/domain';
-import { Array as Arr } from 'effect';
+import { Array as Arr, Predicate } from 'effect';
 import type { OptionTypeName } from '../profiles.js';
 import { contextualTypeNode, type TypeContext, typeMembers } from './type-context.js';
 
@@ -41,12 +41,7 @@ const withDefault = (
 const selectRule = (input: SettingRuleInput): SettingRuleResult => {
   const options = Arr.dedupeWith(input.options, (left, right) => left.value === right.value);
   const values = options.map((option) => option.value);
-  if (
-    values.length === 2 &&
-    values.includes(true) &&
-    values.includes(false) &&
-    values.every((value) => typeof value === 'boolean')
-  ) {
+  if (values.length === 2 && values.includes(true) && values.includes(false)) {
     const selected = options.find((option) => option.isDefault)?.value;
     return withDefault({ kind: 'boolean' }, input, selected ?? false);
   }
@@ -84,14 +79,12 @@ export const inferTypeFromValue = (
     return isRecord ? { kind: 'attrs', nullable: true } : { kind: 'string', nullable: true };
   }
   if (Array.isArray(value)) {
-    const contextualElement = listElementFromContext(context);
-    if (value.length === 0) return { kind: 'list', element: contextualElement ?? 'anything' };
-    if (value.every((item) => typeof item === 'string')) return { kind: 'list', element: 'string' };
-    if (value.every((item) => typeof item === 'number')) return { kind: 'list', element: 'number' };
-    if (value.every((item) => typeof item === 'boolean'))
-      return { kind: 'list', element: 'boolean' };
-    if (value.every((item) => item !== null && typeof item === 'object' && !Array.isArray(item)))
-      return { kind: 'list', element: 'attrs' };
+    if (value.length === 0)
+      return { kind: 'list', element: listElementFromContext(context) ?? 'anything' };
+    if (value.every(Predicate.isString)) return { kind: 'list', element: 'string' };
+    if (value.every(Predicate.isNumber)) return { kind: 'list', element: 'number' };
+    if (value.every(Predicate.isBoolean)) return { kind: 'list', element: 'boolean' };
+    if (value.every(Predicate.isObject)) return { kind: 'list', element: 'attrs' };
     return { kind: 'list', element: 'anything' };
   }
   if (value && typeof value === 'object') return { kind: 'attrs', nullable };

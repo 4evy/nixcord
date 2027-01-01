@@ -34,12 +34,14 @@ export const forEachNestedDefaults = (
     if (!source.known || !Array.isArray(source.value) || !callback) continue;
     const parameter = callback.getParameters()[0]?.getName();
     if (!parameter) continue;
+    const assignments = callback
+      .getBody()
+      .getDescendantsOfKind(SyntaxKind.BinaryExpression)
+      .filter(isDefaultAssignment);
+    if (!assignments.length) continue;
     for (const item of source.value) {
       const bindings = new Map<string, StaticValue>([[parameter, item]]);
-      for (const assignment of callback
-        .getBody()
-        .getDescendantsOfKind(SyntaxKind.BinaryExpression)) {
-        if (!isDefaultAssignment(assignment)) continue;
+      for (const assignment of assignments) {
         const path = storePath(
           assignment.getLeft(),
           evaluator,
@@ -50,7 +52,10 @@ export const forEachNestedDefaults = (
         );
         if (path?.[0] !== settingKey || path.length < 2) continue;
         const value = evaluator.evaluate(assignment.getRight(), bindings);
-        if (value.known && !('callable' in Object(value.value ?? {})))
+        if (
+          value.known &&
+          (typeof value.value !== 'object' || value.value === null || !('callable' in value.value))
+        )
           defaults[path[1]] = value.value as StaticValue;
         if (item && typeof item === 'object' && !Array.isArray(item)) {
           const label = (item as Record<string, StaticValue>).displayName;
@@ -77,8 +82,9 @@ export const storeDefault = (
 ): Pick<ComponentTrace, 'hasDefault' | 'defaultValue'> => {
   let hasDefault = false;
   let defaultValue: StaticValue;
+  const bindings = new Map<string, StaticValue>();
   for (const root of roots) {
-    const aliases = storeAliases(root, evaluator, checker, settingsBindings);
+    const aliases = storeAliases(root, evaluator, checker, settingsBindings, bindings);
     for (const assignment of root.getDescendantsOfKind(SyntaxKind.BinaryExpression)) {
       if (!isDefaultAssignment(assignment) || (ignoreActionCallbacks && isJsxCallback(assignment)))
         continue;
@@ -87,7 +93,7 @@ export const storeDefault = (
         evaluator,
         checker,
         settingsBindings,
-        new Map(),
+        bindings,
         aliases
       );
       if (path?.length !== 1 || path[0] !== settingKey) continue;

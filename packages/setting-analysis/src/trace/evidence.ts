@@ -10,6 +10,15 @@ export interface StoreEvidence {
   readonly write: boolean;
 }
 
+const settingsUse = (node: Node, checker: TypeChecker, settingsBindings: readonly Node[]) => {
+  const call = node.asKind(SyntaxKind.CallExpression);
+  const property = call?.getExpression().asKind(SyntaxKind.PropertyAccessExpression);
+  return property?.getName() === 'use' &&
+    isSettingsObject(property.getExpression(), checker, settingsBindings)
+    ? call
+    : undefined;
+};
+
 export const referencesSettingsStore = (
   node: Node,
   settingKey: string,
@@ -28,14 +37,9 @@ export const referencesSettingsStore = (
       const path = storePath(store.getParentOrThrow(), evaluator, checker, settingsBindings);
       return !path?.length || path[0] === settingKey;
     }
-    const call = candidate.asKind(SyntaxKind.CallExpression);
-    const property = call?.getExpression().asKind(SyntaxKind.PropertyAccessExpression);
-    if (
-      property?.getName() !== 'use' ||
-      !isSettingsObject(property.getExpression(), checker, settingsBindings)
-    )
-      return false;
-    const keys = call?.getArguments()[0];
+    const call = settingsUse(candidate, checker, settingsBindings);
+    if (!call) return false;
+    const keys = call.getArguments()[0];
     if (!keys) return true;
     const result = evaluator.evaluate(keys);
     return !result.known || !Array.isArray(result.value) || result.value.includes(settingKey);
@@ -63,47 +67,38 @@ export const storeEvidence = (
   const aliases = storeAliases(node, evaluator, checker, settingsBindings, bindings);
   let read = false;
   let write = false;
-  for (const candidate of [node, ...node.getDescendants()]) {
-    if (isActionCallback(candidate)) continue;
-    if (
-      storePath(candidate, evaluator, checker, settingsBindings, bindings, aliases)?.[0] !==
-      settingKey
-    )
-      continue;
-    const assignment = candidate.getFirstAncestorByKind(SyntaxKind.BinaryExpression);
-    const assignmentKind = assignment?.getOperatorToken().getKind();
-    const isAssignment =
-      assignment &&
-      [
-        SyntaxKind.EqualsToken,
-        SyntaxKind.QuestionQuestionEqualsToken,
-        SyntaxKind.BarBarEqualsToken,
-      ].includes(assignmentKind as SyntaxKind);
-    if (
-      isAssignment &&
-      candidate.getStart() >= assignment.getLeft().getStart() &&
-      candidate.getEnd() <= assignment.getLeft().getEnd()
-    ) {
-      write = true;
-      if (assignmentKind !== SyntaxKind.EqualsToken) read = true;
-    } else read = true;
-  }
-  for (const call of node.getDescendantsOfKind(SyntaxKind.CallExpression)) {
-    if (isActionCallback(call)) continue;
-    const property = call.getExpression().asKind(SyntaxKind.PropertyAccessExpression);
-    if (
-      property?.getName() !== 'use' ||
-      !isSettingsObject(property.getExpression(), checker, settingsBindings)
-    )
-      continue;
-    const keys = call.getArguments()[0];
-    if (!keys) {
-      read = true;
-      continue;
+  const visit = (native: Node['native']): true | undefined => {
+    const candidate = node.view.wrap(native);
+    if (isActionCallback(candidate)) return native.forEachChild(visit);
+
+    const path = storePath(candidate, evaluator, checker, settingsBindings, bindings, aliases);
+    if (path?.[0] === settingKey) {
+      const assignment = candidate.getFirstAncestorByKind(SyntaxKind.BinaryExpression);
+      const operator = assignment?.getOperatorToken().getKind();
+      if (
+        assignment &&
+        (operator === SyntaxKind.EqualsToken ||
+          operator === SyntaxKind.QuestionQuestionEqualsToken ||
+          operator === SyntaxKind.BarBarEqualsToken) &&
+        assignment.getLeft().containsRange(candidate.getStart(), candidate.getEnd())
+      ) {
+        write = true;
+        if (operator !== SyntaxKind.EqualsToken) read = true;
+      } else read = true;
     }
-    const result = evaluator.evaluate(keys, bindings);
-    if (result.known && Array.isArray(result.value) && result.value.includes(settingKey))
-      read = true;
-  }
+
+    const call =
+      !read && native !== node.native && settingsUse(candidate, checker, settingsBindings);
+    if (call) {
+      const keys = call.getArguments()[0];
+      if (!keys) read = true;
+      else {
+        const result = evaluator.evaluate(keys, bindings);
+        read = result.known && Array.isArray(result.value) && result.value.includes(settingKey);
+      }
+    }
+    return read && write ? true : native.forEachChild(visit);
+  };
+  visit(node.native);
   return { read, write };
 };
