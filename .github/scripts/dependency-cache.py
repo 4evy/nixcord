@@ -1,24 +1,30 @@
 #!/usr/bin/env -S uv run --python 3.14 --script
 # /// script
 # requires-python = "==3.14.*"
-# dependencies = []
+# dependencies = ["msgspec==0.23.0"]
 # ///
 
 """Share fixed-output dependencies within a run and across successful main builds."""
 
 import argparse
-import json
 import os
 import re
 import subprocess
 from collections import defaultdict
+from collections.abc import Collection, Iterator, Mapping
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Final
 
+import msgspec
 from release_cache import (
+    CACHE_OPTIONS,
     ROOT,
+    STORE_HASH,
     SUFFIX,
     TAG,
+    UPLOADED_MANIFEST,
+    Assets,
     flatten,
     main_head,
     narinfo,
@@ -28,36 +34,36 @@ from release_cache import (
     uploaded,
 )
 
-KEEP = 10
+KEEP: Final = 10
 # Only vendorStaging is portable; the unpacked vendor and compiler outputs
 # differ across Linux and Darwin and belong in the native build cache
-TARGETS = {
+TARGETS: Final = {
     "equicord-bun-deps": "equicord.bunDeps",
     "vencord-bun-deps": "vencord.bunDeps",
     "sunbird-vendor-staging": "sunbird.cargoDeps.vendorStaging",
 }
-DIGEST = re.compile(r"[0-9abcdfghijklmnpqrsvwxyz]{32}")
+DIGEST: Final = re.compile(STORE_HASH)
 
 
-def dependency(store):
+def dependency(store: str) -> str | None:
     digest, _, name = store.partition("-")
     if name in TARGETS and DIGEST.fullmatch(digest):
         return name
     return None
 
 
-def names(store):
+def names(store: str) -> tuple[str, str]:
     return store + SUFFIX, store.partition("-")[0] + ".narinfo"
 
 
-def complete(assets, store):
+def complete(assets: Assets, store: str) -> bool:
     return all(uploaded(assets, name) for name in names(store))
 
 
-def obsolete(assets, current):
+def obsolete(assets: Assets, current: Collection[str]) -> Iterator[str]:
     # A store-named NAR identifies its client and matching narinfo without
     # downloading historical metadata. Never collect unrelated release assets
-    history = defaultdict(list)
+    history: defaultdict[str, list[tuple[bool, str, int, str]]] = defaultdict(list)
     for name, asset in assets.items():
         if not name.endswith(SUFFIX):
             continue
@@ -71,11 +77,11 @@ def obsolete(assets, current):
             (store in current, asset["created_at"], asset["id"], store)
         )
     for builds in history.values():
-        for *_, store in sorted(builds, reverse=True)[KEEP:]:
+        for _, _, _, store in sorted(builds, reverse=True)[KEEP:]:
             yield store
 
 
-def export(directory, targets):
+def export(directory: Path, targets: Mapping[str, str]) -> None:
     # Stage on the same filesystem so even identical archives can be linked
     # under both store names without duplicating their contents
     with TemporaryDirectory(dir=directory) as tmp:
@@ -86,7 +92,7 @@ def export(directory, targets):
                 "copy",
                 "--no-recursive",
                 "--to",
-                f"{cache.as_uri()}?compression=zstd&compression-level=3",
+                cache.as_uri() + CACHE_OPTIONS,
                 *targets,
             ],
             check=True,
@@ -95,14 +101,15 @@ def export(directory, targets):
         for store in targets.values():
             nar, info = names(store)
             fields = narinfo(cache, info)
-            if fields["CA"] != "fixed:r:" + fields["NarHash"]:
+            nar_hash = fields["NarHash"]
+            if not isinstance(nar_hash, str) or fields["CA"] != f"fixed:r:{nar_hash}":
                 raise ValueError(f"Not a recursive fixed-output store: {store}")
             flatten(cache, directory, nar, info, fields)
 
 
-def prepare(repo, directory):
+def prepare(repo: str, directory: Path) -> None:
     outputs = " ".join(f"p.{attr}.outPath" for attr in TARGETS.values())
-    paths = json.loads(
+    paths = msgspec.json.decode(
         subprocess.check_output(
             [
                 "nix",
@@ -112,20 +119,21 @@ def prepare(repo, directory):
                 "--apply",
                 f"p: [ {outputs} ]",
             ]
-        )
+        ),
+        type=list[str],
     )
     try:
         assets = release(repo) or {}
-    except (subprocess.CalledProcessError, json.JSONDecodeError) as error:
+    except (subprocess.CalledProcessError, msgspec.DecodeError) as error:
         print(f"::warning::Release lookup failed; preparing locally: {error}")
         assets = {}
 
     directory.mkdir()
     # Share the release lookup with native exporters, never with the publisher
-    (directory / "uploaded.json").write_text(
-        json.dumps([name for name in assets if uploaded(assets, name)]) + "\n"
+    (directory / UPLOADED_MANIFEST).write_bytes(
+        msgspec.json.encode([name for name in assets if uploaded(assets, name)]) + b"\n"
     )
-    missing = {}
+    missing: dict[str, str] = {}
     stores = [Path(path).name for path in paths]
     with (
         (directory / "prepared").open("w") as prepared,
@@ -148,7 +156,7 @@ def prepare(repo, directory):
             print("publish=true", file=output)
 
 
-def publish(repo, directory):
+def publish(repo: str, directory: Path) -> None:
     stores = [
         Path(path).name
         for manifest in ("prepared", "remote")
@@ -185,6 +193,9 @@ def publish(repo, directory):
         assets = {}
 
     pending = [names(store) for store in stores if not complete(assets, store)]
+    for nar, info in pending:
+        if not (directory / nar).is_file() or not (directory / info).is_file():
+            raise ValueError(f"Missing prepared cache entry: {nar}")
     if not uploaded(assets, ROOT):
         remove(repo, assets, ROOT)
         upload(repo, [directory / ROOT])
@@ -193,8 +204,6 @@ def publish(repo, directory):
         # Let gh upload each batch in parallel, making metadata visible last
         archives, metadata = zip(*pending, strict=True)
         for nar, info in pending:
-            if not (directory / nar).is_file() or not (directory / info).is_file():
-                raise ValueError(f"Missing prepared cache entry: {nar}")
             remove(repo, assets, info)
             remove(repo, assets, nar)
         upload(repo, (directory / nar for nar in archives))
@@ -214,7 +223,7 @@ def publish(repo, directory):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, suggest_on_error=True)
     parser.add_argument("command", choices=("prepare", "publish"))
     command = prepare if parser.parse_args().command == "prepare" else publish
     command(

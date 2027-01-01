@@ -1,27 +1,36 @@
 #!/usr/bin/env -S uv run --python 3.14 --script
 # /// script
 # requires-python = "==3.14.*"
-# dependencies = []
+# dependencies = ["msgspec==0.23.0"]
 # ///
 
 """Stage redistributable runtime closures and publish them after CI passes."""
 
 import argparse
 import hashlib
-import json
 import os
 import re
 import subprocess
+from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
+from configparser import UNNAMED_SECTION, ConfigParser
+from http import HTTPStatus
+from operator import itemgetter
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Final, NotRequired, TypedDict
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
+import msgspec
 from release_cache import (
+    CACHE_OPTIONS,
     ROOT,
+    STORE_HASH,
     SUFFIX,
     TAG,
+    UPLOADED_MANIFEST,
+    Assets,
     flatten,
     main_head,
     narinfo,
@@ -31,9 +40,9 @@ from release_cache import (
     uploaded,
 )
 
-SYSTEMS = ("x86_64-linux", "aarch64-linux", "aarch64-darwin")
+SYSTEMS: Final = ("x86_64-linux", "aarch64-linux", "aarch64-darwin")
 # Do not cache Discord Electron, Phoenix, or outputs containing their payloads
-TARGETS = (
+TARGETS: Final = (
     "discord-patch-tools.updater",
     "discord-patch-tools.launcher",
     "discord-patch-tools.krisp.index",
@@ -49,14 +58,24 @@ TARGETS = (
     "vencord",
     "vencord.webExtension",
 )
-STORE_HASH = r"[0-9abcdfghijklmnpqrsvwxyz]{32}"
-STORE_PATH = re.compile(rf"/nix/store/({STORE_HASH})-[A-Za-z0-9+._?=-]+")
-ARCHIVE = re.compile(rf"pkg-({STORE_HASH}){re.escape(SUFFIX)}")
-GENERATION = re.compile(r"packages-[0-9a-f]{64}\.json")
-KEEP = 3
+STORE_PATH: Final = re.compile(rf"/nix/store/({STORE_HASH})-[A-Za-z0-9+._?=-]+")
+ARCHIVE: Final = re.compile(rf"pkg-({STORE_HASH}){re.escape(SUFFIX)}")
+GENERATION: Final = re.compile(r"packages-[0-9a-f]{64}\.json")
+KEEP: Final = 3
+FETCH_TIMEOUT: Final = 30
+FETCH_WORKERS: Final = 16
+FETCH_BUFFER: Final = 2 * FETCH_WORKERS
+ASSET_SIZE_LIMIT: Final = 2**31
+ASSET_COUNT_LIMIT: Final = 1000
+PATHS_MANIFEST: Final = "paths.json"
 
 
-def names(path):
+class StoreEntry(TypedDict):
+    references: list[str]
+    signatures: NotRequired[list[str]]
+
+
+def names(path: str) -> tuple[str, str]:
     match = STORE_PATH.fullmatch(path)
     if not match:
         raise ValueError(f"Invalid cache store path: {path}")
@@ -64,17 +83,17 @@ def names(path):
     return f"pkg-{digest}{SUFFIX}", f"{digest}.narinfo"
 
 
-def fetch(url):
-    with urlopen(url, timeout=30) as response:
+def fetch(url: str) -> bytes:
+    with urlopen(url, timeout=FETCH_TIMEOUT) as response:
         return response.read()
 
 
-def release_url(repo):
+def release_url(repo: str) -> str:
     return f"https://github.com/{repo}/releases/download/{TAG}"
 
 
-def export(directory, roots, published):
-    closure = json.loads(
+def export(directory: Path, roots: bytes, published: set[str]) -> None:
+    closure = msgspec.json.decode(
         subprocess.check_output(
             [
                 "nix",
@@ -86,7 +105,8 @@ def export(directory, roots, published):
                 "--stdin",
             ],
             input=roots,
-        )
+        ),
+        type=dict[str, StoreEntry],
     )
     directory.mkdir()
     cached = {
@@ -103,7 +123,7 @@ def export(directory, roots, published):
     with TemporaryDirectory(dir=directory) as work:
         cache = Path(work)
 
-        def seed(path):
+        def seed(path: str) -> None:
             _, info = names(path)
             base = (
                 release_url(os.environ["GITHUB_REPOSITORY"])
@@ -112,20 +132,22 @@ def export(directory, roots, published):
             )
             (cache / info).write_bytes(fetch(f"{base}/{info}"))
 
-        def probe(path):
+        def probe(path: str) -> str | None:
             try:
                 seed(path)
             except HTTPError as error:
-                if error.code == 404:
+                if error.code == HTTPStatus.NOT_FOUND:
                     return path
                 raise
+            return None
 
-        with ThreadPoolExecutor(max_workers=16) as pool:
+        with ThreadPoolExecutor(max_workers=FETCH_WORKERS) as pool:
             candidates = closure.keys() - upstream - cached
-            paths = {p for p in pool.map(probe, candidates, buffersize=32) if p}
+            probes = pool.map(probe, candidates, buffersize=FETCH_BUFFER)
+            paths = {path for path in probes if path is not None}
             # Non-recursive copy needs metadata only for direct external references
             references = {ref for path in paths for ref in closure[path]["references"]}
-            for _ in pool.map(seed, references - candidates, buffersize=32):
+            for _ in pool.map(seed, references - candidates, buffersize=FETCH_BUFFER):
                 pass
         if paths:
             subprocess.run(
@@ -134,7 +156,7 @@ def export(directory, roots, published):
                     "copy",
                     "--no-recursive",
                     "--to",
-                    f"{cache.as_uri()}?compression=zstd&compression-level=3",
+                    cache.as_uri() + CACHE_OPTIONS,
                     "--stdin",
                 ],
                 input="\n".join(paths),
@@ -145,16 +167,19 @@ def export(directory, roots, published):
             nar, info = names(path)
             flatten(cache, directory, nar, info, narinfo(cache, info))
     # Retain hits in the generation even though only misses cross jobs
-    (directory / "paths.json").write_text(json.dumps(sorted(paths | cached)) + "\n")
+    (directory / PATHS_MANIFEST).write_bytes(
+        msgspec.json.encode(sorted(paths | cached)) + b"\n"
+    )
     print(f"Package cache: reused {len(cached)}, staged {len(paths)}")
 
 
-def build(directory, system):
+def build(directory: Path, system: str) -> None:
     prefix = f".#packages.{system}"
-    available = json.loads(
+    available = msgspec.json.decode(
         subprocess.check_output(
             ["nix", "eval", "--json", prefix, "--apply", "builtins.attrNames"]
-        )
+        ),
+        type=set[str],
     )
     roots = subprocess.check_output(
         [
@@ -177,21 +202,26 @@ def build(directory, system):
             ),
         ]
     )
-    snapshot = directory.parent / "nix-deps" / "uploaded.json"
-    published = set(json.loads(snapshot.read_text())) if snapshot.exists() else set()
+    snapshot = directory.parent / "nix-deps" / UPLOADED_MANIFEST
+    published = (
+        msgspec.json.decode(snapshot.read_bytes(), type=set[str])
+        if snapshot.exists()
+        else set()
+    )
     export(directory, roots, published)
 
 
-def collect(artifacts):
-    sources = {}
+def collect(artifacts: Path) -> dict[str, Path]:
+    sources: dict[str, Path] = {}
     for system in SYSTEMS:
         directory = artifacts / f"nix-packages-{system}"
-        for path in json.loads((directory / "paths.json").read_text()):
+        manifest = (directory / PATHS_MANIFEST).read_bytes()
+        for path in msgspec.json.decode(manifest, type=list[str]):
             sources.setdefault(path, directory)
     return sources
 
 
-def prune(repo, assets, current, paths):
+def prune(repo: str, assets: Assets, current: str, paths: Iterable[str]) -> None:
     base = release_url(repo)
     history = sorted(
         (
@@ -199,14 +229,16 @@ def prune(repo, assets, current, paths):
             for name, asset in assets.items()
             if name != current and GENERATION.fullmatch(name) and uploaded(assets, name)
         ),
-        key=lambda asset: (asset["created_at"], asset["id"]),
+        key=itemgetter("created_at", "id"),
         reverse=True,
     )
     live = {name for path in paths for name in names(path)}
     for asset in history[: KEEP - 1]:
         live.update(
             name
-            for path in json.loads(fetch(f"{base}/{asset['name']}"))
+            for path in msgspec.json.decode(
+                fetch(f"{base}/{asset['name']}"), type=list[str]
+            )
             for name in names(path)
         )
     for asset in history[KEEP - 1 :]:
@@ -217,7 +249,9 @@ def prune(repo, assets, current, paths):
             remove(repo, assets, archive)
 
 
-def publish(repo, artifacts, cache, key, public_key):
+def publish(
+    repo: str, artifacts: Path, cache: Path, key: Path, public_key: str
+) -> None:
     if main_head(repo) != os.environ["GITHUB_SHA"]:
         print("Skipping package publication for a superseded revision")
         return
@@ -232,12 +266,14 @@ def publish(repo, artifacts, cache, key, public_key):
         raise ValueError("NIX_CACHE_SIGNING_KEY does not match nix/cache.conf")
     sources = collect(artifacts)
     paths = sorted(sources)
-    manifest = json.dumps(paths, separators=(",", ":")).encode()
+    manifest = msgspec.json.encode(paths)
     current = f"packages-{hashlib.sha256(manifest).hexdigest()}.json"
     assets = release(repo)
     if not assets or not uploaded(assets, ROOT):
         raise ValueError("Publish the dependency cache before the package cache")
-    pending = []
+    pending: list[str] = []
+    archives: list[str] = []
+    metadata: list[str] = []
     for path in paths:
         nar, info = names(path)
         if uploaded(assets, nar) and uploaded(assets, info):
@@ -254,6 +290,8 @@ def publish(repo, artifacts, cache, key, public_key):
                 raise ValueError(f"Missing prepared cache entry: {name}")
             (cache / name).hardlink_to(source)
         pending.append(path)
+        archives.append(nar)
+        metadata.append(info)
     if pending:
         (cache / ROOT).write_text("StoreDir: /nix/store\n")
         store = cache.as_uri()
@@ -283,20 +321,19 @@ def publish(repo, artifacts, cache, key, public_key):
             text=True,
             check=True,
         )
-    archives = [names(path)[0] for path in pending]
-    metadata = [names(path)[1] for path in pending]
-    if any((cache / name).stat().st_size >= 2**31 for name in archives):
+    if any((cache / name).stat().st_size >= ASSET_SIZE_LIMIT for name in archives):
         raise ValueError(
             "A package archive exceeds the GitHub release asset size limit"
         )
-    new = set(archives + metadata + [current]) - assets.keys()
-    if len(assets) + len(new) > 1000:
+    new = {current, *archives, *metadata} - assets.keys()
+    if len(assets) + len(new) > ASSET_COUNT_LIMIT:
         raise ValueError(
             "Package publication would exceed the GitHub release asset limit"
         )
     # Repair interrupted pairs before replacing either file; expose metadata last
-    for name in metadata + archives:
-        remove(repo, assets, name)
+    for batch in (metadata, archives):
+        for name in batch:
+            remove(repo, assets, name)
     upload(repo, (cache / name for name in archives))
     upload(repo, (cache / name for name in metadata))
     if not uploaded(assets, current):
@@ -315,20 +352,21 @@ def publish(repo, artifacts, cache, key, public_key):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, suggest_on_error=True)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("build").add_argument("system", choices=SYSTEMS)
+    commands.add_parser("build", suggest_on_error=True).add_argument(
+        "system", choices=SYSTEMS
+    )
     commands.add_parser("publish").add_argument("key", type=Path)
     args = parser.parse_args()
     temp = Path(os.environ["RUNNER_TEMP"])
     if args.command == "build":
         build(temp / f"nix-packages-{args.system}", args.system)
     else:
-        public_key = next(
-            line.partition("=")[2].strip()
-            for line in Path("nix/cache.conf").read_text().splitlines()
-            if line.startswith("extra-trusted-public-keys =")
-        )
+        config = ConfigParser(allow_unnamed_section=True, interpolation=None)
+        with Path("nix/cache.conf").open() as file:
+            config.read_file(file)
+        public_key = config[UNNAMED_SECTION]["extra-trusted-public-keys"]
         with TemporaryDirectory(dir=temp) as work:
             publish(
                 os.environ["GITHUB_REPOSITORY"],
