@@ -121,6 +121,10 @@ def prepare(repo, directory):
         assets = {}
 
     directory.mkdir()
+    # Share the release lookup with native exporters, never with the publisher
+    (directory / "uploaded.json").write_text(
+        json.dumps([name for name in assets if uploaded(assets, name)]) + "\n"
+    )
     missing = {}
     stores = [Path(path).name for path in paths]
     with (

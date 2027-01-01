@@ -69,38 +69,64 @@ def fetch(url):
         return response.read()
 
 
-def export(directory, roots):
-    closure = (
+def release_url(repo):
+    return f"https://github.com/{repo}/releases/download/{TAG}"
+
+
+def export(directory, roots, published):
+    closure = json.loads(
         subprocess.check_output(
-            ["nix", "path-info", "--recursive", "--stdin"], input=roots
+            [
+                "nix",
+                "path-info",
+                "--recursive",
+                "--json",
+                "--json-format",
+                "1",
+                "--stdin",
+            ],
+            input=roots,
         )
-        .decode()
-        .splitlines()
     )
     directory.mkdir()
+    cached = {
+        path for path in closure if all(name in published for name in names(path))
+    }
+    # Avoid probing the entire nixpkgs closure for paths Nix already verified
+    upstream = {
+        path
+        for path, entry in closure.items()
+        if any(
+            sig.startswith("cache.nixos.org-1:") for sig in entry.get("signatures", ())
+        )
+    }
     with TemporaryDirectory(dir=directory) as work:
         cache = Path(work)
 
-        def upstream(path):
+        def seed(path):
             _, info = names(path)
+            base = (
+                release_url(os.environ["GITHUB_REPOSITORY"])
+                if path in cached
+                else "https://cache.nixos.org"
+            )
+            (cache / info).write_bytes(fetch(f"{base}/{info}"))
+
+        def probe(path):
             try:
-                metadata = fetch(f"https://cache.nixos.org/{info}")
+                seed(path)
             except HTTPError as error:
                 if error.code == 404:
-                    return False
+                    return path
                 raise
-            # Seed reference metadata only; clients fetch these NARs upstream
-            (cache / info).write_bytes(metadata)
-            return True
 
         with ThreadPoolExecutor(max_workers=16) as pool:
-            paths = [
-                path
-                for path, hit in zip(
-                    closure, pool.map(upstream, closure, buffersize=32), strict=True
-                )
-                if not hit
-            ]
+            candidates = closure.keys() - upstream - cached
+            paths = {p for p in pool.map(probe, candidates, buffersize=32) if p}
+            # Non-recursive copy needs metadata only for direct external references
+            references = {ref for path in paths for ref in closure[path]["references"]}
+            for _ in pool.map(seed, references - candidates, buffersize=32):
+                pass
         if paths:
             subprocess.run(
                 [
@@ -118,7 +144,9 @@ def export(directory, roots):
         for path in paths:
             nar, info = names(path)
             flatten(cache, directory, nar, info, narinfo(cache, info))
-    (directory / "paths.json").write_text(json.dumps(sorted(paths)) + "\n")
+    # Retain hits in the generation even though only misses cross jobs
+    (directory / "paths.json").write_text(json.dumps(sorted(paths | cached)) + "\n")
+    print(f"Package cache: reused {len(cached)}, staged {len(paths)}")
 
 
 def build(directory, system):
@@ -149,24 +177,22 @@ def build(directory, system):
             ),
         ]
     )
-    export(directory, roots)
+    snapshot = directory.parent / "nix-deps" / "uploaded.json"
+    published = set(json.loads(snapshot.read_text())) if snapshot.exists() else set()
+    export(directory, roots, published)
 
 
-def collect(artifacts, cache):
-    paths = set()
-    (cache / ROOT).write_text("StoreDir: /nix/store\n")
+def collect(artifacts):
+    sources = {}
     for system in SYSTEMS:
         directory = artifacts / f"nix-packages-{system}"
         for path in json.loads((directory / "paths.json").read_text()):
-            if path not in paths:
-                paths.add(path)
-                for name in names(path):
-                    (cache / name).hardlink_to(directory / name)
-    return sorted(paths)
+            sources.setdefault(path, directory)
+    return sources
 
 
 def prune(repo, assets, current, paths):
-    base = f"https://github.com/{repo}/releases/download/{TAG}"
+    base = release_url(repo)
     history = sorted(
         (
             asset
@@ -204,7 +230,8 @@ def publish(repo, artifacts, cache, key, public_key):
     )
     if actual_key != public_key:
         raise ValueError("NIX_CACHE_SIGNING_KEY does not match nix/cache.conf")
-    paths = collect(artifacts, cache)
+    sources = collect(artifacts)
+    paths = sorted(sources)
     manifest = json.dumps(paths, separators=(",", ":")).encode()
     current = f"packages-{hashlib.sha256(manifest).hexdigest()}.json"
     assets = release(repo)
@@ -219,8 +246,16 @@ def publish(repo, artifacts, cache, key, public_key):
             raise ValueError(
                 f"Package narinfo conflicts with another cache entry: {info}"
             )
+        # A release hit can disappear between preparation and publication
+        # Fail before any mutation rather than prune an incomplete generation
+        for name in (nar, info):
+            source = sources[path] / name
+            if not source.is_file():
+                raise ValueError(f"Missing prepared cache entry: {name}")
+            (cache / name).hardlink_to(source)
         pending.append(path)
     if pending:
+        (cache / ROOT).write_text("StoreDir: /nix/store\n")
         store = cache.as_uri()
         stdin = "\n".join(pending)
         subprocess.run(
