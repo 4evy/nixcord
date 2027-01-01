@@ -25,7 +25,7 @@ index a47147fd4f..60d8cd8458 100644
  process.env.PULSE_LATENCY_MSEC = process.env.PULSE_LATENCY_MSEC ?? 30;
  
  const buildInfo = require('./utils/buildInfo');
-@@ -18,52 +18,52 @@ get: (target, prop) => {
+@@ -18,52 +18,56 @@ get: (target, prop) => {
    app.setName(app.getName() + '-' + buildInfo.releaseChannel);
  }
  
@@ -66,8 +66,12 @@ index a47147fd4f..60d8cd8458 100644
 +    const contents = bw.webContents;
 +    let syncing = false;
 +    const isDiscord = () => {
-+      const { protocol, hostname } = new URL(contents.getURL());
-+      return protocol === 'https:' && /(^|\.)discord(app)?\.com$/.test(hostname);
++      try {
++        const { protocol, hostname } = new URL(contents.getURL());
++        return protocol === 'https:' && /(^|\.)discord(app)?\.com$/.test(hostname);
++      } catch {
++        return false;
++      }
 +    };
 +    contents.on('dom-ready', () => {
 +      if (bw.id !== global.mainWindowId || !isDiscord()) return;

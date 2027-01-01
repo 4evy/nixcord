@@ -1,6 +1,6 @@
 {
   lib,
-  python3,
+  jq,
   launcherPath ? null,
   resourcesDir,
   withOpenASAR,
@@ -15,12 +15,13 @@
     import ./prepare.nix args
   else
     ''
-      cp --recursive --reflink=auto ${payload}/. "$out/"
+      cp --recursive --reflink=auto "${payload}/." "$out/"
       chmod --recursive u+w "$out"
     ''
 )
 + lib.strings.optionalString withOpenASAR ''
-  cp --force ${openasar} "${resourcesDir}/app.asar"
+  cp --force "${openasar}" "${resourcesDir}/app.asar"
+  chmod u+w "${resourcesDir}/app.asar"
 ''
 + lib.strings.optionalString (mod != null) ''
   mv "${resourcesDir}/app.asar" "${resourcesDir}/_app.asar"
@@ -30,17 +31,11 @@
 ''
 + ''
   # Select the local module loader instead of Discord's native updater
-  ${python3.interpreter} - "${resourcesDir}/build_info.json" ${
-    lib.strings.optionalString (launcherPath != null) ''"${launcherPath}"''
-  } <<'PY'
-  import json
-  import sys
-  from pathlib import Path
-
-  path = Path(sys.argv[1])
-  data = json.loads(path.read_text())
-  data["disableUpdater"] = True
-  ${lib.strings.optionalString (launcherPath != null) ''data["launcherPath"] = sys.argv[2]''}
-  path.write_text(json.dumps(data) + "\n")
-  PY
+  ${lib.meta.getExe jq} --compact-output ${
+    if launcherPath == null then
+      lib.strings.escapeShellArg ".disableUpdater = true"
+    else
+      ''--arg launcher "${launcherPath}" '.disableUpdater = true | .launcherPath = $launcher' ''
+  } "${resourcesDir}/build_info.json" > "${resourcesDir}/build_info.json.tmp"
+  mv "${resourcesDir}/build_info.json.tmp" "${resourcesDir}/build_info.json"
 ''

@@ -112,11 +112,13 @@ fn run() -> Result<i32> {
     }
 
     let mut discord = command(&target, &environment, silence_output);
-    discord.args(env::args_os().skip(1));
-    // Electron forwards the complete argument list on relaunch
+    // Electron forwards the complete argument list on relaunch. Place
+    // configured flags before runtime arguments so CLI overrides and `--` work
+    // as on Linux
     if env::var("NIXCORD_RELAUNCH").as_deref() != Ok("1") {
         discord.args(config.command_line_args);
     }
+    discord.args(env::args_os().skip(1));
     let error = discord.exec();
     Err(error).with_context(|| format!("failed to exec {}", target.display()))
 }

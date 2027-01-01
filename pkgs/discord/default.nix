@@ -84,6 +84,14 @@ assert lib.asserts.assertMsg (lib.meta.availableOn stdenv.hostPlatform {
 }) "Discord: unsupported platform '${stdenv.hostPlatform.system}'";
 assert lib.asserts.assertMsg (mod == null || mod ? patcher) "Discord: clientMod requires a patcher";
 assert lib.asserts.assertMsg (
+  mod == null || !(mod ? dataDirEnv) || (mod ? dataDirSuffix)
+) "Discord: clientMod with dataDirEnv requires dataDirSuffix";
+assert lib.asserts.assertMsg (
+  !isLinux
+  || builtins.isString commandLineArgs
+  || (builtins.isList commandLineArgs && builtins.all builtins.isString commandLineArgs)
+) "Discord: commandLineArgs must be a string or list of strings on Linux";
+assert lib.asserts.assertMsg (
   !isDarwin || (builtins.isList commandLineArgs && builtins.all builtins.isString commandLineArgs)
 ) "Discord: commandLineArgs must be a list of strings on Darwin";
 assert lib.asserts.assertMsg (
@@ -131,7 +139,7 @@ stdenv.mkDerivation (
   platformAttrs
   // {
     inherit pname meta;
-    inherit (sourceSet) version src;
+    inherit (sourceSet) version;
     dontUnpack = true;
     stageModules = lib.meta.getExe stages.moduleStager;
 
@@ -153,7 +161,7 @@ stdenv.mkDerivation (
     passthru =
       (platformAttrs.passthru or { })
       // {
-        inherit (sourceSet) source;
+        inherit (sourceSet) source src;
         inherit
           branch
           binaryName
@@ -175,16 +183,26 @@ stdenv.mkDerivation (
           inherit (finalAttrs)
             pname
             version
-            src
             meta
             ;
           inherit layout moduleSrcs withOpenASAR;
-          inherit (stages) patchTools;
+          inherit (stages) src patchTools;
           krispModule = stages.krispModule or null;
         }) payload;
-        branches =
-          lib.attrsets.mapAttrs (name: _: callPackage ./. (args // { branch = name; }))
-            (import ./common.nix { inherit lib; }).byBranch;
+        branches = lib.attrsets.mapAttrs (
+          name: _:
+          callPackage ./. (
+            builtins.removeAttrs args [
+              "source"
+              "payload"
+              "moduleStager"
+              "krispModule"
+            ]
+            // {
+              branch = name;
+            }
+          )
+        ) (import ./common.nix { inherit lib; }).byBranch;
         updateScript = lib.meta.getExe (callPackage ./sources/update { inherit branch; });
         tests = import ./tests { inherit lib stdenv callPackage; };
         commandLineArgsAsList = true;

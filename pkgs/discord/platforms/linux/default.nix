@@ -87,8 +87,8 @@ finalAttrs: {
     done
 
     mkdir --parents "$out/share/icons/hicolor/256x256/apps"
-    ln --symbolic "$out/${layout.appDir}/discord.png" $out/share/icons/hicolor/256x256/apps/${finalAttrs.pname}.png
-    ln --symbolic "$desktopItem/share/applications" $out/share/
+    ln --symbolic "$out/${layout.appDir}/discord.png" "$out/share/icons/hicolor/256x256/apps/${finalAttrs.pname}.png"
+    ln --symbolic "$desktopItem/share/applications" "$out/share/"
   '';
 
   preFixup = ''
@@ -113,7 +113,6 @@ finalAttrs: {
       --run '[ -t 1 ] || exec > /dev/null 2>&1' \
       --set DISCORD_LAUNCHER_PATH "$out/${layout.executable}" \
       "''${gappsWrapperArgs[@]}" \
-      --prefix XDG_DATA_DIRS : "${gtk3}/share/gsettings-schemas/${gtk3.name}/" \
       --prefix PATH : ${lib.strings.makeBinPath [ xdg-utils ]} \
       --run ${lib.strings.escapeShellArg runtime.driverEnv} \
       --run ${lib.strings.escapeShellArg ''
@@ -143,7 +142,7 @@ finalAttrs: {
         fi
       ''} \
       --unset NIXCORD_RELAUNCH \
-      --run "${finalAttrs.stageModules} $out/${layout.modulesDir}"
+      --run "${finalAttrs.stageModules} \"$out/${layout.modulesDir}\""
   '';
 
   desktopItem = makeDesktopItem {

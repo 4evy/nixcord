@@ -112,15 +112,27 @@ pkgs.runCommand "discord-launcher-check" { } ''
       ""
     ];
     expectedArgs = [
-      "--launcher-smoke"
       "--enable-blink-features=MiddleClickAutoscroll"
       "--ozone-platform-hint=auto"
       "--enable-wayland-ime"
       specialCommandLineArg
       "--profilé=тест"
       ""
+      "--launcher-smoke"
     ];
   }}
+  # Configured flags must precede `--` so runtime positional arguments stay intact
+  ./bin/discord-launcher-full -- discord://example
+  printf '%s\n' \
+    "--enable-blink-features=MiddleClickAutoscroll" \
+    "--ozone-platform-hint=auto" \
+    "--enable-wayland-ime" \
+    ${lib.strings.escapeShellArg specialCommandLineArg} \
+    "--profilé=тест" \
+    "" \
+    "--" \
+    "discord://example" > discord-launcher-full.dash.expected
+  diff --unified discord-launcher-full.dash.expected discord-launcher-full.args
   ${compileAndSmoke {
     name = "discord-launcher-minimal";
     expectedArgs = [ "--launcher-smoke" ];

@@ -65,10 +65,14 @@ pkgs.runCommand "discord-package-arguments-test" { nativeBuildInputs = [ pkgs.ni
     'Discord: modDataDir must be an absolute Darwin path'
   expect_error 'withOpenASAR = true; openasar = null;' \
     'Discord: OpenASAR requires an openasar package'
+  expect_error 'clientMod = { patcher = "/tmp/p.js"; dataDirEnv = "MY_MOD_DIR"; };' \
+    'Discord: clientMod with dataDirEnv requires dataDirSuffix'
   expect_error "" \
     "Discord: unsupported platform 'aarch64-linux'" \
     aarch64-linux
   ${pkgs.lib.strings.optionalString pkgs.stdenvNoCC.hostPlatform.isLinux ''
+    expect_error 'commandLineArgs = 123;' \
+      'Discord: commandLineArgs must be a string or list of strings on Linux'
     expect_error 'appDataDir = "/tmp/discord";' \
       'Discord: appDataDir must be an absolute Darwin path'
     expect_error 'modDataDir = "/tmp/vencord";' \

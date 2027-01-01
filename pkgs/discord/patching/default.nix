@@ -1,12 +1,13 @@
 {
   lib,
   stdenv,
-  bun,
+  stdenvNoCC,
   callPackage,
   nix-update-script,
   writeShellApplication,
 }:
 let
+  bun = callPackage ../../../nix/bun/bun.nix { };
   src = lib.fileset.toSource {
     root = ./.;
     fileset = lib.fileset.unions [
@@ -27,6 +28,10 @@ in
       }:
       writeShellApplication {
         inherit name;
+        # Keep ShellCheck and its GHC dependency graph out of Darwin package evaluation
+        checkPhase = ''
+          ${stdenvNoCC.shellDryRun} "$target"
+        '';
         text = ''
           exec ${lib.meta.getExe bun} ${finalAttrs.passthru.scriptSource}/${script} \
             ${tools}/node_modules/typescript/dist/api/async/api.js${

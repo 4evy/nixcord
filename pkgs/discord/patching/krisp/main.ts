@@ -74,15 +74,17 @@ if (mode === 'voice') {
     Node.isBinaryExpression(condition) &&
     referenceName(condition.left) === 'process.env.NIXPKGS_KRISP_INITIALIZED' &&
     condition.operatorToken.kind === SyntaxKind.ExclamationEqualsEqualsToken &&
-    Node.isStringLiteral(condition.right) &&
-    condition.right.text === '1';
+    Node.isCallExpression(condition.right) &&
+    referenceName(condition.right.expression) === 'String' &&
+    condition.right.arguments.length === 1 &&
+    referenceName(condition.right.arguments[0]) === 'process.pid';
   if (!guarded) {
     await apply([
       {
         node: statement,
-        value: `if (process.env.NIXPKGS_KRISP_INITIALIZED !== "1") {
+        value: `if (process.env.NIXPKGS_KRISP_INITIALIZED !== String(process.pid)) {
           ${statement.getText()}
-          process.env.NIXPKGS_KRISP_INITIALIZED = "1";
+          process.env.NIXPKGS_KRISP_INITIALIZED = String(process.pid);
         }`,
       },
     ]);

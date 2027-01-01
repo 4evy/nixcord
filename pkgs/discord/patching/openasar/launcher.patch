@@ -7,7 +7,7 @@ index 4e4311950c..2bfa2225af 100644
  const { app } = require('electron');
  
 -const exec = app.getPath('exe');
-+const exec = require('./utils/buildInfo').launcherPath;
++const exec = require('./utils/buildInfo').launcherPath || app.getPath('exe');
  const appName = basename(exec, '.exe');
  const desktopPath = join(app.getPath('appData'), 'autostart', app.getName() + '.desktop');
  
@@ -46,7 +46,7 @@ index 69221d1516..e79a993a6a 100644
 -  app.relaunch();
 +  process.env.NIXCORD_RELAUNCH = '1';
 +  app.relaunch({
-+    execPath: require('../utils/buildInfo').launcherPath,
++    execPath: require('../utils/buildInfo').launcherPath || app.getPath('exe'),
 +    args: process.argv.slice(1)
 +  });
    app.exit(0);

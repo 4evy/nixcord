@@ -15,6 +15,7 @@
 }:
 finalAttrs:
 let
+  python = python314.withPackages (ps: [ ps.pyyaml ]);
   launcher = callPackage ./launcher {
     configuration = {
       directories = [
@@ -39,7 +40,7 @@ in
 {
   passthru = { inherit launcher; };
   nativeBuildInputs = [
-    (python314.withPackages (ps: [ ps.pyyaml ]))
+    python
     rcodesign
   ]
   ++ lib.lists.optional (moduleSrcs ? discord_ndi) cctools;
@@ -70,6 +71,6 @@ in
   postFixup = ''
     mv "$out/${layout.executable}" "$out/${layout.executable}.unwrapped"
     install --mode=755 ${lib.meta.getExe finalAttrs.passthru.launcher} "$out/${layout.executable}"
-    python3.14 ${./launcher/signing.py} rcodesign "$out/${layout.appDir}" ${lib.strings.escapeShellArg binaryName}
+    ${python.interpreter} ${./launcher/signing.py} rcodesign "$out/${layout.appDir}" ${lib.strings.escapeShellArg binaryName}
   '';
 }

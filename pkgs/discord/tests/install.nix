@@ -9,6 +9,9 @@ let
   equicord = pkgs.writeTextDir "desktop/patcher.js" ''
     require('node:fs').writeFileSync(process.env.MOD_MARKER, __filename);
   '';
+  moonlight = pkgs.writeTextDir "injector.js" ''
+    exports.inject = dir => require('node:fs').writeFileSync(process.env.MOD_MARKER, __filename + ':' + dir);
+  '';
   krispModule = pkgs.writeTextDir "index.js" ''
     require('node:fs').writeFileSync(process.env.KRISP_MARKER, __filename);
   '';
@@ -18,6 +21,8 @@ let
       withOpenASAR ? false,
       mod ? null,
       hasKrispModule ? false,
+      launcherPath ? null,
+      expectedModMarker ? (if mod == null then "" else mod.patcher),
     }:
     let
       resourcesDir = "$out/${name}/Discord App/resources";
@@ -32,12 +37,12 @@ let
           mod
           hasKrispModule
           krispModule
+          launcherPath
           ;
         patchStockUpdater = patchTools.updater;
         patchVoiceKrisp = patchTools.krisp.voice;
-        inherit (pkgs) python3 asar;
+        inherit (pkgs) jq asar;
         openasar = "./openasar.asar";
-        krispRuntimePath = "require('path').join(process.env.TEST_MODULES, 'discord_krisp')";
       };
     in
     ''
@@ -51,7 +56,9 @@ let
 
       ${installer}
 
-      bun check-build-info.cjs "$resources/build_info.json"
+      bun check-build-info.cjs "$resources/build_info.json" ${
+        lib.strings.optionalString (launcherPath != null) (lib.strings.escapeShellArg launcherPath)
+      }
       ${
         if withOpenASAR then
           ''
@@ -74,7 +81,7 @@ let
           ''
             export MOD_MARKER="$PWD/${name}-mod-marker"
             bun "$resources/app.asar"
-            bun - "$MOD_MARKER" ${lib.strings.escapeShellArg mod.patcher} <<'JS'
+            bun - "$MOD_MARKER" "${expectedModMarker}" <<'JS'
             const assert = require('node:assert/strict');
             const fs = require('node:fs');
             assert.equal(fs.readFileSync(process.argv[2], 'utf8'), process.argv[3]);
@@ -143,7 +150,9 @@ pkgs.runCommand "discord-install-test"
     const fs = require('node:fs');
     const original = JSON.parse(fs.readFileSync('build_info.json', 'utf8'));
     const installed = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
-    assert.deepEqual(installed, { ...original, disableUpdater: true });
+    const expected = { ...original, disableUpdater: true };
+    if (process.argv[3]) expected.launcherPath = process.argv[3];
+    assert.deepEqual(installed, expected);
     JS
 
     cat > check-loader.cjs <<'JS'
@@ -260,7 +269,36 @@ pkgs.runCommand "discord-install-test"
     );
     JS
 
-    ${runCase { name = "stock"; }}
+    # Exercise Krisp index initialization guard (PID-scoped and idempotent)
+    cat > krisp-index.js <<'JS'
+    let calls = 0;
+    const KrispModule = { _initialize() { calls += 1; } };
+    const initializationParams = {};
+    exports.init = () => {
+      KrispModule._initialize(initializationParams);
+      return calls;
+    };
+    JS
+    bun ${patchTools.scriptSource}/krisp/main.ts \
+      ${patchTools}/node_modules/typescript/dist/api/async/api.js index krisp-index.js
+    # Re-patching must be a no-op
+    cp krisp-index.js krisp-index.once.js
+    bun ${patchTools.scriptSource}/krisp/main.ts \
+      ${patchTools}/node_modules/typescript/dist/api/async/api.js index krisp-index.js
+    cmp krisp-index.once.js krisp-index.js
+    # Inheriting another PID's marker must not skip initialization in this process
+    NIXPKGS_KRISP_INITIALIZED=0 bun - "$PWD/krisp-index.js" <<'JS'
+    const assert = require('node:assert/strict');
+    const mod = require(process.argv[2]);
+    assert.equal(mod.init(), 1);
+    assert.equal(mod.init(), 1);
+    assert.equal(process.env.NIXPKGS_KRISP_INITIALIZED, String(process.pid));
+    JS
+
+    ${runCase {
+      name = "stock";
+      launcherPath = "/opt/Discord/Discord";
+    }}
     ${runCase {
       name = "openasar";
       withOpenASAR = true;
@@ -275,5 +313,13 @@ pkgs.runCommand "discord-install-test"
       withOpenASAR = true;
       mod.patcher = "${equicord}/desktop/patcher.js";
       hasKrispModule = true;
+    }}
+    ${runCase {
+      name = "moonlight-stock";
+      mod = {
+        patcher = "${moonlight}/injector.js";
+        invoke = ''.inject(require("node:path").resolve(__dirname, "../_app.asar"))'';
+      };
+      expectedModMarker = "${moonlight}/injector.js:$out/moonlight-stock/Discord App/resources/_app.asar";
     }}
   ''

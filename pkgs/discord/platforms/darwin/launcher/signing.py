@@ -68,10 +68,16 @@ def signing_metadata(rcodesign: str, executable: Path) -> SignatureSettings:
                 f"review new upstream signature flags on {executable}: "
                 f"{', '.join(sorted(unsupported_flags))}"
             )
-        entitlements_xml = "\n".join(signature["entitlements_plist"])
-        entitlements = plistlib.loads(entitlements_xml, fmt=plistlib.FMT_XML)
-        if not isinstance(entitlements, dict):
-            raise RuntimeError(f"expected a dictionary of entitlements on {executable}")
+        entitlements_lines = signature.get("entitlements_plist") or []
+        if entitlements_lines:
+            entitlements_xml = "\n".join(entitlements_lines)
+            entitlements = plistlib.loads(entitlements_xml, fmt=plistlib.FMT_XML)
+            if not isinstance(entitlements, dict):
+                raise RuntimeError(
+                    f"expected a dictionary of entitlements on {executable}"
+                )
+        else:
+            entitlements = {}
         settings = SignatureSettings(
             entitlements, tuple(FLAG_ARGUMENTS[name] for name in names)
         )
