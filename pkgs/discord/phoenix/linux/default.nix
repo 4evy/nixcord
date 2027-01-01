@@ -14,7 +14,7 @@
 }:
 let
   appId = "com.discord.libdiscord";
-  runtimeFor = import ./runtime.nix;
+  runtimeFor = import ./runtime.nix { inherit withSunbird; };
   # The FHS root hides the host's /usr, including local spellcheck dictionaries
   hostData = [
     "cursors"

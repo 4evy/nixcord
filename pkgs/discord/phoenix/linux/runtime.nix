@@ -1,3 +1,4 @@
+{ withSunbird }:
 pkgs:
 let
   runtime = import ../../linux-runtime.nix pkgs;
@@ -40,5 +41,13 @@ with pkgs;
   tools = [
     xdg-utils
     zenity
+  ]
+  ++ lib.lists.optionals withSunbird [
+    # Sunbird invokes these helpers by name, including inside the FHS namespace
+    glib.bin # gdbus
+    libnotify
+    libsecret
+    wl-clipboard
+    xclip
   ];
 }
