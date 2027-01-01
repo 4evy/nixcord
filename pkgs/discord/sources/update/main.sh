@@ -33,7 +33,7 @@ for platform in linux osx; do
     [[ -n "$branch" ]] || continue
     key=$platform-$branch
     echo "Fetching $key..."
-    curl --disable --fail --silent --show-error --max-time 30 \
+    curl --disable --fail --silent --show-error --retry 2 --retry-max-time 60 --max-time 30 \
       --user-agent Discord-Updater/1 --get \
       --data-urlencode "channel=$branch" \
       --data-urlencode "platform=$platform" --data-urlencode arch=x64 \
@@ -48,21 +48,31 @@ jq -esS "${manifests[@]}" '
   def ref($key):
     if (.url | test("\\Ahttps://[^[:space:]]+\\z"))
       and (.package_sha256 | test("\\A[0-9a-f]{64}\\z"))
-    then {url, hash: ("sha256:" + .package_sha256)}
+    then
+      # Discord alternates between two CDN aliases for identical archives
+      ($key | split("-")[1]) as $channel
+      | .url |= sub("^https://dl\\.discordapp\\.net/distro/app/"; "https://\($channel).dl2.discordapp.net/distro/app/")
+      | {url, hash: ("sha256:" + .package_sha256)}
     else error("\($key): invalid download") end;
   def pin($key):
     if length != 1 then error("\($key): expected one manifest") end
     | .[0]
-    | if (.full.host_version | type == "array" and length >= 2 and all(.[]; natural))
+    | .full.host_version as $host
+    | if ($host | type == "array" and length >= 2 and all(.[]; natural))
         and (.modules | type == "object" and length > 0)
-      then {
-        kind: "distro",
-        version: (.full.host_version | join(".")),
-        distro: (.full | ref($key)),
-        modules: (.modules | map_values(.full |
-          if .module_version | natural then ref($key) + {version: .module_version}
-          else error("\($key): invalid module version") end))
-      }
+        and (.modules | keys | all(test("\\Adiscord_[a-z0-9_]+\\z")))
+      then
+        ((.required_modules // []) - (.modules | keys)) as $missing
+        | if $missing != [] then error("\($key): missing required modules \($missing)") end
+        | {
+          kind: "distro",
+          version: ($host | join(".")),
+          distro: (.full | ref($key)),
+          modules: (.modules | map_values(.full |
+            if has("host_version") and .host_version != $host then error("\($key): module host version mismatch")
+            elif .module_version | natural then ref($key) + {version: .module_version}
+            else error("\($key): invalid module version") end))
+        }
       else error("\($key): invalid host version or modules") end;
 
   if length != 1 or (.[0] | type != "object") then error("Invalid sources file") end
