@@ -43,9 +43,7 @@ export const writeOutputs = async ({
   const pluginsDir = getPluginsDir(outputPath);
   await fse.ensureDir(pluginsDir);
 
-  const categories = Object.values(
-    Records.map(PLUGIN_CATEGORIES, (_, category) => schemas[category])
-  );
+  const categories = Records.collect(PLUGIN_CATEGORIES, (category) => schemas[category]);
   await fse.outputFile(resolve(pluginsDir, 'schema/schema.nix'), compilePluginPaths(schemas));
   await fse.outputFile(
     resolve(pluginsDir, 'options/options.nix'),

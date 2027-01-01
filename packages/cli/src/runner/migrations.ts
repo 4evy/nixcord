@@ -66,8 +66,10 @@ export function writeMigrations(
     ];
 
     const categories = Object.values(PLUGIN_CATEGORIES).map((source) => categorized[source]);
-    const allPlugins: Record<string, PluginConfig> = {};
-    for (const category of categories) Object.assign(allPlugins, category);
+    const allPlugins: Record<string, PluginConfig> = Object.assign(
+      Object.create(null),
+      ...categories
+    );
 
     // Active plugins may appear deleted after a file move; exclude those removals
     const activePluginNames = new Set(Object.keys(allPlugins));
