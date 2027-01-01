@@ -25,6 +25,14 @@ export interface PluginConfig {
   readonly source?: { readonly file: string; readonly line: number };
 }
 
+// Valibot readonly only narrows the type; parsed values must also be frozen
+const frozen = <S extends v.GenericSchema>(schema: S) =>
+  v.pipe(
+    schema,
+    v.transform((value: v.InferOutput<S>) => Object.freeze(value))
+  );
+
+const SourcePositionSchema = v.pipe(v.number(), v.safeInteger(), v.gtValue(0));
 const SettingScalarSchema = v.union([v.string(), v.pipe(v.number(), v.finite()), v.boolean()]);
 
 const SettingValueSchema: v.GenericSchema<unknown, SettingValue> = v.lazy(() =>
@@ -38,7 +46,7 @@ const SettingValueSchema: v.GenericSchema<unknown, SettingValue> = v.lazy(() =>
 
 const SettingListElementSchema = v.picklist(['string', 'number', 'boolean', 'attrs', 'anything']);
 
-const SettingTypeSchema = v.pipe(
+const SettingTypeSchema = frozen(
   v.variant('kind', [
     v.object({ kind: v.literal('boolean') }),
     v.object({ kind: v.literal('string'), nullable: v.boolean() }),
@@ -48,22 +56,13 @@ const SettingTypeSchema = v.pipe(
     v.object({ kind: v.literal('list'), element: SettingListElementSchema }),
     v.object({
       kind: v.literal('enum'),
-      values: v.pipe(
-        v.array(SettingScalarSchema),
-        v.transform((value) => Object.freeze(value))
-      ),
-      labels: v.optional(
-        v.pipe(
-          v.record(v.string(), v.string()),
-          v.transform((value) => Object.freeze(value))
-        )
-      ),
+      values: frozen(v.array(SettingScalarSchema)),
+      labels: v.optional(frozen(v.record(v.string(), v.string()))),
     }),
-  ]),
-  v.transform((value) => Object.freeze(value))
+  ])
 );
 
-const PluginSettingSchema = v.pipe(
+const PluginSettingSchema = frozen(
   v.object({
     name: v.string(),
     type: SettingTypeSchema,
@@ -72,8 +71,7 @@ const PluginSettingSchema = v.pipe(
     placeholder: v.optional(v.string()),
     hidden: v.optional(v.boolean()),
     restartNeeded: v.optional(v.boolean()),
-  }),
-  v.transform((value) => Object.freeze(value))
+  })
 );
 
 const PluginConfigSchema: v.GenericSchema<unknown, PluginConfig> = v.lazy(() =>
@@ -89,23 +87,17 @@ const PluginConfigSchema: v.GenericSchema<unknown, PluginConfig> = v.lazy(() =>
     ),
     settings: v.record(v.string(), v.union([PluginSettingSchema, PluginConfigSchema])),
     directoryName: v.optional(v.string()),
-    source: v.optional(
-      v.object({ file: v.string(), line: v.pipe(v.number(), v.safeInteger(), v.gtValue(0)) })
-    ),
+    source: v.optional(v.object({ file: v.string(), line: SourcePositionSchema })),
   })
 );
 
-const SettingRenameSchema = v.pipe(
-  v.object({ pluginName: v.string(), oldSetting: v.string(), newSetting: v.string() }),
-  v.transform((value) => Object.freeze(value))
+const SettingRenameSchema = frozen(
+  v.object({ pluginName: v.string(), oldSetting: v.string(), newSetting: v.string() })
 );
 
-const PluginRenameSchema = v.pipe(
-  v.object({ oldName: v.string(), newName: v.string() }),
-  v.transform((value) => Object.freeze(value))
-);
+const PluginRenameSchema = frozen(v.object({ oldName: v.string(), newName: v.string() }));
 
-const ParseDiagnosticSchema = v.pipe(
+const ParseDiagnosticSchema = frozen(
   v.object({
     code: v.string(),
     severity: v.picklist(['info', 'warning', 'error']),
@@ -113,50 +105,25 @@ const ParseDiagnosticSchema = v.pipe(
     pluginName: v.optional(v.string()),
     settingPath: v.optional(v.string()),
     location: v.optional(
-      v.pipe(
-        v.object({
-          file: v.string(),
-          line: v.pipe(v.number(), v.safeInteger(), v.gtValue(0)),
-          column: v.pipe(v.number(), v.safeInteger(), v.gtValue(0)),
-        }),
-        v.transform((value) => Object.freeze(value))
+      frozen(
+        v.object({ file: v.string(), line: SourcePositionSchema, column: SourcePositionSchema })
       )
     ),
     message: v.string(),
-    evidence: v.optional(
-      v.pipe(
-        v.array(v.string()),
-        v.transform((value) => Object.freeze(value))
-      )
-    ),
-  }),
-  v.transform((value) => Object.freeze(value))
+    evidence: v.optional(frozen(v.array(v.string()))),
+  })
 );
 
-export const ParsedPluginsResultSchema = v.pipe(
+const PluginsSchema = frozen(v.record(v.string(), PluginConfigSchema));
+
+export const ParsedPluginsResultSchema = frozen(
   v.object({
-    vencordPlugins: v.pipe(
-      v.record(v.string(), PluginConfigSchema),
-      v.transform((value) => Object.freeze(value))
-    ),
-    equicordPlugins: v.pipe(
-      v.record(v.string(), PluginConfigSchema),
-      v.transform((value) => Object.freeze(value))
-    ),
-    settingRenames: v.pipe(
-      v.array(SettingRenameSchema),
-      v.transform((value) => Object.freeze(value))
-    ),
-    pluginRenames: v.pipe(
-      v.array(PluginRenameSchema),
-      v.transform((value) => Object.freeze(value))
-    ),
-    diagnostics: v.pipe(
-      v.array(ParseDiagnosticSchema),
-      v.transform((value) => Object.freeze(value))
-    ),
-  }),
-  v.transform((value) => Object.freeze(value))
+    vencordPlugins: PluginsSchema,
+    equicordPlugins: PluginsSchema,
+    settingRenames: frozen(v.array(SettingRenameSchema)),
+    pluginRenames: frozen(v.array(PluginRenameSchema)),
+    diagnostics: frozen(v.array(ParseDiagnosticSchema)),
+  })
 );
 
 export type ParsedPluginsResult = v.InferOutput<typeof ParsedPluginsResultSchema>;
