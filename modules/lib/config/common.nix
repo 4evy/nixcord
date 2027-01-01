@@ -126,14 +126,16 @@ let
       if isQuickCssUsed cfg.goofcordConfig then quickCss else pkgs.writeText "goofcord-quickcss.css" "";
   };
 
+  phoenix = import ./phoenix.nix { inherit cfg lib pkgs; };
+
   finalPackages = mkFinalPackages {
     inherit
       cfg
       vencord
       equicord
-      sunbirdRuntime
       patchDorion
       ;
+    inherit (phoenix) sunbirdRuntime;
     goofcord = goofcord.package;
   };
 
@@ -145,121 +147,20 @@ let
 
   configs = fullConfigs // goofcord.configs // { inherit dorionAttrs legcordAttrs; };
 
-  inherit (cfg.discord.phoenix) sunbird;
-  sunbirdPlugins = cfg.config.plugins.sunbird;
-  # An unset enable flag leaves the plugin's upstream state alone
-  selectedPlugins = lib.trivial.pipe sunbirdPlugins [
-    builtins.attrNames
-    (builtins.filter (name: sunbirdPlugins.${name}.enable != null))
-    (lib.lists.partition (name: sunbirdPlugins.${name}.enable))
-  ];
-  sunbirdRuntime =
-    let
-      # User bundles override catalog entries without forcing the catalog lookup
-      selectPlugins =
-        catalog:
-        lib.attrsets.genAttrs selectedPlugins.right (
-          name:
-          catalog.${name}
-            or (throw "Sunbird plugin '${name}' is unavailable on ${pkgs.stdenv.hostPlatform.system}: use a supported catalog ID or provide a bundle in discord.phoenix.sunbird.userPlugins")
-        )
-        // sunbird.userPlugins;
-    in
-    if sunbird.package ? withPlugins then
-      sunbird.package.withPlugins selectPlugins
-    else
-      let
-        plugins = selectPlugins (
-          sunbird.package.plugins or (pkgs.callPackage ../../../pkgs/sunbird/plugins/catalog.nix { }).plugins
-        );
-      in
-      if plugins == { } then
-        sunbird.package
-      else
-        pkgs.callPackage ../../../pkgs/sunbird/plugins/bundle.nix {
-          inherit plugins;
-          sunbird = sunbird.package;
-        };
-
-  sunbirdSettings =
-    let
-      settings = lib.trivial.pipe sunbirdPlugins [
-        (lib.attrsets.mapAttrs (_: plugin: builtins.removeAttrs plugin [ "enable" ]))
-        (lib.attrsets.filterAttrs (_: prefs: prefs != { }))
-      ];
-      enabled = selectedPlugins.right;
-      disabled = selectedPlugins.wrong;
-    in
-    if enabled == [ ] && disabled == [ ] && settings == { } then
-      null
-    else
-      jsonFormat.generate "sunbird-plugins.json" { inherit enabled disabled settings; };
-  sunbirdThemeSettings =
-    let
-      settings = lib.attrsets.mapAttrs' (name: value: {
-        name =
-          let
-            extension = if lib.strings.hasSuffix ".json" (builtins.toString value.file) then "json" else "css";
-          in
-          "${name}.theme.${extension}";
-        value = value.settings;
-      }) (lib.attrsets.filterAttrs (_: v: (v.settings or { }) != { }) sunbird.themes);
-
-      themeSettings = lib.attrsets.optionalAttrs (settings != { }) (
-        {
-          inherit settings;
-        }
-        // (
-          let
-            theme = cfg.config.plugins.sunbird.desktop-themes.theme or "";
-            file = lib.strings.removePrefix "file:" theme;
-          in
-          lib.attrsets.optionalAttrs (theme != file) { active = file; }
-        )
-      );
-      enable = cfg.config.plugins.sunbird.desktop-themes.enable or false;
-    in
-    if enable == null || !enable || themeSettings == { } then
-      null
-    else
-      jsonFormat.generate "sunbird-theme-settings.json" themeSettings;
-
-  phoenixEquicordSettings =
-    let
-      schema = lib.trivial.importJSON ../../plugins/schema/phoenix.json;
-      plugins = cfg.config.plugins.equicordPhoenix;
-      pluginSettings =
-        name: values:
-        let
-          plugin = schema.${name};
-          keys = plugin.settings // {
-            enable = "enabled";
-          };
-        in
-        lib.attrsets.mapAttrsToList (
-          key: lib.attrsets.nameValuePair "plugins.${plugin.upstreamName}.${keys.${key}}"
-        ) values;
-      typed = builtins.listToAttrs (
-        lib.lists.concatLists (lib.attrsets.mapAttrsToList pluginSettings plugins)
-      );
-      values = typed // cfg.discord.phoenix.equicord.settings;
-    in
-    if values == { } then null else jsonFormat.generate "equicord-phoenix-settings.json" values;
-
-  files = goofcord.files // {
-    moonlightSettings = import ./moonlight.nix { inherit cfg lib pkgs; };
-    inherit
-      phoenixEquicordSettings
-      settings
-      themes
-      quickCss
-      dorionConfig
-      legcordSettings
-      legcordWeb
-      sunbirdSettings
-      sunbirdThemeSettings
-      ;
-  };
+  files =
+    goofcord.files
+    // phoenix.files
+    // {
+      moonlightSettings = import ./moonlight.nix { inherit cfg lib pkgs; };
+      inherit
+        settings
+        themes
+        quickCss
+        dorionConfig
+        legcordSettings
+        legcordWeb
+        ;
+    };
 
   activationScripts = lib.attrsets.optionalAttrs dorionNeedsActivation {
     setupDorionVencordSettings = import ../activation.nix {

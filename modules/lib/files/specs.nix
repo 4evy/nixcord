@@ -105,12 +105,8 @@ let
           # Sunbird rejects theme symlinks pointing outside its theme directory
           theme =
             name:
-            { file, ... }:
-            let
-              extension = if lib.strings.hasSuffix ".json" (toString file) then "json" else "css";
-              dest = "${sunbird.configDir}/themes/${name}.theme.${extension}";
-            in
-            writable "sunbird-theme-file-${name}" "${file}" dest;
+            { file, filename, ... }:
+            writable "sunbird-theme-file-${name}" "${file}" "${sunbird.configDir}/themes/${filename}";
         in
         lib.lists.optionals (phoenix.enable && phoenix.clientMod == "sunbird") (
           lib.lists.optional (files.sunbirdSettings != null) (
@@ -119,7 +115,7 @@ let
           ++ lib.lists.optional (files.sunbirdThemeSettings != null) (
             writable "sunbird-theme-settings" files.sunbirdThemeSettings "${sunbird.configDir}/themes.json"
           )
-          ++ lib.attrsets.mapAttrsToList theme sunbird.themes
+          ++ lib.attrsets.mapAttrsToList theme files.sunbirdThemes
         );
 
       legcordFiles =
