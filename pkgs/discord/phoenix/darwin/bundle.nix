@@ -1,6 +1,5 @@
 {
   brotli,
-  bun,
   callPackage,
   expiryPatcher,
   daveKeychain ? callPackage ./dave-keychain.nix { },
@@ -18,6 +17,15 @@
   meta,
 }:
 let
+  bun = callPackage ../../../../nix/bun/bun.nix { };
+  python =
+    if signPatchedApp then
+      python314.withPackages (ps: [
+        ps.macholib
+        ps.pyyaml
+      ])
+    else
+      python314;
   withRuntime = runtimeLibrary != null;
   signPatchedApp = patchHost || withRuntime;
   # Sunbird restarts via open(1); Equicord attaches only after malloc re-exec
@@ -36,15 +44,7 @@ stdenvNoCC.mkDerivation {
   strictDeps = true;
   nativeBuildInputs = [
     brotli
-    (
-      if signPatchedApp then
-        python314.withPackages (ps: [
-          ps.macholib
-          ps.pyyaml
-        ])
-      else
-        python314
-    )
+    python
   ]
   ++ lib.lists.optionals signPatchedApp [
     insert-dylib
@@ -65,24 +65,8 @@ stdenvNoCC.mkDerivation {
     brotli -dc "$src" | tar -xf - -C "$app" --strip-components=2 \
       --wildcards 'files/*.app/*'
     # Direct execs need the same executable and environment as Launch Services
-    binaryName=$(python3.14 - "$app/Contents/Info.plist" ${runtimeEnv} <<'PY'
-    import plistlib
-    import sys
-
-    with open(sys.argv[1], "rb") as plist:
-        info = plistlib.load(plist)
-    print(info["CFBundleExecutable"])
-    with open("wrapper-args", "wb") as args:
-        for key, value in info.get("LSEnvironment", {}).items():
-            args.write(b"--set-default\0" + key.encode() + b"\0" + value.encode() + b"\0")
-        if len(sys.argv) > 2:
-            key, value = sys.argv[2:]
-            info.setdefault("LSEnvironment", {})[key] = value
-            with open(sys.argv[1], "wb") as plist:
-                plistlib.dump(info, plist, sort_keys=False)
-            args.write(b"--set\0" + key.encode() + b"\0" + value.encode() + b"\0")
-    PY
-    )
+    binaryName=$(${python.interpreter} ${./prepare-wrapper.py} \
+      "$app/Contents/Info.plist" wrapper-args ${runtimeEnv})
     executable="$app/Contents/MacOS/$binaryName"
     test -x "$executable"
     ${lib.strings.optionalString patchHost ''
@@ -98,7 +82,7 @@ stdenvNoCC.mkDerivation {
     ${lib.strings.optionalString signPatchedApp ''
       insert_dylib --inplace --no-strip-codesig \
         "${daveKeychain}/lib/libnixcord-dave-keychain.dylib" "$executable"
-      python3.14 ${../patch/signing.py} rcodesign "$app" "$executable" ${lib.strings.optionalString withRuntime "--allow-jit"}
+      ${python.interpreter} ${../patch/signing.py} rcodesign "$app" "$executable" ${lib.strings.optionalString withRuntime "--allow-jit"}
     ''}
     ln -s "$executable" "$out/bin/discord-phoenix"
     mkdir -p "$out/nix-support"

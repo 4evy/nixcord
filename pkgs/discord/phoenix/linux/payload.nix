@@ -2,7 +2,7 @@
   lib,
   stdenvNoCC,
   brotli,
-  bun,
+  callPackage,
   expiryPatcher,
   patchHost,
   patcher,
@@ -10,6 +10,9 @@
   version,
   meta,
 }:
+let
+  bun = callPackage ../../../../nix/bun/bun.nix { };
+in
 stdenvNoCC.mkDerivation {
   pname = "discord-phoenix-payload";
   inherit src version meta;

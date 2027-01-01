@@ -74,7 +74,12 @@ let
       runtimeFor = linuxRuntime;
     }
   );
-  withArgs = extraArgs: callPackage ./. (args // extraArgs);
+  withArgs =
+    {
+      drop ? [ ],
+      extra ? { },
+    }:
+    callPackage ./. (builtins.removeAttrs args drop // extra);
 in
 assert lib.asserts.assertMsg (
   !withSunbird || equicordPhoenix == null
@@ -92,10 +97,6 @@ mkPackage (
   // {
     pname = "discord-phoenix";
     inherit (finalAttrs.passthru.source) version;
-    src = fetchurl {
-      inherit (finalAttrs.passthru.source) url hash;
-      name = "${finalAttrs.pname}-${finalAttrs.version}-${system}.distro";
-    };
     meta = {
       description =
         "Discord's native Phoenix desktop client"
@@ -122,6 +123,10 @@ mkPackage (
       platformAttrs.passthru
       // {
         inherit (host) selectedChannel source;
+        src = fetchurl {
+          inherit (finalAttrs.passthru.source) url hash;
+          name = "${finalAttrs.pname}-${finalAttrs.version}-${system}.distro";
+        };
         inherit
           runtime
           runtimeLibrary
@@ -134,23 +139,50 @@ mkPackage (
           (if isDarwin then ./darwin/bundle.nix else ./linux/payload.nix)
           (
             {
-              inherit (finalAttrs) src version;
+              inherit (finalAttrs) version;
               meta = finalAttrs.meta // {
                 mainProgram = "discord-phoenix";
               };
-              inherit (finalAttrs.passthru) patchHost patcher expiryPatcher;
+              inherit (finalAttrs.passthru)
+                src
+                patchHost
+                patcher
+                expiryPatcher
+                ;
             }
             // lib.attrsets.optionalAttrs isDarwin { inherit runtimeLibrary withSunbird; }
           )
         ) payload;
         unwrapped = lib.trivial.defaultTo platformAttrs.passthru.unwrapped unwrapped;
-        channels = lib.attrsets.genAttrs [
-          "canary"
-          "development"
-          "ptb"
-          "stable"
-        ] (channel: withArgs { inherit channel; });
-        patched = withArgs { withPatches = true; };
+        channels =
+          lib.attrsets.genAttrs
+            [
+              "canary"
+              "development"
+              "ptb"
+              "stable"
+            ]
+            (
+              channel:
+              withArgs {
+                drop = [
+                  "source"
+                  "payload"
+                  "unwrapped"
+                ];
+                extra = { inherit channel; };
+              }
+            );
+        patched = withArgs {
+          drop = [
+            "source"
+            "payload"
+            "unwrapped"
+          ];
+          extra = {
+            withPatches = true;
+          };
+        };
         tests = {
           desktop = callPackage ./tests/desktop.nix { package = finalAttrs.finalPackage; };
         }
@@ -176,7 +208,13 @@ mkPackage (
                 test;
           }
           // lib.attrsets.optionalAttrs (!useFHSEnv) {
-            fhs-launch = (withArgs { useFHSEnv = true; }).tests.launch;
+            fhs-launch =
+              (withArgs {
+                drop = [ "unwrapped" ];
+                extra = {
+                  useFHSEnv = true;
+                };
+              }).tests.launch;
           }
         );
       }

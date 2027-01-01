@@ -92,10 +92,16 @@ def signature_settings(rcodesign: str, executable: Path) -> SignatureSettings:
         if macho is None:
             continue
         signature = macho["signature"]
-        entitlements_xml = "\n".join(signature["entitlements_plist"])
-        entitlements = plistlib.loads(entitlements_xml, fmt=plistlib.FMT_XML)
-        if not isinstance(entitlements, dict):
-            raise SystemExit(f"expected a dictionary of entitlements on {executable}")
+        entitlements_lines = signature.get("entitlements_plist") or []
+        if entitlements_lines:
+            entitlements_xml = "\n".join(entitlements_lines)
+            entitlements = plistlib.loads(entitlements_xml, fmt=plistlib.FMT_XML)
+            if not isinstance(entitlements, dict):
+                raise SystemExit(
+                    f"expected a dictionary of entitlements on {executable}"
+                )
+        else:
+            entitlements = {}
         current = SignatureSettings(
             entitlements,
             flag_arguments(signature["code_directory"]["flags"], executable),
