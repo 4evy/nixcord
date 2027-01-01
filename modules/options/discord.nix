@@ -3,19 +3,16 @@
   lib,
   options,
   pkgs,
-  clientPackages ? { },
+  nixcordPackages,
   ...
 }:
 let
   inherit (import ../lib/discord.nix { inherit lib; }) packageSupportsOverride releases;
-  packages = import ./packageDefaults.nix {
-    inherit pkgs clientPackages;
-    inherit (config.programs.nixcord) useGlobalPkgs;
-  };
+  pluginOptions = options.programs.nixcord.config.plugins;
 
   modPackage =
     name:
-    lib.options.mkPackageOption packages (lib.strings.toSentenceCase name) { default = name; }
+    lib.options.mkPackageOption nixcordPackages (lib.strings.toSentenceCase name) { default = name; }
     // {
       defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/${name} { }";
     };
@@ -53,7 +50,7 @@ let
     lib.types.addCheck lib.types.path (
       src: builtins.any (suffix: lib.strings.hasSuffix suffix (toString src)) suffixes
     );
-  jsonType = (pkgs.formats.json { }).type;
+  jsonAttrs = lib.types.attrsOf lib.types.json;
 
 in
 {
@@ -62,7 +59,7 @@ in
     equicord.package = modPackage "equicord";
     moonlight.package = modPackage "moonlight";
     moonlight.settings = lib.options.mkOption {
-      type = lib.types.attrsOf (pkgs.formats.json { }).type;
+      type = jsonAttrs;
       default = { };
       example.loggerLevel = "debug";
       description = ''
@@ -76,11 +73,13 @@ in
     };
 
     config.plugins.moonlight = import ../plugins/options/moonlight.nix {
-      inherit lib options jsonType;
+      inherit lib;
+      option = pluginOptions.moonlight;
     };
 
     config.plugins.sunbird = import ../plugins/options/sunbird.nix {
-      inherit lib options validateNames;
+      inherit lib validateNames;
+      option = pluginOptions.sunbird;
     };
     config.plugins.equicordPhoenix = lib.options.mkOption {
       type = lib.types.submodule {
@@ -90,7 +89,7 @@ in
       apply =
         value:
         let
-          declared = options.programs.nixcord.config.plugins.equicordPhoenix.valueMeta.configuration.options;
+          declared = pluginOptions.equicordPhoenix.valueMeta.configuration.options;
         in
         configFromOptions hasNonDefaultDefinition (builtins.intersectAttrs value declared);
       description = ''
@@ -155,7 +154,7 @@ in
       '';
       package = lib.options.mkOption {
         type = lib.types.package;
-        default = packages.discord-phoenix;
+        default = nixcordPackages.discord-phoenix;
         defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/discord/phoenix { sunbird = null; }";
         description = ''
           The native Phoenix client does not load Discord's Electron mods or
@@ -170,7 +169,7 @@ in
       equicord = {
         package = lib.options.mkOption {
           type = lib.types.package;
-          default = packages.equicord-phoenix;
+          default = nixcordPackages.equicord-phoenix;
           defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/equicord/phoenix.nix { }";
           description = ''
             Native Equicord library with embedded plugins. This is separate
@@ -189,7 +188,7 @@ in
           '';
         };
         settings = lib.options.mkOption {
-          type = lib.types.attrsOf (pkgs.formats.json { }).type;
+          type = jsonAttrs;
           default = { };
           example."plugins.CallTimer.enabled" = true;
           description = ''
@@ -204,7 +203,7 @@ in
       sunbird = {
         package = lib.options.mkOption {
           type = lib.types.package;
-          default = packages.sunbird;
+          default = nixcordPackages.sunbird;
           defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/sunbird { }";
           description = ''
             Sunbird runtime library to load into Phoenix. The default package
@@ -243,7 +242,7 @@ in
                         description = "Path to the `.theme.css` or `.theme.json` file.";
                       };
                       settings = lib.options.mkOption {
-                        type = lib.types.attrsOf jsonType;
+                        type = jsonAttrs;
                         default = { };
                         description = "Theme parameters to set.";
                       };
@@ -309,7 +308,7 @@ in
       };
       package = lib.options.mkOption {
         type = lib.types.package;
-        default = packages.discord;
+        default = nixcordPackages.discord;
         defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/discord { }";
         description = ''
           The Discord package to install. By default, Nixcord packages the pinned
@@ -422,7 +421,7 @@ in
         ];
       };
       settings = lib.options.mkOption {
-        type = lib.types.attrsOf (pkgs.formats.json { }).type;
+        type = jsonAttrs;
         default = { };
         description = "Native Discord preferences written to `settings.json`. Put mod and plugin settings in `programs.nixcord.config`.";
         example = {

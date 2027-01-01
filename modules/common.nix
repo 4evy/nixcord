@@ -22,6 +22,12 @@ let
     else
       cfg.xdgConfigHome;
   discordBase = lib.trivial.defaultTo basePath cfg.discord.electron.appDataDir;
+  desktopPaths = lib.attrsets.genAttrs' (import ./lib/desktop-clients.nix) (
+    client:
+    lib.attrsets.nameValuePair client.name {
+      configDir = lib.modules.mkDefault "${basePath}/${client.configSubdir or client.name}";
+    }
+  );
 in
 {
   imports = [
@@ -33,23 +39,21 @@ in
   # Share the same lazy package, file and plugin evaluation with the host
   config._module.args.nixcordContext = nixcordContext;
 
-  config.programs.nixcord = lib.modules.mkIf cfg.enable {
-    finalPackage = nixcordContext.packages.final;
+  config.programs.nixcord = lib.modules.mkIf cfg.enable (
+    desktopPaths
+    // {
+      finalPackage = nixcordContext.packages.final;
 
-    discord.electron.configDir = lib.modules.mkDefault "${discordBase}/${
-      branchDirName.${getPrimaryDiscordBranch cfg}
-    }";
-    configDir =
-      if cfg.discord.electron.clientMod == "moonlight" then
-        "${basePath}/moonlight-mod"
-      else
-        lib.modules.mkDefault "${basePath}/${
-          if cfg.discord.electron.clientMod == "equicord" then "Equicord" else "Vencord"
-        }";
-    vesktop.configDir = lib.modules.mkDefault "${basePath}/vesktop";
-    equibop.configDir = lib.modules.mkDefault "${basePath}/equibop";
-    goofcord.configDir = lib.modules.mkDefault "${basePath}/goofcord/GoofCord";
-    dorion.configDir = lib.modules.mkDefault "${basePath}/dorion";
-    legcord.configDir = lib.modules.mkDefault "${basePath}/legcord";
-  };
+      discord.electron.configDir = lib.modules.mkDefault "${discordBase}/${
+        branchDirName.${getPrimaryDiscordBranch cfg}
+      }";
+      configDir =
+        if cfg.discord.electron.clientMod == "moonlight" then
+          "${basePath}/moonlight-mod"
+        else
+          lib.modules.mkDefault "${basePath}/${
+            if cfg.discord.electron.clientMod == "equicord" then "Equicord" else "Vencord"
+          }";
+    }
+  );
 }

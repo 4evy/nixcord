@@ -2,28 +2,28 @@
 let
   hasNonDefaultDefinition = option: option.highestPrio < (lib.modules.mkOptionDefault null).priority;
 
+  # Unset declarations have no readable value. Freeform keys have no
+  # declaration, but are already limited to the user's definitions
+  definedSubmoduleAttrs =
+    option:
+    let
+      declared = option.valueMeta.configuration.options;
+    in
+    lib.attrsets.filterAttrs (name: _: declared.${name}.isDefined or true);
+
   # Read only defined option values so absent upstream settings stay absent
   configFromOptions =
     include: opts:
-    lib.trivial.pipe opts [
-      builtins.attrNames
-      (lib.lists.concatMap (
-        name:
+    lib.attrsets.concatMapAttrs (
+      name: option:
+      if lib.options.isOption option then
+        lib.attrsets.optionalAttrs (option.isDefined && include option) { ${name} = option.value; }
+      else
         let
-          option = opts.${name};
+          children = configFromOptions include option;
         in
-        if lib.options.isOption option then
-          lib.lists.optional (option.isDefined && include option) (
-            lib.attrsets.nameValuePair name option.value
-          )
-        else
-          let
-            children = configFromOptions include option;
-          in
-          lib.lists.optional (children != { }) (lib.attrsets.nameValuePair name children)
-      ))
-      builtins.listToAttrs
-    ];
+        lib.attrsets.optionalAttrs (children != { }) { ${name} = children; }
+    ) opts;
 
   mkIsQuickCssUsed =
     cfg: appConfig:
@@ -53,6 +53,7 @@ in
 {
   inherit
     configFromOptions
+    definedSubmoduleAttrs
     hasNonDefaultDefinition
     mkIsQuickCssUsed
     toSnakeCase

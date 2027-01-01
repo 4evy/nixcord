@@ -10,21 +10,12 @@ let
     ++ lib.lists.optional (
       cfg.discord.phoenix.enable && cfg.discord.phoenix.installPackage
     ) finalPackages.phoenix
-    ++
-      lib.lists.concatMap
-        (
-          name:
-          lib.lists.optional (
-            cfg.${name}.enable && cfg.${name}.installPackage && finalPackages.${name} != null
-          ) finalPackages.${name}
-        )
-        [
-          "vesktop"
-          "equibop"
-          "goofcord"
-          "dorion"
-          "legcord"
-        ];
+    ++ lib.lists.concatMap (
+      { name, ... }:
+      lib.lists.optional (
+        cfg.${name}.enable && cfg.${name}.installPackage && finalPackages.${name} != null
+      ) finalPackages.${name}
+    ) (import ../desktop-clients.nix);
 
 in
 {

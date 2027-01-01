@@ -14,14 +14,8 @@ let
   hasTarget =
     electron.enable
     || phoenix.enable
-    || builtins.any (name: cfg.${name}.enable) [
-      "vesktop"
-      "equibop"
-      "goofcord"
-      "dorion"
-      "legcord"
-      "browser"
-    ];
+    || cfg.browser.enable
+    || builtins.any (client: cfg.${client.name}.enable) (import ./lib/desktop-clients.nix);
 
   inherit (import ./lib { inherit lib; })
     isPluginEnabled
@@ -64,6 +58,28 @@ let
 
   discordConfigDirs = getDiscordConfigDirs cfg;
 
+  unusedSettingsWarning =
+    {
+      client,
+      mod,
+      title,
+      plugin ? mod,
+      extraSettings,
+    }:
+    let
+      target = cfg.discord.${client};
+      configured =
+        hasNonDefaultDefinition options.programs.nixcord.config.plugins.${plugin}
+        && cfg.config.plugins.${plugin} != { };
+      path = "programs.nixcord.discord.${client}";
+    in
+    lib.lists.optional
+      (hasTarget && !(target.enable && target.clientMod == mod) && (configured || extraSettings))
+      ''
+        ${title} settings have no active runtime. Set ${path}.enable = true;
+        and ${path}.clientMod = "${mod}"; to use them.
+      '';
+
   generateMigrationWarning =
     oldName:
     let
@@ -102,58 +118,25 @@ in
         Set programs.nixcord.discord.electron.enable = true; or programs.nixcord.discord.phoenix.enable = true;
         or enable an alternative client such as programs.nixcord.vesktop or programs.nixcord.browser.
       ''
-      ++
-        lib.lists.optional
-          (
-            hasTarget
-            && !(electron.enable && electron.clientMod == "moonlight")
-            && (
-              (
-                hasNonDefaultDefinition options.programs.nixcord.config.plugins.moonlight
-                && cfg.config.plugins.moonlight != { }
-              )
-              || cfg.moonlight.settings != { }
-            )
-          )
-          ''
-            Moonlight settings have no active runtime. Set programs.nixcord.discord.electron.enable = true;
-            and programs.nixcord.discord.electron.clientMod = "moonlight"; to use them.
-          ''
-      ++
-        lib.lists.optional
-          (
-            hasTarget
-            && !(phoenix.enable && phoenix.clientMod == "sunbird")
-            && (
-              (
-                hasNonDefaultDefinition options.programs.nixcord.config.plugins.sunbird
-                && cfg.config.plugins.sunbird != { }
-              )
-              || phoenix.sunbird.userPlugins != { }
-              || phoenix.sunbird.themes != { }
-            )
-          )
-          ''
-            Sunbird settings have no active runtime. Set programs.nixcord.discord.phoenix.enable = true;
-            and programs.nixcord.discord.phoenix.clientMod = "sunbird"; to use them.
-          ''
-      ++
-        lib.lists.optional
-          (
-            hasTarget
-            && !(phoenix.enable && phoenix.clientMod == "equicord")
-            && (
-              (
-                hasNonDefaultDefinition options.programs.nixcord.config.plugins.equicordPhoenix
-                && cfg.config.plugins.equicordPhoenix != { }
-              )
-              || phoenix.equicord.settings != { }
-            )
-          )
-          ''
-            Equicord-2 settings have no active runtime. Set programs.nixcord.discord.phoenix.enable = true;
-            and programs.nixcord.discord.phoenix.clientMod = "equicord"; to use them.
-          ''
+      ++ unusedSettingsWarning {
+        client = "electron";
+        mod = "moonlight";
+        title = "Moonlight";
+        extraSettings = cfg.moonlight.settings != { };
+      }
+      ++ unusedSettingsWarning {
+        client = "phoenix";
+        mod = "sunbird";
+        title = "Sunbird";
+        extraSettings = phoenix.sunbird.userPlugins != { } || phoenix.sunbird.themes != { };
+      }
+      ++ unusedSettingsWarning {
+        client = "phoenix";
+        mod = "equicord";
+        plugin = "equicordPhoenix";
+        title = "Equicord-2";
+        extraSettings = phoenix.equicord.settings != { };
+      }
       ++
         lib.lists.optional
           (

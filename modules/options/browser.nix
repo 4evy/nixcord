@@ -43,7 +43,7 @@ in
       description = "Browser extension package to configure with settings, CSS, and user plugins.";
     };
     extraConfig = lib.options.mkOption {
-      type = lib.types.attrsOf jsonFormat.type;
+      type = lib.types.attrsOf lib.types.json;
       default = { };
       description = "Browser-only mod settings overriding config and extraConfig. Native client overrides are excluded.";
     };

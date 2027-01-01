@@ -1,27 +1,7 @@
-{
-  config,
-  lib,
-  pkgs,
-  clientPackages ? { },
-  ...
-}:
-let
-  packages = import ./packageDefaults.nix {
-    inherit pkgs clientPackages;
-    inherit (config.programs.nixcord) useGlobalPkgs;
-  };
-in
+{ lib, nixcordPackages, ... }:
 {
   options.programs.nixcord.goofcord = {
-    enable = lib.options.mkEnableOption "GoofCord";
-
-    installPackage = lib.options.mkOption {
-      type = lib.types.bool;
-      default = true;
-      description = "Whether to install the GoofCord package.";
-    };
-
-    package = lib.options.mkPackageOption packages "goofcord" { nullable = true; } // {
+    package = lib.options.mkPackageOption nixcordPackages "goofcord" { nullable = true; } // {
       defaultText = lib.options.literalExpression "pkgs.callPackage ../../pkgs/goofcord { }";
     };
 
@@ -40,7 +20,7 @@ in
     };
 
     settings = lib.options.mkOption {
-      type = lib.types.attrsOf (pkgs.formats.json { }).type;
+      type = lib.types.attrsOf lib.types.json;
       default = { };
       description = ''
         Native GoofCord preferences written to `settings.json`. Put plugin

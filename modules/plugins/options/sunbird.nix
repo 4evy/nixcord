@@ -1,9 +1,10 @@
 {
   lib,
-  options,
+  option,
   validateNames,
 }:
 let
+  inherit (import ../../lib/config/config.nix { inherit lib; }) definedSubmoduleAttrs;
   catalog = (lib.trivial.importJSON ../../../pkgs/sunbird/plugins/catalog.json).plugins;
   schema = lib.trivial.importJSON ../schema/sunbird.json;
   settingTypes = {
@@ -36,9 +37,6 @@ let
         };
       };
     };
-  # Declaring a setting makes it discoverable, not an instruction to write it
-  defined = declarations: lib.attrsets.filterAttrs (name: _: declarations.${name}.isDefined or true);
-  declared = options.programs.nixcord.config.plugins.sunbird.valueMeta.configuration.options;
 in
 lib.options.mkOption {
   type = lib.types.submodule {
@@ -48,12 +46,12 @@ lib.options.mkOption {
       lib.options.mkOption {
         type = plugin (schema.${id} or { });
         description = info.description;
-        apply = defined declared.${id}.valueMeta.configuration.options;
+        apply = definedSubmoduleAttrs option.valueMeta.configuration.options.${id};
       }
     ) catalog;
   };
   default = { };
-  apply = entries: validateNames (defined declared entries);
+  apply = entries: validateNames (definedSubmoduleAttrs option entries);
   example = {
     call-timer.enable = true;
     message-latency = {

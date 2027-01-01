@@ -1,12 +1,7 @@
-{
-  lib,
-  options,
-  jsonType,
-}:
+{ lib, option }:
 let
+  inherit (import ../../lib/config/config.nix { inherit lib; }) definedSubmoduleAttrs;
   catalog = lib.trivial.importJSON ../../../pkgs/moonlight/catalog.json;
-  declared = options.programs.nixcord.config.plugins.moonlight.valueMeta.configuration.options;
-  defined = declarations: lib.attrsets.filterAttrs (name: _: declarations.${name}.isDefined);
 
   setting =
     key: spec:
@@ -22,7 +17,7 @@ let
         multiselect = lib.types.listOf choices;
         list = lib.types.listOf lib.types.str;
         dictionary = lib.types.attrsOf lib.types.str;
-        custom = jsonType;
+        custom = lib.types.json;
       };
     in
     lib.options.mkOption {
@@ -50,13 +45,13 @@ let
         };
       };
       description = info.description;
-      apply = defined declared.${id}.valueMeta.configuration.options;
+      apply = definedSubmoduleAttrs option.valueMeta.configuration.options.${id};
     };
 in
 lib.options.mkOption {
   type = lib.types.submodule { options = lib.attrsets.mapAttrs plugin catalog.plugins; };
   default = { };
-  apply = defined declared;
+  apply = definedSubmoduleAttrs option;
   example.betterFolders = {
     enable = true;
     showFolderIcon = "never";

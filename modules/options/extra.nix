@@ -1,6 +1,6 @@
-{ lib, pkgs, ... }:
+{ lib, ... }:
 let
-  jsonAttrs = lib.types.attrsOf (pkgs.formats.json { }).type;
+  jsonAttrs = lib.types.attrsOf lib.types.json;
   configOptions =
     lib.attrsets.mapAttrs
       (

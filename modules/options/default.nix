@@ -1,16 +1,23 @@
-{ lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  clientPackages ? { },
+  ...
+}:
 {
   imports = [
     ./browser.nix
     ./discord.nix
-    ./vesktop.nix
-    ./equibop.nix
-    ./goofcord.nix
-    ./dorion.nix
-    ./legcord.nix
     ./vencord-config.nix
     ./extra.nix
-  ];
+  ]
+  ++ map (lib.modules.importApply ./desktop.nix) (import ../lib/desktop-clients.nix);
+
+  config._module.args.nixcordPackages = import ./packageDefaults.nix {
+    inherit pkgs clientPackages;
+    inherit (config.programs.nixcord) useGlobalPkgs;
+  };
 
   options.programs.nixcord = {
     user = lib.options.mkOption {
@@ -70,18 +77,11 @@
             readOnly = true;
             description = "The final ${description} (read-only).";
           };
-        package = mkFinalOption lib.types.package;
-        nullablePackage = mkFinalOption (lib.types.nullOr lib.types.package);
       in
       {
-        discord = package "Discord package for the first configured branch";
+        discord = mkFinalOption lib.types.package "Discord package for the first configured branch";
         discordBranches = mkFinalOption (lib.types.attrsOf lib.types.package) "Discord packages keyed by configured branch";
-        phoenix = nullablePackage "Discord Phoenix package, or null if disabled";
-        vesktop = package "Vesktop package";
-        equibop = nullablePackage "Equibop package, or null if unavailable";
-        goofcord = nullablePackage "GoofCord package, or null if unavailable";
-        dorion = package "Dorion package";
-        legcord = package "Legcord package";
+        phoenix = mkFinalOption (lib.types.nullOr lib.types.package) "Discord Phoenix package, or null if disabled";
       };
   };
 }

@@ -10,18 +10,10 @@
 }:
 let
   displayName = lib.strings.toSentenceCase moduleName;
-  jsonAttrs = lib.types.attrsOf (pkgs.formats.json { }).type;
+  jsonAttrs = lib.types.attrsOf lib.types.json;
 in
 {
   options.programs.nixcord.${moduleName} = {
-    enable = lib.options.mkEnableOption displayName;
-
-    installPackage = lib.options.mkOption {
-      type = lib.types.bool;
-      default = true;
-      description = "Whether to install the final ${displayName} package.";
-    };
-
     package =
       lib.options.mkPackageOption pkgs displayName {
         default = moduleName;

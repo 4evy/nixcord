@@ -1,5 +1,6 @@
 { lib, options, ... }:
 let
+  inherit (import ../lib/config/config.nix { inherit lib; }) definedSubmoduleAttrs;
   plugins = lib.trivial.pipe (import ../plugins/schema/schema.nix) [
     lib.attrsets.attrValues
     (lib.lists.concatMap lib.attrsets.attrValues)
@@ -21,7 +22,6 @@ let
     group: description:
     let
       elemType = lib.types.submodule uiElementOptions;
-      declared = options.programs.nixcord.config.uiElements.${group}.valueMeta.configuration.options;
     in
     lib.options.mkOption {
       type = lib.types.submodule {
@@ -34,9 +34,7 @@ let
           }
         );
       };
-      # Keep known names discoverable without reading undefined options
-      # Freeform entries only exist when a user actually configured them
-      apply = lib.attrsets.filterAttrs (name: _: declared.${name}.isDefined or true);
+      apply = definedSubmoduleAttrs options.programs.nixcord.config.uiElements.${group};
       default = { };
       description = ''
         Plugin UI elements to configure for ${description}.
