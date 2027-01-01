@@ -1,15 +1,16 @@
 <script lang="ts">
 import ArrowRight from '@lucide/svelte/icons/arrow-right';
 import Copy from '@lucide/svelte/icons/copy';
-import { focusClass, linkClass, paragraphClass, topSectionClass } from '../classes';
+import { linkClass, paragraphClass, topSectionClass } from '../classes';
 import type { ConverterResult } from '../converter';
-import TitlePage from './TitlePage.svelte';
 
 let selectedMod = $state('Vencord');
+const editorClass =
+  'h-32 min-h-24 @min-[42rem]:h-52 w-full resize-y rounded-md border border-line bg-panel p-4 font-mono text-base/6 sm:text-[13px] text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 const pathsClass =
   'divide-y divide-line border-y border-line [&>div]:grid [&>div]:gap-1 [&>div]:py-2 @min-[34rem]:[&>div]:grid-cols-[8rem_1fr] [&_dt]:font-medium [&_dd]:text-muted';
 
-const placeholder = $derived(
+const example = $derived(
   selectedMod === 'Sunbird'
     ? '{ "enabled": ["call-timer"] }'
     : selectedMod === 'Equicord (Phoenix)'
@@ -19,7 +20,9 @@ const placeholder = $derived(
         : '{ "HideMedia": { "enabled": true } }'
 );
 
-let input = $state('');
+// Only the built-in example follows changes to the selected mod
+let typedInput = $state<string | null>('');
+const input = $derived(typedInput ?? example);
 let result = $state.raw<ConverterResult>();
 const output = $derived(result?.output ?? '');
 let error = $state('');
@@ -63,7 +66,7 @@ async function copyOutput() {
 </script>
 
 <section class={topSectionClass} aria-labelledby="sec-converter">
-  <TitlePage id="sec-converter" title="Convert settings" level={2} />
+  <h2 id="sec-converter" class="mb-4">Convert settings</h2>
   <p class="text-muted">
     Paste a Moonlight branch file or a Vencord or Equicord backup,
     settings file, or plugins object.
@@ -173,21 +176,21 @@ async function copyOutput() {
           >Settings JSON</span
         >
         <textarea
-          class="h-32 min-h-24 @min-[42rem]:h-52 w-full resize-y rounded-md border border-line bg-panel p-4 font-mono text-[13px]/6 text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          class={editorClass}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? 'converter-error' : undefined}
           required
           readonly={converting}
-          bind:value={input}
+          bind:value={() => input, (value) => (typedInput = value)}
           spellcheck="false"
-          {placeholder}
+          placeholder={example}
         ></textarea>
       </label>
 
       <label class="block">
         <span class="mb-2 block text-[0.95rem] font-semibold text-ink">Nix configuration</span>
         <textarea
-          class="h-32 min-h-24 @min-[42rem]:h-52 w-full resize-y rounded-md border border-line bg-panel p-4 font-mono text-[13px]/6 text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          class={editorClass}
           value={output}
           readonly
           spellcheck="false"
@@ -195,20 +198,20 @@ async function copyOutput() {
       </label>
     </div>
 
-    {#if !input}
-      <button
-        type="button"
-        class={`mt-2 cursor-pointer text-sm ${linkClass}`}
-        onclick={() => (input = placeholder)}
-      >Try the {selectedMod} example</button>
-    {/if}
+    <button
+      type="button"
+      class={`mt-2 cursor-pointer text-sm ${linkClass}`}
+      disabled={converting}
+      onclick={() => (typedInput = input ? '' : null)}
+    >{input ? 'Clear input' : `Try the ${selectedMod} example`}</button>
     <p class="mt-2 text-sm/6 text-muted">
-      Conversion runs in your browser. Remove secrets before saving the
-      Nix configuration. Enable the client and select its mod separately.
+      Your browser detects the format and converts the file locally. Remove
+      secrets before saving the Nix configuration. Enable the client and
+      select its mod separately.
     </p>
     <div class="mt-4 flex flex-wrap items-center gap-3">
       <button
-        class={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-sm bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${focusClass}`}
+        class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-sm bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         type="submit"
         disabled={converting || !input.trim()}
       >
@@ -216,7 +219,7 @@ async function copyOutput() {
         {converting ? 'Converting…' : 'Convert'}
       </button>
       <button
-        class={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-sm border border-line bg-page px-4 py-2 text-sm font-semibold hover:bg-panel disabled:cursor-not-allowed disabled:opacity-50 ${focusClass}`}
+        class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-sm border border-line bg-page px-4 py-2 text-sm font-semibold hover:bg-panel disabled:cursor-not-allowed disabled:opacity-50"
         type="button"
         disabled={!output}
         onclick={copyOutput}
@@ -234,6 +237,7 @@ async function copyOutput() {
       {/if}
     </div>
 
+    <p class="sr-only" role="status">{output ? 'Nix configuration ready to copy.' : ''}</p>
     {#if result?.requiredSunbirdBundles?.length}
       <p class="my-3 text-sm" role="status">
         The Sunbird catalog doesn't include
@@ -246,7 +250,7 @@ async function copyOutput() {
     {#if error}
       <p
         id="converter-error"
-        class="my-4 rounded-r-sm border-l-4 border-[#ff6700] bg-orange-50 px-4 py-3 text-neutral-950 dark:bg-[#2a1d18] dark:text-neutral-100"
+        class="my-4 wrap-anywhere rounded-r-sm border-l-4 border-[#ff6700] bg-orange-50 px-4 py-3 text-neutral-950 dark:bg-[#2a1d18] dark:text-neutral-100"
         role="alert"
       >
         {error}
@@ -257,7 +261,10 @@ async function copyOutput() {
     <summary class="cursor-pointer py-2 font-medium text-accent">Where plugin settings go</summary>
     <p class={paragraphClass}>
       On Electron, Vencord and Equicord options go in <code>config.plugins</code>.
-      Unrecognized settings go in <code>extraConfig.plugins</code>.
+      Unrecognized plugin settings go in <code>extraConfig.plugins</code>.
+      The converter skips defaults, disabled switches and unknown plugins
+      with only an enable switch. It keeps nonempty <code>quickCss</code>
+      and skips other client preferences.
     </p>
     <p class={paragraphClass}>
       <a class={linkClass} href="#sec-moonlight">Moonlight</a> extensions go in
@@ -271,7 +278,7 @@ async function copyOutput() {
       flat in <code>discord.phoenix.equicord.settings</code>.
     </p>
     <p class={paragraphClass}>
-      <a class={linkClass} href="#sec-phoenix">Sunbird</a> preferences go in
+      <a class={linkClass} href="#sec-sunbird">Sunbird</a> preferences go in
       <code>config.plugins.sunbird</code>. Only entries in
       <code>enabled</code> or <code>disabled</code> set <code>enable</code>.
       Explicitly enable any omitted default plugins in Nix to bundle them.

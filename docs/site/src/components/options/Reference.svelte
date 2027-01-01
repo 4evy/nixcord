@@ -1,7 +1,7 @@
 <script lang="ts">
-import { onMount, tick, untrack } from 'svelte';
+import { tick, untrack } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
-import { focusClass, paragraphClass } from '../../classes';
+import { paragraphClass } from '../../classes';
 import { searchGuides } from '../../content';
 import {
   categoryFromSectionHash,
@@ -29,38 +29,28 @@ const initialSearchState =
 
 let options = $state.raw<OptionEntry[]>([]);
 let optionsLoaded = $state(false);
-let optionsLoading = $state(false);
+let loading = false;
 let optionsError = $state('');
 let query = $state(initialSearchState.query);
 let category = $state<OptionCategoryFilter>(initialSearchState.category);
 let openCategory = $state<OptionCategory | null>(null);
-const openPluginNames = new SvelteSet<string>();
-const openOptionNames = new SvelteSet<string>();
-let referenceElement = $state<HTMLElement | null>(null);
-let loadPromise: Promise<void> | null = null;
+const openNames = new SvelteSet<string>();
 
 const sections = $derived(filterAndGroupOptions(options, { category, query }));
 const guides = $derived(searchGuides(query));
 const isFiltering = $derived(query.trim().length > 0);
 const totalMatches = $derived(sections.reduce((total, section) => total + section.optionCount, 0));
-const totalOptions = $derived(
-  category === 'all'
-    ? options.length
-    : options.filter((option) => option.category === category).length
-);
+const totalOptions = $derived(sections.reduce((sum, section) => sum + section.totalOptionCount, 0));
 
-$effect(() => {
-  if (typeof window === 'undefined') return;
-
+function changeSearch(nextQuery: string, nextCategory: OptionCategoryFilter, hash = '#sec-options') {
+  query = nextQuery;
+  category = nextCategory;
   const nextSearch = serializeOptionSearchState(window.location.search, { category, query });
-  if (nextSearch === window.location.search) return;
 
-  window.history.replaceState(
-    window.history.state,
-    '',
-    `${window.location.pathname}${nextSearch}${window.location.hash}`
-  );
-});
+  if (nextSearch !== location.search || hash !== location.hash) {
+    history.replaceState(history.state, '', `${location.pathname}${nextSearch}${hash}`);
+  }
+}
 
 $effect(() => {
   if (!optionsLoaded) return;
@@ -70,93 +60,81 @@ $effect(() => {
     return;
   }
 
-  // Only reset disclosures when the filters change
+  if (!isFiltering) {
+    openCategory = null;
+    return;
+  }
+
+  // Prefer an exact plugin name over mentions in other settings
+  const term = query.trim().toLowerCase();
+  const exact = sections.find((section) =>
+    section.items.some((item) =>
+      item.kind === 'plugin' && item.group.name.split('.').at(-1)?.toLowerCase() === term
+    )
+  );
+  if (exact) {
+    openCategory = exact.category;
+    return;
+  }
+
   const current = untrack(() => openCategory);
   const currentSection = sections.find((section) => section.category === current);
-  if (currentSection && (!isFiltering || currentSection.optionCount > 0)) return;
-
-  openCategory = isFiltering
-    ? (sections.find((section) => section.optionCount > 0)?.category ?? null)
-    : null;
+  if (currentSection?.optionCount) return;
+  openCategory = sections.find((section) => section.optionCount > 0)?.category ?? null;
 });
 
-onMount(() => {
-  window.addEventListener('hashchange', handleHashChange);
-  window.addEventListener('popstate', handlePopState);
-
-  const shouldLoadImmediately =
-    isReferenceHash(window.location.hash) || query.trim().length > 0 || category !== 'all';
-  let observer: IntersectionObserver | null = null;
-
-  if (shouldLoadImmediately) {
-    void ensureOptionsLoaded();
-  } else if ('IntersectionObserver' in window && referenceElement) {
-    observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        observer?.disconnect();
-        void ensureOptionsLoaded();
-      },
-      { rootMargin: '1000px 0px' }
-    );
-    observer.observe(referenceElement);
-  } else {
-    void ensureOptionsLoaded();
+function loadWhenVisible(node: HTMLElement) {
+  if (
+    isReferenceHash(location.hash) ||
+    initialSearchState.query ||
+    initialSearchState.category !== 'all' ||
+    !('IntersectionObserver' in window)
+  ) {
+    void untrack(ensureOptionsLoaded);
+    return;
   }
 
-  return () => {
-    observer?.disconnect();
-    window.removeEventListener('hashchange', handleHashChange);
-    window.removeEventListener('popstate', handlePopState);
-  };
-});
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      void ensureOptionsLoaded();
+    },
+    { rootMargin: '1000px 0px' }
+  );
+  observer.observe(node);
+  return () => observer.disconnect();
+}
 
-function ensureOptionsLoaded(): Promise<void> {
-  if (optionsLoaded) return Promise.resolve();
-  if (loadPromise) return loadPromise;
-
-  optionsLoading = true;
-  optionsError = '';
-  loadPromise = loadOptions()
-    .then(async (loadedOptions) => {
-      options = loadedOptions;
+async function ensureOptionsLoaded() {
+  if (loading) return;
+  if (!optionsLoaded) {
+    loading = true;
+    optionsError = '';
+    try {
+      options = await loadOptions();
       optionsLoaded = true;
-      optionsLoading = false;
-      await tick();
-      await revealCurrentHash();
-    })
-    .catch((error: unknown) => {
+    } catch (error) {
       optionsError = error instanceof Error ? error.message : 'Could not load options.json';
-      optionsLoading = false;
-      loadPromise = null;
-    });
-
-  return loadPromise;
-}
-
-function handleHashChange() {
-  if (!isReferenceHash(window.location.hash)) return;
-  void ensureOptionsLoaded().then(revealCurrentHash);
-}
-
-function handlePopState() {
-  const nextState = parseOptionSearchState(window.location.search);
-  query = nextState.query;
-  category = nextState.category;
-
-  if (isReferenceHash(window.location.hash) || query || category !== 'all') {
-    void ensureOptionsLoaded().then(revealCurrentHash);
+      return;
+    } finally {
+      loading = false;
+    }
   }
+  await revealCurrentHash();
+}
+
+function restoreSearch() {
+  ({ query, category } = parseOptionSearchState(location.search));
+  if (isReferenceHash(location.hash) || query || category !== 'all') void ensureOptionsLoaded();
 }
 
 async function revealCurrentHash() {
-  if (!optionsLoaded || typeof window === 'undefined') return;
-
-  const hash = window.location.hash;
+  const hash = location.hash;
   const categoryTarget = categoryFromSectionHash(hash);
 
   if (categoryTarget) {
-    category = categoryTarget;
+    changeSearch('', categoryTarget, hash);
     openCategory = categoryTarget;
     await scrollToHashTarget(hash);
     return;
@@ -164,7 +142,6 @@ async function revealCurrentHash() {
 
   const optionTarget = resolveOptionHashTarget(options, hash);
   if (optionTarget) {
-    category = optionTarget.category;
     openCategory = optionTarget.category;
 
     if (query && optionTarget.optionName) {
@@ -179,8 +156,9 @@ async function revealCurrentHash() {
       if (!pluginHasMatch) query = '';
     }
 
-    if (optionTarget.pluginName) openPluginNames.add(optionTarget.pluginName);
-    if (optionTarget.optionName) openOptionNames.add(optionTarget.optionName);
+    changeSearch(query, optionTarget.category, hash);
+    if (optionTarget.pluginName) openNames.add(optionTarget.pluginName);
+    if (optionTarget.optionName) openNames.add(optionTarget.optionName);
 
     await scrollToHashTarget(hash);
     return;
@@ -191,59 +169,8 @@ async function revealCurrentHash() {
 
 async function scrollToHashTarget(hash: string) {
   await tick();
-  await nextAnimationFrame();
-  const target = await waitForHashTarget(decodeURIComponent(hash.slice(1)));
-  if (!target) return;
-
-  await waitForStableLayout(target);
-  alignHashTarget(target);
-  await nextAnimationFrame();
-  alignHashTarget(target);
-}
-
-async function waitForHashTarget(id: string): Promise<HTMLElement | null> {
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    const target = document.getElementById(id);
-    if (target) return target;
-    await new Promise((resolve) => setTimeout(resolve, 25));
-  }
-
-  return null;
-}
-
-async function waitForStableLayout(target: HTMLElement): Promise<void> {
-  let previousTargetTop = -1;
-  let previousBodyHeight = -1;
-  let stableChecks = 0;
-
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    const targetTop = Math.round(target.getBoundingClientRect().top + window.scrollY);
-    const bodyHeight = document.body.scrollHeight;
-
-    if (targetTop === previousTargetTop && bodyHeight === previousBodyHeight) stableChecks += 1;
-    else stableChecks = 0;
-
-    if (stableChecks >= 2) return;
-    previousTargetTop = targetTop;
-    previousBodyHeight = bodyHeight;
-  }
-}
-
-function nextAnimationFrame(): Promise<void> {
-  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
-}
-
-function alignHashTarget(target: HTMLElement | null) {
-  if (!target) return;
-
-  const stickyNavHeight =
-    window.innerWidth < 1024
-      ? (document.querySelector<HTMLElement>('[data-manual-nav]')?.getBoundingClientRect().height ??
-        0)
-      : 16;
-  const targetTop = target.getBoundingClientRect().top + window.scrollY;
-  window.scrollTo({ top: Math.max(0, targetTop - stickyNavHeight - 16) });
+  if (window.location.hash !== hash) return;
+  document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ behavior: 'instant' });
 }
 
 function handleSectionToggle(sectionCategory: OptionCategory, isOpen: boolean) {
@@ -251,33 +178,20 @@ function handleSectionToggle(sectionCategory: OptionCategory, isOpen: boolean) {
   else if (openCategory === sectionCategory) openCategory = null;
 }
 
-function handlePluginToggle(pluginName: string, isOpen: boolean) {
-  if (isOpen) openPluginNames.add(pluginName);
-  else openPluginNames.delete(pluginName);
-}
-
-function handleOptionToggle(optionName: string, isOpen: boolean) {
-  if (isOpen) openOptionNames.add(optionName);
-  else openOptionNames.delete(optionName);
-}
-
 function isReferenceHash(hash: string): boolean {
   return hash === '#sec-options' || hash.startsWith('#options-') || hash.startsWith('#opt-');
 }
 </script>
 
-<section bind:this={referenceElement} class="mt-3 border-t-2 border-line pt-7" aria-labelledby="sec-options">
+<svelte:window onhashchange={restoreSearch} onpopstate={restoreSearch} />
+
+<section {@attach loadWhenVisible} class="mt-3 border-t-2 border-line pt-7" aria-labelledby="sec-options">
   <header class="flex flex-wrap items-center gap-x-3 gap-y-1">
-    <h2
-      id="sec-options"
-      class="text-[22px]/tight @min-[26rem]:text-[26px]/tight font-semibold tracking-tight"
-    >
-      Option reference
-    </h2>
+    <h2 id="sec-options">Option reference</h2>
     {#if optionsLoaded}
-      <span class="mx-1 grow self-end border-b-2 border-dotted border-line mb-1.5"></span>
+      <span class="mx-1 mb-1.5 hidden grow self-end border-b-2 border-dotted border-line @min-[31rem]:block"></span>
       <p
-        class="font-mono text-[13px] text-muted"
+        class="w-full font-mono text-[13px] text-muted @min-[31rem]:w-auto"
         role="status"
       >
         {#if guides.length}
@@ -287,7 +201,7 @@ function isReferenceHash(hash: string): boolean {
           {totalMatches.toLocaleString('en')} of
         {/if}
         {totalOptions.toLocaleString('en')}
-        <span class="@max-[26rem]:sr-only">options</span>
+        options
       </p>
     {/if}
   </header>
@@ -301,6 +215,11 @@ function isReferenceHash(hash: string): boolean {
       Configuration options reference
     </h3>
 
+    <OptionsToolbar
+      bind:query={() => query, (value) => changeSearch(value, category)}
+      bind:category={() => category, (value) => changeSearch(query, value)}
+    />
+
     {#if optionsError}
       <div
         class="my-3 rounded-r-sm border-l-4 border-[#ff6700] bg-orange-50 px-4 py-3 text-neutral-950 dark:bg-[#2a1d18] dark:text-neutral-100"
@@ -309,17 +228,15 @@ function isReferenceHash(hash: string): boolean {
         <p class="m-0">Could not load the option reference: {optionsError}</p>
         <button
           type="button"
-          class={`mt-3 rounded-sm border border-neutral-300 bg-white px-3 py-1.5 text-sm font-semibold text-neutral-900 shadow-sm hover:bg-neutral-50 dark:border-neutral-700 dark:bg-[#12171d] dark:text-neutral-100 dark:hover:bg-[#171d24] ${focusClass}`}
+          class="mt-3 rounded-sm border border-neutral-300 bg-white px-3 py-1.5 text-sm font-semibold text-neutral-900 shadow-sm hover:bg-neutral-50 dark:border-neutral-700 dark:bg-[#12171d] dark:text-neutral-100 dark:hover:bg-[#171d24]"
           onclick={() => void ensureOptionsLoaded()}
         >
           Retry
         </button>
       </div>
-    {:else if optionsLoading || !optionsLoaded}
+    {:else if !optionsLoaded}
       <p class={paragraphClass} role="status">Loading configuration options…</p>
     {:else}
-      <OptionsToolbar bind:query bind:category />
-
       {#if guides.length}
         <nav class="mb-5 text-sm" aria-label="Matching guides">
           <h4 class="mb-1 font-mono text-xs uppercase tracking-widest text-muted">Guides</h4>
@@ -333,7 +250,7 @@ function isReferenceHash(hash: string): boolean {
       {/if}
 
       {#if isFiltering && totalMatches === 0 && !guides.length}
-        <div class="my-5 rounded-lg bg-panel p-6 text-sm">
+        <div class="my-5 rounded-lg bg-panel p-6 text-sm wrap-anywhere">
           <p role="status">
             {#if category === 'sunbird'}
               No Sunbird plugins match “{query}”.
@@ -343,11 +260,10 @@ function isReferenceHash(hash: string): boolean {
           </p>
           <p class="mt-2 text-muted">Try a plugin name or a shorter search.</p>
           <button
-            class={`mt-2 min-h-11 cursor-pointer text-accent underline underline-offset-3 ${focusClass}`}
+            class="mt-2 min-h-11 cursor-pointer text-accent underline underline-offset-3"
             type="button"
             onclick={() => {
-              query = '';
-              if (category !== 'sunbird') category = 'all';
+              changeSearch('', category === 'sunbird' ? 'sunbird' : 'all');
               document.getElementById('option-search')?.focus();
             }}
           >
@@ -363,12 +279,11 @@ function isReferenceHash(hash: string): boolean {
               <OptionSection
                 {section}
                 filtering={isFiltering}
-                open={openCategory === section.category}
-                {openPluginNames}
-                {openOptionNames}
-                onToggle={(isOpen) => handleSectionToggle(section.category, isOpen)}
-                onPluginToggle={handlePluginToggle}
-                onOptionToggle={handleOptionToggle}
+                {openNames}
+                bind:open={
+                  () => openCategory === section.category,
+                  (value) => handleSectionToggle(section.category, value)
+                }
               />
             {/if}
           {/each}

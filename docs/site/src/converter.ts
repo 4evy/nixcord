@@ -1,4 +1,4 @@
-import { quoteNixString } from '@nixcord/domain';
+import { NIX_TYPE_BOOL, NIX_TYPE_FLOAT, quoteNixString } from '@nixcord/domain';
 import { toNixIdentifier } from '@nixcord/nix-generator/identifier';
 import parseRules from '../../../modules/plugins/parse-rules.json';
 import generatedMetadata from '../../../modules/plugins/schema/converter.json';
@@ -499,7 +499,7 @@ function mapSettingName(
 
   // Generated option declarations add enable to nested groups outside the JSON schema
   if (inputName === 'enabled' || inputName === 'enable') {
-    return { nixName: 'enable', schema: { type: 'types.bool' } };
+    return { nixName: 'enable', schema: { type: NIX_TYPE_BOOL } };
   }
 
   const settingRenames = (parseRules.settingRenames as Record<string, Record<string, string>>)[
@@ -540,7 +540,7 @@ function shouldOmitKnownSettingValue(schema: SettingSchema, value: unknown): boo
 }
 
 function normalizeSettingValue(value: unknown, schema: SettingSchema): unknown {
-  if (isNestedSetting(schema) || schema.type !== 'types.float') return value;
+  if (isNestedSetting(schema) || schema.type !== NIX_TYPE_FLOAT) return value;
 
   const numericValue = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
 

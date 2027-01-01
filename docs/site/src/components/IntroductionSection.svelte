@@ -22,7 +22,6 @@ import SunbirdFeature from './SunbirdFeature.svelte';
 import CodeBlock from './CodeBlock.svelte';
 import Guide from './Guide.svelte';
 import InstallationGuide from './InstallationGuide.svelte';
-import TitlePage from './TitlePage.svelte';
 
 let selectedSetup = $state('home-manager');
 
@@ -32,7 +31,7 @@ const rowsClass =
 </script>
 
 <section class={topSectionClass} aria-labelledby="sec-introduction">
-  <TitlePage id="sec-introduction" title="Getting started" level={2} />
+  <h2 id="sec-introduction" class="mb-4">Getting started</h2>
   <p id="sec-preface" class="mb-6 text-muted">
     <strong id="prerequisites" class="font-semibold text-ink">Prerequisites.</strong>
     Start with a working Home Manager, Hjem, NixOS, or nix-darwin configuration.
@@ -113,7 +112,7 @@ const rowsClass =
 </section>
 
 <section class={topSectionClass} aria-labelledby="sec-clients">
-  <TitlePage id="sec-clients" title="Clients and plugins" level={2} />
+  <h2 id="sec-clients" class="mb-4">Clients and plugins</h2>
   <p class="mb-6 text-muted">
     The client is the app you open. A mod adds features to that app, and
     a plugin adds one feature to a mod. You can run Discord without a mod.
@@ -290,7 +289,7 @@ config.plugins.callTimer.enable = true;`}
             <a class={linkClass} href="#opt-programs.nixcord.moonlight.settings">
               <code>moonlight.settings</code></a>.
           </p>
-          <a class={linkClass} href="?category=moonlight#sec-options">Browse Moonlight plugins</a>
+          <a class={linkClass} href="#options-moonlight">Browse Moonlight plugins</a>
         </div>
         <CodeBlock
           code={`enable = true;
@@ -390,7 +389,7 @@ config.plugins.moonlight = {
             and <code>config.plugins.equicordPhoenix</code> unset to
             keep in-app changes across rebuilds.
           </p>
-          <a class={linkClass} href="?category=equicord-phoenix#sec-options">
+          <a class={linkClass} href="#options-equicord-phoenix">
             Browse Equicord Phoenix plugins
           </a>
         </div>

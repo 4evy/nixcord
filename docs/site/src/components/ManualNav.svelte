@@ -4,65 +4,66 @@ import GitBranch from '@lucide/svelte/icons/git-branch';
 import GitCommitHorizontal from '@lucide/svelte/icons/git-commit-horizontal';
 import Menu from '@lucide/svelte/icons/menu';
 import X from '@lucide/svelte/icons/x';
-import { onMount } from 'svelte';
-import { focusClass } from '../classes';
+import { MediaQuery } from 'svelte/reactivity';
+import { innerHeight, scrollY } from 'svelte/reactivity/window';
 import { mainToc, revision } from '../content';
 import GuideIcon from './GuideIcon.svelte';
 import ModeToggle from './ModeToggle.svelte';
 
 const sections = mainToc.flatMap((item) => [item, ...(item.children ?? [])]);
-const linkClass = `flex min-h-10 items-center gap-3 border-l-2 border-transparent px-3 py-1 text-[14px]/5 text-muted hover:text-ink aria-[current=location]:border-accent aria-[current=location]:bg-selected aria-[current=location]:font-semibold aria-[current=location]:text-accent lg:min-h-8 [@media(min-height:950px)]:min-h-9 ${focusClass}`;
+const linkClass = `flex min-h-10 items-center gap-3 border-l-2 border-transparent px-3 py-1 text-[14px]/5 text-muted hover:text-ink aria-[current=location]:border-accent aria-[current=location]:bg-selected aria-[current=location]:font-semibold aria-[current=location]:text-accent lg:min-h-8 [@media(min-height:950px)]:min-h-9`;
 
-let activeHref = $state('#nixcord-manual');
+let { pageHeight }: { pageHeight: number } = $props();
+const desktop = new MediaQuery('min-width: 64rem');
+let hash = $state(globalThis.location?.hash ?? '');
 let menu: HTMLDialogElement;
 let sidebar: HTMLElement;
 
-onMount(() => {
-  function updateActiveSection() {
-    const atBottom =
-      window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
-    const offset = window.innerWidth < 1024 ? 104 : 56;
-    // A link to a short final section can reach the bottom before its heading
-    // reaches the reading position. Keep a direct jump to that section active
-    const target = atBottom ? document.getElementById(location.hash.slice(1)) : null;
-    const anchored = target && target.getBoundingClientRect().top > offset
-      ? sections.find((item) => item.href === location.hash)
-      : undefined;
-    const current = anchored ?? sections.findLast((item) => {
-      const section = document.getElementById(item.href.slice(1));
-      if (!section) return false;
-      const top = section.getBoundingClientRect().top;
-      return atBottom ? top < window.innerHeight : top <= offset;
-    });
-    if (!current || activeHref === current.href) return;
-    activeHref = current.href;
-    requestAnimationFrame(() => {
-      const link = sidebar.querySelector('[aria-current]');
-      if (!link) return;
-      const bounds = sidebar.getBoundingClientRect();
-      const { top, bottom } = link.getBoundingClientRect();
-      if (top < bounds.top) sidebar.scrollTop -= bounds.top - top + 8;
-      if (bottom > bounds.bottom) sidebar.scrollTop += bottom - bounds.bottom + 8;
-    });
+function showCurrentLink(container: HTMLElement) {
+  container.querySelector('[aria-current]')?.scrollIntoView({
+    block: 'nearest',
+    behavior: 'instant',
+  });
+}
+
+const activeHref = $derived.by(() => {
+  const height = innerHeight.current ?? 0;
+  const atBottom = (scrollY.current ?? 0) + height >= pageHeight - 2;
+  const offset = desktop.current ? 56 : 104;
+
+  // Keep the linked heading active when the page ends before it reaches the top
+  const target = atBottom && document.getElementById(hash.slice(1));
+  if (target && target.getBoundingClientRect().top > offset) {
+    const anchored = sections.find((item) => item.href === hash);
+    if (anchored) return anchored.href;
   }
 
-  updateActiveSection();
-  window.addEventListener('scroll', updateActiveSection, { passive: true });
-  window.addEventListener('hashchange', updateActiveSection);
-  const observer = new ResizeObserver(updateActiveSection);
-  observer.observe(document.getElementById('content') ?? document.body);
-  observer.observe(document.documentElement);
-  return () => {
-    window.removeEventListener('scroll', updateActiveSection);
-    window.removeEventListener('hashchange', updateActiveSection);
-    observer.disconnect();
-  };
+  return sections.findLast((item) => {
+    const section = document.getElementById(item.href.slice(1));
+    if (!section) return false;
+    const top = section.getBoundingClientRect().top;
+    return atBottom ? top < height : top <= offset;
+  })?.href ?? '#nixcord-manual';
+});
+
+$effect(() => {
+  // Keep the current link visible after navigation or a viewport resize
+  activeHref;
+  innerHeight.current;
+  if (desktop.current) {
+    menu.close();
+    showCurrentLink(sidebar);
+  } else if (menu.open) {
+    showCurrentLink(menu);
+  }
 });
 </script>
 
+<svelte:window onhashchange={() => (hash = location.hash)} />
+
 {#snippet brand()}
   <a
-    class={`inline-flex items-center gap-2 font-serif text-[23px] font-bold tracking-tighter italic ${focusClass}`}
+    class="inline-flex items-center gap-2 font-serif text-[23px] font-bold tracking-tighter italic"
     href="#nixcord-manual"
     onclick={() => menu.close()}
   >
@@ -78,7 +79,7 @@ onMount(() => {
       <a
         class={item.icon
           ? linkClass
-          : `mt-4 mb-1 flex items-center gap-3 px-3 py-1 font-mono text-[11px] font-semibold tracking-widest text-accent after:h-px after:grow after:bg-line uppercase hover:text-ink aria-[current=location]:text-accent ${focusClass}`}
+          : `mt-4 mb-1 flex items-center gap-3 border-l-2 border-transparent px-3 py-1 font-mono text-[11px] font-semibold tracking-widest text-accent after:h-px after:grow after:bg-line uppercase hover:text-ink aria-[current=location]:border-accent aria-[current=location]:bg-selected`}
         href={item.href}
         aria-current={activeHref === item.href ? 'location' : undefined}
         onclick={() => menu.close()}
@@ -95,13 +96,13 @@ onMount(() => {
 {#snippet footer()}
   <footer class="flex items-center justify-between border-t border-line px-6 py-4 text-muted">
     <a
-      class={`inline-flex items-center gap-2 text-sm font-medium hover:text-ink ${focusClass}`}
+      class="inline-flex items-center gap-2 text-sm font-medium hover:text-ink"
       href="https://redirect.github.com/4evy/nixcord"
       ><GitBranch size={16} aria-hidden="true" /> GitHub
       <ArrowUpRight size={14} aria-hidden="true" /></a
     >
     <a
-      class={`inline-flex items-center gap-1 text-xs hover:text-accent ${focusClass}`}
+      class="inline-flex items-center gap-1 text-xs hover:text-accent"
       href={`https://redirect.github.com/4evy/nixcord/commit/${revision}`}
       title={`Revision ${revision}`}
     >
@@ -116,22 +117,24 @@ onMount(() => {
     {@render brand()}
     <ModeToggle />
   </div>
-  <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain" bind:this={sidebar}>
+  <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-py-2" bind:this={sidebar}>
     {@render navigation()}
   </div>
   {@render footer()}
 </aside>
 
 <header
-  data-manual-nav
   class="sticky top-0 z-40 flex h-15 items-center gap-1 border-b border-line bg-sidebar px-3 lg:hidden"
 >
   <button
     type="button"
     aria-label="Open navigation"
     aria-haspopup="dialog"
-    class={`grid size-11 cursor-pointer place-items-center ${focusClass}`}
-    onclick={() => menu.showModal()}
+    class="grid size-11 cursor-pointer place-items-center"
+    onclick={() => {
+      menu.showModal();
+      showCurrentLink(menu);
+    }}
   >
     <Menu size={21} aria-hidden="true" />
   </button>
@@ -149,14 +152,14 @@ onMount(() => {
   bind:this={menu}
   closedby="any"
   aria-label="Documentation navigation"
-  class="m-0 h-dvh max-h-none w-72 max-w-full overscroll-contain bg-sidebar text-ink backdrop:bg-black/50"
+  class="m-0 h-dvh max-h-none w-72 max-w-full overflow-y-auto overscroll-contain scroll-pt-19 scroll-pb-2 bg-sidebar text-ink backdrop:bg-black/50"
 >
-  <div class="sticky top-0 flex items-center justify-between bg-sidebar py-3 pr-3 pl-6">
+  <div class="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-sidebar py-3 pr-3 pl-6">
     {@render brand()}
     <button
       type="button"
       aria-label="Close navigation"
-      class={`grid size-11 cursor-pointer place-items-center ${focusClass}`}
+      class="grid size-11 cursor-pointer place-items-center"
       onclick={() => menu.close()}
     >
       <X size={20} aria-hidden="true" />

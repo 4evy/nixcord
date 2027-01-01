@@ -6,19 +6,16 @@ import OptionDefinition from './Definition.svelte';
 let {
   filtering = false,
   group,
-  onOptionToggle,
-  onToggle,
-  open = false,
-  openOptionNames,
+  openNames,
 }: {
   filtering?: boolean;
   group: PluginOptionGroup;
-  onOptionToggle: (optionName: string, open: boolean) => void;
-  onToggle: (open: boolean) => void;
-  open?: boolean;
-  openOptionNames: Set<string>;
+  openNames: Set<string>;
 } = $props();
 
+const label = $derived(
+  group.name.endsWith('.<name>') ? 'Custom plugin' : group.enable?.sunbird?.id ?? group.name.split('.').at(-1)
+);
 const settings = $derived(group.options.filter((option) => option !== group.enable));
 const countLabel = $derived(
   filtering && group.optionCount !== group.totalOptionCount
@@ -29,12 +26,11 @@ const countLabel = $derived(
 
 <OptionDefinition
   name={group.name}
-  label={group.enable?.sunbird?.id ?? group.name.split('.').at(-1)}
+  {label}
   description={group.description}
   badge={group.enable?.sunbird?.badge || countLabel}
   option={group.enable}
-  {open}
-  {onToggle}
+  {openNames}
 >
   {#if settings.length}
     <ul
@@ -45,8 +41,7 @@ const countLabel = $derived(
           {option}
           name={option.name}
           label={getPluginOptionLabel(group.name, option.name)}
-          open={openOptionNames.has(option.name)}
-          onToggle={(isOpen) => onOptionToggle(option.name, isOpen)}
+          {openNames}
         />
       {/each}
     </ul>

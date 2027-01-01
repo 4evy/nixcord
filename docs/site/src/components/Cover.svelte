@@ -52,12 +52,12 @@ const code = $derived(`programs.nixcord = {
 >
   <div>
     <h1 class="wordmark">Nixcord</h1>
-    <p class="mt-4 text-base/6 @min-[54rem]:text-lg/7">
+    <p class="mt-5 text-base/6 text-pretty @min-[54rem]:text-lg/7">
       Configure Discord clients, plugins and themes in Nix. Use Home
-      Manager, Hjem, NixOS or nix-darwin.
+      Manager, Hjem, NixOS or <span class="whitespace-nowrap">nix-darwin</span>.
     </p>
-    <nav class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm font-semibold" aria-label="Quick links">
-      <a class="install inline-flex min-h-11 items-center gap-3 rounded-sm px-4" href="#getting-started">
+    <nav class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] font-semibold @min-[21rem]:gap-x-5 @min-[21rem]:text-sm" aria-label="Quick links">
+      <a class="install inline-flex min-h-11 items-center gap-2 rounded-sm px-3 @min-[21rem]:gap-3 @min-[21rem]:px-4" href="#getting-started">
         Install Nixcord <ArrowRight size={17} aria-hidden="true" />
       </a>
       <a class="text-accent underline underline-offset-4 hover:decoration-2" href="#sec-converter">
@@ -74,7 +74,7 @@ const code = $derived(`programs.nixcord = {
           <input type="radio" class="sr-only" name="client" value={example} bind:group={selected}>
           {example.label}
           {#if example.guide === '#sec-sunbird'}
-            <span class="hidden @min-[70rem]:inline">&nbsp;(Phoenix)</span>
+            <span class="hidden @min-[61rem]:inline">&nbsp;(Phoenix)</span>
           {/if}
         </label>
       {/each}
@@ -82,7 +82,7 @@ const code = $derived(`programs.nixcord = {
     <div aria-live="polite">
       <CodeBlock {code} label={selected.feature} wrap />
     </div>
-    <a class="flex items-center justify-between border-t border-line px-4 py-2 text-sm font-medium text-accent hover:underline" href={selected.guide}>
+    <a class="flex items-center justify-between border-t border-line px-4 py-2 text-sm font-medium text-accent hover:underline focus-visible:-outline-offset-4" href={selected.guide}>
       Set up {selected.setup}
       <ArrowRight size={15} aria-hidden="true" />
     </a>
@@ -91,10 +91,16 @@ const code = $derived(`programs.nixcord = {
 
 <style>
 .wordmark {
-  font: bold italic clamp(min(22cqi, 4.5rem), 10.5cqi, 8rem)/1 Georgia, serif;
-  letter-spacing: -.06em;
+  font: bold italic min(20cqi, 5rem)/1.08 Georgia, serif;
+  letter-spacing: .015em;
+  padding-inline-start: .055em;
   color: light-dark(var(--color-accent), var(--color-ink));
-  text-shadow: 2px 2px var(--color-page), 4px 4px light-dark(#a9b2ff, var(--color-brand));
+  text-shadow:
+    .014em .014em var(--color-page),
+    .03em .03em light-dark(#a9b2ff, var(--color-brand));
+}
+@container (min-width: 44rem) {
+  .wordmark { font-size: min(9.25cqi, 7rem); }
 }
 .install {
   background: var(--color-brand);
@@ -112,5 +118,9 @@ const code = $derived(`programs.nixcord = {
   margin: 0;
 }
 .sample :global(figcaption) { border: none; }
-.sample :global(pre) { padding: 1rem 1rem 0; min-height: 10rem; font-size: clamp(.72rem, 1.48cqi, .9rem); }
+.sample :global(pre) {
+  padding: 1rem clamp(.5rem, 3cqi, 1rem) 0;
+  min-height: 10rem;
+  font-size: clamp(.75rem, 1.48cqi, .9rem);
+}
 </style>

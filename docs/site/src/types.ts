@@ -20,14 +20,17 @@ export type OptionEntry = RawOption & {
   sunbird?: { id: string; badge: string; bundle: string; description: string };
 };
 
-export type OptionCategory =
-  | 'core'
-  | 'shared'
-  | 'vencord'
-  | 'equicord'
-  | 'moonlight'
-  | 'sunbird'
-  | 'equicord-phoenix';
+export const optionCategoryOrder = [
+  'core',
+  'shared',
+  'vencord',
+  'equicord',
+  'moonlight',
+  'sunbird',
+  'equicord-phoenix',
+] as const;
+
+export type OptionCategory = (typeof optionCategoryOrder)[number];
 
 export type OptionCategoryFilter = OptionCategory | 'all';
 

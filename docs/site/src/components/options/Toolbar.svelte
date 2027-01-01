@@ -1,8 +1,7 @@
 <script lang="ts">
 import Search from '@lucide/svelte/icons/search';
 import X from '@lucide/svelte/icons/x';
-import { focusClass } from '../../classes';
-import type { OptionCategoryFilter } from '../../types';
+import { optionCategoryOrder, type OptionCategoryFilter } from '../../types';
 import OptionCategoryIcon from './CategoryIcon.svelte';
 
 let {
@@ -13,28 +12,20 @@ let {
   query: string;
 } = $props();
 
-const categories: { label: string; value: OptionCategoryFilter }[] = [
-  { label: 'All', value: 'all' },
-  { label: 'Clients & config', value: 'core' },
-  { label: 'Shared plugins', value: 'shared' },
-  { label: 'Vencord', value: 'vencord' },
-  { label: 'Equicord', value: 'equicord' },
-  { label: 'Moonlight', value: 'moonlight' },
-  { label: 'Sunbird', value: 'sunbird' },
-  { label: 'Equicord Phoenix', value: 'equicord-phoenix' },
-];
+const categories = ['all', ...optionCategoryOrder] as const;
+const filters = {
+  all: { label: 'All', examples: ['hideMedia', 'binary cache'] },
+  core: { label: 'Clients & config', examples: ['quickCss', 'browser'] },
+  shared: { label: 'Shared plugins', examples: ['hideMedia', 'autoDnd'] },
+  vencord: { label: 'Vencord', examples: ['editUsers', 'oneko'] },
+  equicord: { label: 'Equicord', examples: ['callTimer', 'alwaysTrust'] },
+  moonlight: { label: 'Moonlight', examples: ['callTimer', 'betterCodeblocks'] },
+  sunbird: { label: 'Sunbird', examples: ['voice call', 'registry'] },
+  'equicord-phoenix': { label: 'Equicord Phoenix', examples: ['callTimer', 'showSeconds'] },
+} satisfies Record<OptionCategoryFilter, { label: string; examples: string[] }>;
 
 let search: HTMLInputElement;
 const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
-const examples = $derived(
-  category === 'sunbird'
-    ? ['voice call', 'themes', 'registry']
-    : category === 'equicord-phoenix'
-      ? ['callTimer', 'format', 'showSeconds']
-      : category === 'moonlight'
-        ? ['callTimer', 'betterCodeblocks', 'lineNumbers']
-        : ['hideMedia', 'binary cache']
-);
 
 function focusSearch(event: KeyboardEvent) {
   if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return;
@@ -67,8 +58,8 @@ function focusSearch(event: KeyboardEvent) {
       type="search"
       aria-keyshortcuts="Meta+k Control+k"
       placeholder={category === 'sunbird'
-        ? 'Plugin ID, setting, feature or platform…'
-        : 'Search options, plugins and guides…'}
+        ? 'Search Sunbird plugins…'
+        : 'Find options or guides…'}
       autocomplete="off"
       bind:this={search}
       bind:value={query}
@@ -76,7 +67,7 @@ function focusSearch(event: KeyboardEvent) {
     {#if query}
       <button
         type="button"
-        class={`grid size-8 cursor-pointer place-items-center rounded hover:bg-selected hover:text-ink ${focusClass}`}
+        class="grid size-8 cursor-pointer place-items-center rounded hover:bg-selected hover:text-ink"
         aria-label="Clear option search"
         title="Clear search"
         onclick={() => {
@@ -89,12 +80,15 @@ function focusSearch(event: KeyboardEvent) {
     {:else}
       <div class="hidden items-center gap-3 text-xs @min-[44rem]:flex">
         <span>Try</span>
-        {#each examples as example}
+        {#each filters[category].examples as example}
           <button
-            class={`min-h-9 cursor-pointer font-mono text-accent underline-offset-3 hover:underline ${focusClass}`}
+            class="min-h-9 cursor-pointer font-mono text-accent underline-offset-3 hover:underline"
             type="button"
             aria-label={`Search for ${example}`}
-            onclick={() => (query = example)}
+            onclick={() => {
+              query = example;
+              search.focus({ preventScroll: true });
+            }}
           >
             {example}
           </button>
@@ -109,28 +103,28 @@ function focusSearch(event: KeyboardEvent) {
   </div>
 
   {#if query || category !== 'all'}
-    <fieldset class="mt-3 grid min-w-0 grid-cols-3 gap-1 @min-[45rem]:flex @min-[45rem]:flex-wrap">
+    <fieldset class="mt-3 grid min-w-0 grid-cols-3 gap-1 @min-[40rem]:grid-cols-4 @min-[66rem]:flex">
       <legend class="sr-only">Category</legend>
-      {#each categories as item (item.value)}
+      {#each categories as item (item)}
         <label
-          class={[item.value === 'equicord-phoenix' && 'col-span-2', 'relative inline-flex min-h-10 cursor-pointer items-center justify-center gap-1 rounded-sm px-1 text-xs @min-[28rem]:px-3 @min-[28rem]:text-sm @min-[28rem]:gap-2 font-medium text-muted hover:bg-panel hover:text-ink has-checked:bg-selected has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent']}
+          class={[item === 'equicord-phoenix' && 'col-span-2 @min-[40rem]:col-span-1', 'relative inline-flex min-h-10 cursor-pointer items-center justify-center gap-1 rounded-sm px-1 text-xs @min-[30rem]:text-sm @min-[30rem]:gap-2 @min-[66rem]:px-3 font-medium text-muted hover:bg-panel hover:text-ink has-checked:bg-selected has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent']}
         >
           <input
             class="sr-only"
             type="radio"
             name="options-category"
-            aria-label={item.label}
-            value={item.value}
+            aria-label={filters[item].label}
+            value={item}
             bind:group={category}
           >
-          {#if item.value !== 'all'}
-            <OptionCategoryIcon category={item.value} compact />
+          {#if item !== 'all'}
+            <OptionCategoryIcon category={item} compact />
           {/if}
-          {#if item.value === 'core' || item.value === 'shared'}
-            <span class="@min-[33rem]:hidden">{item.value === 'core' ? 'Clients' : 'Shared'}</span>
-            <span class="hidden @min-[33rem]:inline">{item.label}</span>
+          {#if item === 'core' || item === 'shared'}
+            <span class="@min-[43rem]:hidden">{item === 'core' ? 'Clients' : 'Shared'}</span>
+            <span class="hidden @min-[43rem]:inline">{filters[item].label}</span>
           {:else}
-            {item.label}
+            {filters[item].label}
           {/if}
         </label>
       {/each}

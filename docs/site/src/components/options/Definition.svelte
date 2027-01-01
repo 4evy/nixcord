@@ -2,7 +2,7 @@
 import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import Link from '@lucide/svelte/icons/link';
 import type { Snippet } from 'svelte';
-import { focusClass, linkClass, literalCodeClass } from '../../classes';
+import { linkClass, literalCodeClass } from '../../classes';
 import { guideForOption } from '../../content';
 import { stringifyDocValue } from '../../options';
 import type { OptionEntry } from '../../types';
@@ -15,8 +15,7 @@ let {
   label = name,
   description = stringifyDocValue(option?.description),
   badge = option?.type,
-  onToggle,
-  open = false,
+  openNames,
   children,
 }: {
   option: OptionEntry | undefined;
@@ -24,31 +23,49 @@ let {
   label?: string;
   description?: string;
   badge?: string;
-  onToggle: (open: boolean) => void;
-  open?: boolean;
+  openNames: Set<string>;
   children?: Snippet;
 } = $props();
 
+const open = $derived(openNames.has(name));
 const guide = $derived(guideForOption(name));
 const plugin = $derived(!!children);
 const choices = $derived(!plugin && option?.type?.startsWith('one of '));
 const optionId = $derived(`opt-${option?.name ?? name}`);
 </script>
 
+{#snippet valueRow(title: string, value: string, lines = value.split('\n').length)}
+  <div class={['flex min-w-0 flex-wrap items-baseline gap-2', lines > 1 && 'w-full']}>
+    <dt class="text-muted">{title}</dt>
+    <dd class={['min-w-0', lines > 1 && 'w-full']}>
+      {#if lines > 12}
+        <details>
+          <summary class="cursor-pointer py-2 font-medium text-accent">
+            Full value ({lines} lines)
+          </summary>
+          <CodeBlock code={value} label={`${label} ${title.toLowerCase()}`} compact wrap />
+        </details>
+      {:else if lines > 1}
+        <CodeBlock code={value} label={`${label} ${title.toLowerCase()}`} compact wrap />
+      {:else}
+        <code class={literalCodeClass}>{value}</code>
+      {/if}
+    </dd>
+  </div>
+{/snippet}
+
 <li>
   <details
     id={`opt-${name}`}
     class="border-b border-line target:bg-selected/50 has-[>summary:target]:bg-selected/50"
-    {open}
-    ontoggle={(event) => {
-      if (event.currentTarget.isConnected && event.currentTarget.open !== open) {
-        onToggle(event.currentTarget.open);
-      }
+    bind:open={() => open, (value) => {
+      if (value) openNames.add(name);
+      else openNames.delete(name);
     }}
   >
     <summary
       id={name !== option?.name && option ? optionId : undefined}
-      class={`grid cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 rounded-md py-3.5 hover:bg-panel @min-[30rem]:grid-cols-[auto_minmax(0,1fr)_auto] [&::-webkit-details-marker]:hidden ${focusClass}`}
+      class="grid cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 rounded-md py-3.5 hover:bg-panel @min-[30rem]:grid-cols-[auto_minmax(0,1fr)_auto] [&::-webkit-details-marker]:hidden"
     >
       <ChevronRight
         size={16}
@@ -61,7 +78,7 @@ const optionId = $derived(`opt-${option?.name ?? name}`);
         <span
           class={[
             'col-start-2 text-sm/5 -col-end-1 text-muted wrap-anywhere @min-[80rem]:text-[15px]/6',
-            !open && 'line-clamp-2',
+            open ? 'whitespace-pre-line' : 'line-clamp-2',
           ]}
         >
           {#each description.split(/`([^`]+)`/) as part, index}
@@ -82,9 +99,16 @@ const optionId = $derived(`opt-${option?.name ?? name}`);
       <div class="pb-4 text-sm @min-[30rem]:pl-7">
         {#if option}
           {#if plugin}
-            <CodeBlock code={`${option.name} = true;`} {label} compact wrap />
+            {#if name.includes('<name>')}
+              <p class="mb-2 wrap-anywhere">
+                Replace <code>&lt;name&gt;</code> in <code>{option.name}</code>
+                with your custom plugin’s ID.
+              </p>
+            {:else}
+              <CodeBlock code={`${option.name} = true;`} {label} compact wrap />
+            {/if}
             {#if option.sunbird}
-              <p class="text-muted">{stringifyDocValue(option.description)}</p>
+              <p class="mt-3 text-muted wrap-anywhere">{stringifyDocValue(option.description)}</p>
             {/if}
           {/if}
 
@@ -109,20 +133,10 @@ const optionId = $derived(`opt-${option?.name ?? name}`);
                 </div>
               {/if}
               {#if option.default != null}
-                <div class="flex min-w-0 flex-wrap items-baseline gap-2">
-                  <dt class="text-muted">Default</dt>
-                  <dd class="min-w-0">
-                    <code class={literalCodeClass}>{stringifyDocValue(option.default)}</code>
-                  </dd>
-                </div>
+                {@render valueRow('Default', stringifyDocValue(option.default))}
               {/if}
               {#if !plugin && option.example != null}
-                <div class="flex min-w-0 flex-wrap items-baseline gap-2">
-                  <dt class="text-muted">Example</dt>
-                  <dd class="min-w-0">
-                    <code class={literalCodeClass}>{stringifyDocValue(option.example)}</code>
-                  </dd>
-                </div>
+                {@render valueRow('Example', stringifyDocValue(option.example))}
               {/if}
               {#if option.declarations?.length}
                 <div class="flex min-w-0 flex-wrap items-baseline gap-2 wrap-anywhere">

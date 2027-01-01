@@ -1,6 +1,5 @@
 <script lang="ts">
 import ChevronRight from '@lucide/svelte/icons/chevron-right';
-import { focusClass } from '../../classes';
 import type { OptionSection } from '../../types';
 import OptionCategoryIcon from './CategoryIcon.svelte';
 import OptionDefinition from './Definition.svelte';
@@ -8,21 +7,13 @@ import PluginOptionGroup from './PluginGroup.svelte';
 
 let {
   filtering = false,
-  onOptionToggle,
-  onPluginToggle,
-  onToggle,
-  open = false,
-  openOptionNames,
-  openPluginNames,
+  open = $bindable(false),
+  openNames,
   section,
 }: {
   filtering?: boolean;
-  onOptionToggle: (optionName: string, open: boolean) => void;
-  onPluginToggle: (pluginName: string, open: boolean) => void;
-  onToggle: (open: boolean) => void;
   open?: boolean;
-  openOptionNames: Set<string>;
-  openPluginNames: Set<string>;
+  openNames: Set<string>;
   section: OptionSection;
 } = $props();
 
@@ -36,16 +27,11 @@ const countLabel = $derived(
 <details
   id={section.id}
   class="group/section"
-  {open}
-  ontoggle={(event) => {
-    // Ignore queued events from removed categories and controlled updates
-    if (event.currentTarget.isConnected && event.currentTarget.open !== open) {
-      onToggle(event.currentTarget.open);
-    }
-  }}
+  name="option-category"
+  bind:open
 >
   <summary
-    class={`flex cursor-pointer list-none items-center gap-2 px-1 py-1.5 hover:bg-panel group-open/section:bg-panel @min-[36rem]:gap-3 @min-[36rem]:pr-4 [&::-webkit-details-marker]:hidden ${focusClass}`}
+    class="flex cursor-pointer list-none items-center gap-2 px-1 py-1.5 hover:bg-panel group-open/section:bg-panel @min-[36rem]:gap-3 @min-[36rem]:pr-4 [&::-webkit-details-marker]:hidden"
   >
     <span class="flex size-10 shrink-0 items-center justify-center text-muted">
       <OptionCategoryIcon category={section.category} />
@@ -79,21 +65,9 @@ const countLabel = $derived(
       >
         {#each section.items as item (item.kind === 'plugin' ? item.group.name : item.option.name)}
           {#if item.kind === 'plugin'}
-            <PluginOptionGroup
-              group={item.group}
-              {filtering}
-              open={openPluginNames.has(item.group.name)}
-              {openOptionNames}
-              onToggle={(isOpen) => onPluginToggle(item.group.name, isOpen)}
-              {onOptionToggle}
-            />
+            <PluginOptionGroup group={item.group} {filtering} {openNames} />
           {:else}
-            <OptionDefinition
-              option={item.option}
-              name={item.option.name}
-              open={openOptionNames.has(item.option.name)}
-              onToggle={(isOpen) => onOptionToggle(item.option.name, isOpen)}
-            />
+            <OptionDefinition option={item.option} name={item.option.name} {openNames} />
           {/if}
         {/each}
       </ul>

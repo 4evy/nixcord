@@ -1,0 +1,54 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-page: light-dark(#fbfcff, #11121b);
+  --color-panel: light-dark(#f2f5ff, #1c1e30);
+  --color-sidebar: light-dark(#f0f3ff, #161827);
+  --color-ink: light-dark(#171a33, #fafaff);
+  --color-muted: light-dark(#555e79, #b8b9d0);
+  --color-line: light-dark(#d2d9ef, #343851);
+  --color-brand: #5865f2;
+  --color-accent: light-dark(#4854d8, #a9b2ff);
+  --color-selected: light-dark(#e1e6ff, #30345d);
+  --color-on-accent: light-dark(#fff, #11121b);
+  --color-literal: light-dark(#7042ab, #c7a8ff);
+  --color-string: light-dark(#096a75, #81e2db);
+}
+
+@layer base {
+  :is(a, button, summary, pre):focus-visible {
+    @apply outline-2 outline-offset-3 outline-accent;
+  }
+
+  main [id] {
+    @apply scroll-mt-20 lg:scroll-mt-8;
+  }
+
+  :not(pre) > code {
+    @apply wrap-anywhere;
+  }
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+main h2 {
+  font: bold clamp(1.7rem, 3.6cqi, 2.4rem)/1.1 Georgia, serif;
+  letter-spacing: -.045em;
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+/* Keep the token classes emitted by highlight.js */
+.hljs-attr, .hljs-built_in, .hljs-property, .hljs-title { @apply text-accent; }
+.hljs-keyword { @apply font-semibold text-accent; }
+.hljs-literal, .hljs-number, .hljs-symbol, .hljs-type, .hljs-variable { @apply text-literal; }
+.hljs-string { @apply text-string; }
+.hljs-comment { @apply italic text-muted; }
+.hljs-meta { @apply text-muted; }
+.hljs-operator, .hljs-params, .hljs-punctuation, .hljs-subst { @apply text-ink; }

@@ -1,14 +1,13 @@
 <script lang="ts">
 import { linkClass, paragraphClass, topSectionClass } from '../classes';
 import ParserWalkthrough from './ParserWalkthrough.svelte';
-import TitlePage from './TitlePage.svelte';
 </script>
 
 <section class={topSectionClass} aria-labelledby="sec-community">
-  <TitlePage id="sec-community" title="Community" level={2} />
+  <h2 id="sec-community" class="mb-4">Community</h2>
 
   <section class="mt-6" aria-labelledby="reporting-issues">
-    <TitlePage id="reporting-issues" title="Report a problem" level={3} />
+    <h3 id="reporting-issues" class="mb-3 text-[21px]/snug font-semibold tracking-tight">Report a problem</h3>
     <p class={paragraphClass}>
       Search the
       <a class={linkClass} href="https://redirect.github.com/4evy/nixcord/issues">issue tracker</a>
@@ -23,7 +22,7 @@ import TitlePage from './TitlePage.svelte';
   </section>
 
   <section class="mt-8" aria-labelledby="contributing">
-    <TitlePage id="contributing" title="Contribute" level={3} />
+    <h3 id="contributing" class="mb-3 text-[21px]/snug font-semibold tracking-tight">Contribute</h3>
     <p class={paragraphClass}>
       In your pull request, explain the problem, your fix, and how you
       checked it. For parser fixes, link the upstream plugin and identify

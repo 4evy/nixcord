@@ -1,4 +1,4 @@
-<script lang="ts">
+<script module lang="ts">
 import Check from '@lucide/svelte/icons/check';
 import Copy from '@lucide/svelte/icons/copy';
 import FileCode from '@lucide/svelte/icons/file-code';
@@ -8,9 +8,15 @@ import json from 'highlight.js/lib/languages/json';
 import nix from 'highlight.js/lib/languages/nix';
 import shell from 'highlight.js/lib/languages/shell';
 import typescript from 'highlight.js/lib/languages/typescript';
-import { onDestroy } from 'svelte';
-import { focusClass } from '../classes';
 
+hljs.registerLanguage('ini', ini);
+hljs.registerLanguage('nix', nix);
+hljs.registerLanguage('json', json);
+hljs.registerLanguage('typescript', typescript);
+hljs.registerLanguage('shell', shell);
+</script>
+
+<script lang="ts">
 let {
   code,
   language = 'nix',
@@ -36,13 +42,11 @@ const languageLabels: Record<string, string> = {
 const displayLabel = $derived(label ?? languageLabels[language] ?? language);
 const copyLabel = $derived(copyState === 'copied' ? 'Copied' : 'Copy');
 
-onDestroy(() => clearTimeout(resetTimer));
-
 $effect(() => {
   // Reset feedback when the selected installation example changes
   code;
   copyState = 'idle';
-  clearTimeout(resetTimer);
+  return () => clearTimeout(resetTimer);
 });
 
 async function copyCode() {
@@ -58,45 +62,13 @@ async function copyCode() {
   }
 }
 
-hljs.registerLanguage('ini', ini);
-hljs.registerLanguage('nix', nix);
-hljs.registerLanguage('json', json);
-hljs.registerLanguage('typescript', typescript);
-hljs.registerLanguage('shell', shell);
-
-const highlighted = $derived(
-  applyTokenClasses(hljs.highlight(code.trimEnd(), { language, ignoreIllegals: true }).value)
-);
-
-const tokenClasses: Record<string, string> = {
-  'hljs-attr': 'text-accent',
-  'hljs-built_in': 'text-accent',
-  'hljs-comment': 'text-muted italic',
-  'hljs-keyword': 'font-semibold text-accent',
-  'hljs-literal': 'text-literal',
-  'hljs-meta': 'text-muted',
-  'hljs-number': 'text-literal',
-  'hljs-operator': 'text-ink',
-  'hljs-params': 'text-ink',
-  'hljs-property': 'text-accent',
-  'hljs-punctuation': 'text-ink',
-  'hljs-string': 'text-string',
-  'hljs-subst': 'text-ink',
-  'hljs-symbol': 'text-literal',
-  'hljs-title': 'text-accent',
-  'hljs-type': 'text-literal',
-  'hljs-variable': 'text-literal',
-};
-
-function applyTokenClasses(html: string) {
-  return html.replace(/class="([^"]+)"/g, (_match, classNames: string) => {
-    const classes = classNames
-      .split(/\s+/)
-      .flatMap((className) => tokenClasses[className]?.split(' ') ?? []);
-
-    return classes.length > 0 ? `class="${Array.from(new Set(classes)).join(' ')}"` : '';
-  });
-}
+// The Nix grammar expects a preceding character for the first attribute
+const highlighted = $derived.by(() => {
+  const source = code.trimEnd();
+  const padded = language === 'nix' ? ` ${source}` : source;
+  const { value } = hljs.highlight(padded, { language, ignoreIllegals: true });
+  return language === 'nix' ? value.slice(1) : value;
+});
 </script>
 
 <figure
@@ -119,7 +91,7 @@ function applyTokenClasses(html: string) {
     </span>
     <button
       type="button"
-      class={`inline-flex min-h-9 ${compact ? 'min-w-9 @min-[50rem]:min-w-19' : 'min-w-19'} cursor-pointer items-center justify-center gap-1.5 rounded-md hover:bg-selected hover:text-ink ${focusClass}`}
+      class={`inline-flex min-h-9 ${compact ? 'min-w-9 @min-[50rem]:min-w-19' : 'min-w-19'} cursor-pointer items-center justify-center gap-1.5 rounded-md hover:bg-selected hover:text-ink`}
       aria-label={`Copy ${displayLabel} code`}
       onclick={copyCode}
     >
@@ -138,7 +110,7 @@ function applyTokenClasses(html: string) {
   <pre
     tabindex={wrap ? undefined : 0}
     aria-label={`${displayLabel} code`}
-    class={`m-0 max-w-full overflow-x-auto ${compact ? 'col-start-1 row-start-1 p-3.5' : 'p-4 sm:p-5'} font-mono text-[13px]/6 ${wrap ? 'whitespace-pre-wrap wrap-anywhere' : 'whitespace-pre'} ${focusClass}`}
+    class={`m-0 max-w-full overflow-x-auto ${compact ? 'col-start-1 row-start-1 p-3.5' : 'p-4 sm:p-5'} font-mono text-[13px]/6 focus-visible:-outline-offset-3 ${wrap ? 'whitespace-pre-wrap wrap-anywhere' : 'whitespace-pre'}`}
   ><code class="font-mono text-ink">{@html highlighted}</code></pre>
   {#if copyState === 'failed'}
     <p class="col-span-full border-t border-line px-4 py-2 text-[13px]" role="status">

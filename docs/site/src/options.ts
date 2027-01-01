@@ -1,5 +1,7 @@
+import { sortedEntries } from '@nixcord/domain';
 import sunbirdCatalog from '../../../pkgs/sunbird/plugins/catalog.json';
 import { quoteAttrName } from './nix';
+import { optionCategoryOrder } from './types';
 import type {
   OptionCategory,
   OptionEntry,
@@ -17,16 +19,6 @@ export const sunbirdPluginPrefix = `${pluginOptionPrefix}sunbird`;
 const sunbirdPrefix = `${sunbirdPluginPrefix}.`;
 const moonlightPrefix = `${pluginOptionPrefix}moonlight.`;
 const equicordPhoenixPrefix = `${pluginOptionPrefix}equicordPhoenix.`;
-
-const optionCategoryOrder: OptionCategory[] = [
-  'core',
-  'shared',
-  'vencord',
-  'equicord',
-  'moonlight',
-  'sunbird',
-  'equicord-phoenix',
-];
 
 const optionCategoryMetadata: Record<
   OptionCategory,
@@ -71,13 +63,13 @@ const optionCategoryMetadata: Record<
 
 export function stringifyDocValue(value: unknown): string {
   if (value == null) return emptyText;
-  if (typeof value === 'string') return normalizeWhitespace(value);
+  if (typeof value === 'string') return value.trim();
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
 
   if (typeof value === 'object') {
     const maybeLiteral = value as { text?: unknown };
     if (typeof maybeLiteral.text === 'string') {
-      return normalizeWhitespace(maybeLiteral.text);
+      return maybeLiteral.text.trim();
     }
   }
 
@@ -119,24 +111,22 @@ const sunbirdPlugins = new Map<
 export const sunbirdPluginCount = sunbirdPlugins.size;
 
 export function prepareOptions(raw: Record<string, RawOption>): OptionEntry[] {
-  return Object.entries(raw)
-    .map(([name, option]) => {
-      const description = stringifyDocValue(option.description);
-      const type = option.type ?? '';
-      const category = getOptionCategory(name, option);
-      const plugin =
-        category === 'sunbird' ? sunbirdPlugins.get(getPluginRoot(name) ?? '') : undefined;
-      const searchText = `${name} ${type} ${description}`;
+  return sortedEntries(raw).map(([name, option]) => {
+    const description = normalizeWhitespace(stringifyDocValue(option.description));
+    const type = option.type ?? '';
+    const category = getOptionCategory(name, option);
+    const plugin =
+      category === 'sunbird' ? sunbirdPlugins.get(getPluginRoot(name) ?? '') : undefined;
+    const searchText = `${name} ${type} ${description}`;
 
-      return {
-        ...option,
-        category,
-        name,
-        sunbird: name.endsWith('.enable') ? plugin : undefined,
-        searchText: (plugin ? `${searchText} ${plugin.searchText}` : searchText).toLowerCase(),
-      };
-    })
-    .sort((left, right) => left.name.localeCompare(right.name));
+    return {
+      ...option,
+      category,
+      name,
+      sunbird: name.endsWith('.enable') ? plugin : undefined,
+      searchText: (plugin ? `${searchText} ${plugin.searchText}` : searchText).toLowerCase(),
+    };
+  });
 }
 
 export function filterAndGroupOptions(
@@ -166,16 +156,8 @@ export function filterAndGroupOptions(
 function optionMatcher(query: string) {
   const text = normalizeWhitespace(query).toLowerCase();
   if (!text) return null;
-  const terms = text.includes(' ') ? text.split(' ') : null;
-
-  // Match namespaced plugin names, settings and other terms in any order
-  return (option: OptionEntry) =>
-    terms &&
-    (option.category === 'moonlight' ||
-      option.category === 'sunbird' ||
-      option.category === 'equicord-phoenix')
-      ? terms.every((term) => option.searchText.includes(term))
-      : option.searchText.includes(text);
+  const terms = text.split(' ');
+  return (option: OptionEntry) => terms.every((term) => option.searchText.includes(term));
 }
 
 export function matchesOptionQuery(option: OptionEntry, query: string): boolean {
@@ -365,5 +347,5 @@ function getPluginOptionRank(label: string): number {
 }
 
 function isOptionCategory(value: string | null): value is OptionCategory {
-  return value != null && optionCategoryOrder.includes(value as OptionCategory);
+  return value != null && Object.hasOwn(optionCategoryMetadata, value);
 }

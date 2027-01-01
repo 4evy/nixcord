@@ -26,7 +26,7 @@ import CodeBlock from './CodeBlock.svelte';
       Rebuild, reopen Phoenix and check
       <strong>User Settings → Sunbird Settings</strong>.
     </p>
-    <a class={linkClass} href="?category=sunbird#sec-options">
+    <a class={linkClass} href="#options-sunbird">
       Browse {sunbirdPluginCount} Sunbird plugins
     </a>
   </div>
