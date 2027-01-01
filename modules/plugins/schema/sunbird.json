@@ -55,6 +55,29 @@
       "default": false
     }
   },
+  "auto-dnd-while-playing": {
+    "ignored": {
+      "type": "str",
+      "description": "Games that don't change your status. One per line, by the name others see. Add your Custom RPC here if you use one. Case doesn't matter",
+      "default": ""
+    },
+    "keep-invisible": {
+      "type": "bool",
+      "description": "Leaves your status alone when you are invisible as a game starts",
+      "default": true
+    },
+    "status": {
+      "type": "enum",
+      "values": [
+        "dnd",
+        "idle",
+        "invisible",
+        "online"
+      ],
+      "description": "Your status goes back to what it was when the game closes",
+      "default": "dnd"
+    }
+  },
   "better-folders": {
     "closeAllFolders": {
       "type": "bool",
@@ -151,13 +174,6 @@
       "type": "bool",
       "description": "Do not conceal media sent by your own account",
       "default": false
-    }
-  },
-  "client-theme": {
-    "color": {
-      "type": "str",
-      "description": "The chat's background, which the sidebar and menus take their shades from. A light color is darkened in Discord's dark mode, and a dark one lightened in its light mode.",
-      "default": "#313338"
     }
   },
   "collapse-channels": {
@@ -886,6 +902,18 @@
       "default": true
     }
   },
+  "preview-message": {
+    "shown": {
+      "type": "enum",
+      "values": [
+        "bar",
+        "menu",
+        "both"
+      ],
+      "description": "The + menu takes it on Windows and Linux. Elsewhere it stays in the chat bar",
+      "default": "bar"
+    }
+  },
   "questify": {
     "hide": {
       "type": "enum",
@@ -1035,6 +1063,18 @@
       ],
       "description": "Show in server list",
       "default": "friends"
+    }
+  },
+  "server-time-limit": {
+    "pause_away": {
+      "type": "bool",
+      "description": "Stops counting once Discord marks you away after a while without input (Desktop)",
+      "default": true
+    },
+    "show_timer": {
+      "type": "bool",
+      "description": "Shows the time left on the open server under Home in the server list (Desktop)",
+      "default": true
     }
   },
   "session-notifier": {
@@ -1215,7 +1255,7 @@
   "text-replace": {
     "rules": {
       "type": "str",
-      "description": "One per line, find=>replace. A find of /pattern/flags is a regex.",
+      "description": "One per line, find=>replace. A find of /pattern/flags is a regex, whose \\n and \\t in the replacement are a new line and a tab.",
       "default": ""
     }
   },

@@ -1,5 +1,5 @@
 {
-  "hash": "sha256-HUGUxYJ8M5WQlmqbYbWfJBP+29GdpvGjC7FM5Q8JxKA=",
+  "hash": "sha256-+lUs8KCJGxNi/ah3F1wA5RXJRLy1rgN+QcWvVHxJUX0=",
   "plugins": {
     "always-expand-roles": {
       "description": "Always expands the role list in profile popouts (Desktop)",
@@ -23,6 +23,13 @@
       "format": "wasm",
       "platforms": [
         "linux-x86_64"
+      ]
+    },
+    "auto-dnd-while-playing": {
+      "description": "Sets you to Do Not Disturb while you play a game, and puts your status back after",
+      "format": "wasm",
+      "platforms": [
+        "desktop"
       ]
     },
     "better-folders": {
@@ -74,13 +81,6 @@
       "description": "Removes tracking parameters from links you send and receive",
       "format": "wasm",
       "platforms": []
-    },
-    "client-theme": {
-      "description": "Tints all of Discord with a color you pick",
-      "format": "wasm",
-      "platforms": [
-        "desktop"
-      ]
     },
     "clip-upload": {
       "description": "Sends an MP4 of up to 25 MiB as a Discord clip with /clip, opening a file picker when run (Desktop)",
@@ -265,6 +265,13 @@
         "linux-x86_64"
       ]
     },
+    "jump-to-top": {
+      "description": "Adds a button to jump to the first message in a channel",
+      "format": "wasm",
+      "platforms": [
+        "desktop"
+      ]
+    },
     "keyword-notify": {
       "description": "Notifies you when someone says one of your keywords or regexes in the servers you pick",
       "format": "wasm",
@@ -293,8 +300,8 @@
         "macos-arm64"
       ],
       "registry": {
-        "hash": "sha256:53b1b06ae153e67310f082fad182555e5c73c6a9f1efde8b4b107cf2e2bca2c3",
-        "version": "0.1.0"
+        "hash": "sha256:730edbfe4b6acbb2bb3764d9e524da7b76420ac7d88b080484f095457d7a1822",
+        "version": "0.1.1"
       }
     },
     "message-latency": {
@@ -384,7 +391,7 @@
       "platforms": []
     },
     "no-reply-mention": {
-      "description": "Stops your replies from pinging the person you reply to",
+      "description": "Your replies start without pinging the person you reply to. The @ switch over the message box turns the ping on for one reply",
       "format": "wasm",
       "platforms": []
     },
@@ -521,6 +528,11 @@
         "desktop"
       ]
     },
+    "server-time-limit": {
+      "description": "Sets daily time limits for servers. Once a server's time is used up, it's blocked until midnight",
+      "format": "wasm",
+      "platforms": []
+    },
     "session-notifier": {
       "description": "Notifies you when your account signs in on a new device",
       "format": "wasm",
@@ -548,6 +560,11 @@
         "hash": "sha256:6e72d679e42e0fa8cc38af2b9657a8e052d2ea56ae0f5140be598947674e462d",
         "version": "0.1.0"
       }
+    },
+    "show-image-links": {
+      "description": "Shows the original URLs below messages containing only embedded image or GIF links",
+      "format": "wasm",
+      "platforms": []
     },
     "show-me-your-name": {
       "description": "Shows people's usernames next to their nicknames and display names",
@@ -650,6 +667,6 @@
       ]
     }
   },
-  "registryRev": "9772cb20bbcc9b0f99a54fd6986de5f6770503d8",
-  "version": "0.8.9"
+  "registryRev": "ad488d2a38d145c656dd084c3977d79b7f2043c1",
+  "version": "0.9.0"
 }
