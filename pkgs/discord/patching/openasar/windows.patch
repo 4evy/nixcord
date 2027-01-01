@@ -1,0 +1,35 @@
+Keep the OpenAsar preloads on their own pages and use a separate theme cache.
+
+--- a/src/utils/win.js
++++ b/src/utils/win.js
+@@ -12,12 +12,23 @@
+ 
+   const c = w.webContents;
+-  c.once('dom-ready', () => {
+-    if (oaConfig.themeSync !== false) try {
+-      c.insertCSS(JSON.parse(require('fs').readFileSync(require('path').join(require('../paths').getUserData(), 'userDataCache.json'), 'utf8')).openasarSplashCSS);
+-    } catch { }
++  if (oaConfig.themeSync !== false) {
++    c.once('dom-ready', () => require('../theme').apply(c));
++  }
++
++  // Only the intended page may use the config or splash preload
++  const url = new URL('https://cdn.openasar.dev/' + n);
++  url.searchParams.set('v', oaVersion);
++  c.setWindowOpenHandler(() => ({ action: 'deny' }));
++  c.on('will-navigate', event => event.preventDefault());
++  c.on('will-redirect', event => {
++    const next = new URL(event.url);
++    if (next.origin !== url.origin || (next.pathname !== url.pathname && next.pathname !== url.pathname + '/')) {
++      event.preventDefault();
++    }
+   });
++  w.loadURL(url.href).catch(error => {
++    if (!w.isDestroyed()) log('Window', n, error);
++  });
+ 
+-  w.loadURL('https://cdn.openasar.dev/' + n + '?v=' + oaVersion);
+-
+   return w;
+ };
+\ No newline at end of file

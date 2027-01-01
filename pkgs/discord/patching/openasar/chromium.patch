@@ -1,43 +1,28 @@
+Merge feature lists with launcher switches and load only the pinned codec.
+
 --- a/src/cmdSwitches.js
 +++ b/src/cmdSwitches.js
-@@ -3,6 +3,28 @@
+@@ -1,7 +1,4 @@
+-const { join } = require('path');
+ const { app } = require('electron');
  
- const paths = require('./paths');
- 
-+// Share the verified host pin with desktop core's renderer downloader
-+const openH264Pin = Object.freeze({
-+  version: '2.7.0',
-+  filename: 'libopenh264-2.7.0-linux64.8.so',
-+  url: 'https://ciscobinary.openh264.org/libopenh264-2.7.0-linux64.8.so.bz2',
-+  sha256: '1522f873a482923c5ec018a4415e1866898197528828c50f90fd300c94620df3'
-+});
-+
-+const enableOpenH264 = () => {
-+  const fs = require('fs');
-+  const file = join(paths.getAssetCachePath(), 'openh264', openH264Pin.filename);
-+  try {
-+    if (!fs.lstatSync(file, { throwIfNoEntry: false })?.isFile()) return;
-+    const digest = require('crypto').createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-+    if (digest !== openH264Pin.sha256) return;
-+    app.commandLine.appendSwitch('enable-libopenh264');
-+    app.commandLine.appendSwitch('openh264-library-path', file);
-+  } catch (error) {
-+    log('OpenH264', error);
-+  }
-+};
-+
+-const paths = require('./paths');
+-
  const presets = {
    'base': '--autoplay-policy=no-user-gesture-required --disable-features=WinRetrieveSuggestionsOnlyOnDemand,HardwareMediaKeyHandling,MediaSessionService,UseEcoQoSForBackgroundProcess,IntensiveWakeUpThrottling,AllowAggressiveThrottlingWithWebSocket --disable-background-timer-throttling', // Base Discord
-   'perf': `--enable-gpu-rasterization --enable-zero-copy --ignore-gpu-blocklist --enable-hardware-overlays=single-fullscreen,single-on-top,underlay --enable-features=CanvasOopRasterization,BackForwardCache:TimeToLiveInBackForwardCacheInSeconds/300/should_ignore_blocklists/true/enable_same_site/true,ThrottleDisplayNoneAndVisibilityHiddenCrossOriginIframes,UseSkiaRenderer,WebAssemblyLazyCompilation --disable-features=Vulkan --force_high_performance_gpu`, // Performance
-@@ -11,18 +33,26 @@
+@@ -11,18 +8,27 @@
  
  module.exports = () => {
-   const flags = ('base,' + (oaConfig.cmdPreset || 'perf')).split(',').reduce((a, x) => a.concat(presets[x]?.split(' ')), (oaConfig.customFlags ?? '').split(' '));
+-  const flags = ('base,' + (oaConfig.cmdPreset || 'perf')).split(',').reduce((a, x) => a.concat(presets[x]?.split(' ')), (oaConfig.customFlags ?? '').split(' '));
 -  if (process.platform === 'linux' && settings.get('openH264Enabled', true))
 -    flags.push('--enable-libopenh264', '--openh264-library-path=' + join(paths.getAssetCachePath(), 'openh264', 'libopenh264-2.7.0-linux64.8.so'));
++  const flags = (oaConfig.customFlags ?? '').split(' ');
++  for (const preset of ['base', ...(oaConfig.cmdPreset || 'perf').split(',')]) {
++    if (Object.hasOwn(presets, preset)) flags.push(...presets[preset].split(' '));
++  }
 +  if (process.platform === 'linux') {
 +    flags.push('--disable-features=WaylandWpColorManagerV1');
-+    if (settings.get('openH264Enabled', true)) enableOpenH264();
++    if (settings.get('openH264Enabled', true)) require('./openH264').enable();
 +  }
  
 -  let c = {};
@@ -47,19 +32,18 @@
 -    const [ k, v ] = x.split('=');
 -
 -    (c[k] = c[k] || []).push(v);
-+    const [ k, ...value ] = x.split('=');
-+    (c[k] ??= []).push(value.join('='));
++    const index = x.indexOf('=');
++    const name = (index < 0 ? x : x.slice(0, index)).replace(/^--/, '');
++    (c[name] ??= []).push(index < 0 ? '' : x.slice(index + 1));
    }
  
-   for (const k in c) {
+-  for (const k in c) {
 -    app.commandLine.appendSwitch(k.replace('--', ''), c[k].join(','));
-+    const name = k.replace('--', '');
++  for (const name in c) {
 +    if (name === 'enable-features' || name === 'disable-features') {
 +      const current = app.commandLine.getSwitchValue(name);
-+      if (current) c[k].unshift(current);
++      if (current) c[name].unshift(current);
 +    }
-+    app.commandLine.appendSwitch(name, c[k].join(','));
++    app.commandLine.appendSwitch(name, c[name].join(','));
    }
  };
-+
-+module.exports.openH264Pin = openH264Pin;

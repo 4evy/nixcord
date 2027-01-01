@@ -1,0 +1,58 @@
+Resolve staged modules from the versioned profile, not the writable data dir.
+
+--- a/src/paths.js
++++ b/src/paths.js
+@@ -19,5 +19,5 @@
+ exports.init = () => {
+   const appDir = 'discord' + (buildInfo.releaseChannel === 'stable' ? '' : buildInfo.releaseChannel); // Clean channel naming up later to util?
+-  userData = process.env.DISCORD_USER_DATA_DIR ?? join(app.getPath('appData'), appDir);
++  userData = join(process.env.DISCORD_USER_DATA_DIR || app.getPath('appData'), appDir);
+   userDataVersioned = join(userData, buildInfo.version);
+ 
+@@ -30,8 +30,8 @@
+   rootPath = process.platform === 'darwin' ? userData : installPath;
+ 
+-  moduleData = buildInfo.localModulesRoot != null ? buildInfo.localModulesRoot :
+-    (buildInfo.newUpdater ? join(userData, 'module_data') : join(userDataVersioned, 'modules'));
++  moduleData = join(userData, 'module_data');
+   resourcesPath = join(process.resourcesPath);
+   logPath = join(userData, 'logs');
++  require('fs').mkdirSync(logPath, { recursive: true });
+   assetCachePath = join(userData, 'discord_asset_cache');
+ 
+--- a/src/index.js
++++ b/src/index.js
+@@ -19,22 +19,13 @@
+ 
+ 
+-// Force u2QuickLoad (pre-"minified" ish)
+-const M = require('module'); // Module
++// Desktop core sends globalPaths to the preload's native module loader
++// Node no longer consults that array for main-process require calls
++const Module = require('module');
++const modules = join(paths.getUserDataVersioned(), 'modules');
++Module.globalPaths.push(modules);
+ 
+-const b = join(paths.getExeDir(), 'modules'); // Base dir
+-if (process.platform === 'win32') try {
+-  for (const m of require('fs').readdirSync(b)) M.globalPaths.unshift(join(b, m)); // For each module dir, add to globalPaths
+-} catch { log('Init', 'Failed to QS globalPaths') }
++const lookup = Module._resolveLookupPaths;
++Module._resolveLookupPaths = (request, parent) =>
++  request.startsWith('discord_') ? [modules] : lookup(request, parent);
+ 
+-// inject Module.globalPaths into resolve lookups as it was removed in Electron >=17 and Discord depend on this workaround
+-const rlp = M._resolveLookupPaths;
+-M._resolveLookupPaths = (request, parent) => {
+-  if (parent?.paths?.length > 0) parent.paths = parent.paths.concat(M.globalPaths);
+-  return rlp(request, parent);
+-};
+-
+-if (process.argv.includes('--overlay-host')) { // If overlay
+-  require('discord_overlay2/standalone_host.js'); // Start overlay
+-} else {
+-  require('./bootstrap')(); // Start bootstrap
+-}
+\ No newline at end of file
++require('./bootstrap')();
+\ No newline at end of file

@@ -1,0 +1,33 @@
+Keep Linux login entries pointed at the public launcher across upgrades.
+
+--- a/src/autoStart.js
++++ b/src/autoStart.js
+@@ -3,5 +3,5 @@
+ const { app } = require('electron');
+ 
+-const exec = app.getPath('exe');
++const exec = require('./utils/buildInfo').launcherPath || app.getPath('exe');
+ const appName = basename(exec, '.exe');
+ const desktopPath = join(app.getPath('appData'), 'autostart', app.getName() + '.desktop');
+@@ -22,5 +22,5 @@
+       fs.writeFile(desktopPath, `[Desktop Entry]
+ Type=Application
+-Exec=${exec}
++Exec=${exec} --start-inactive${settings.get('START_MINIMIZED') ? ' --start-minimized' : ''}
+ Hidden=false
+ NoDisplay=false
+@@ -53,5 +53,6 @@
+ };
+ 
+-exports.update = cb => process.platform === 'win32' ? exports.isInstalled(installed => installed ? exports.install(cb) : cb()) : cb();
++// Refresh an existing entry when the launcher moves to another store path
++exports.update = cb => exports.isInstalled(installed => installed ? exports.install(cb) : cb());
+ 
+ exports.isInstalled = cb => {
+@@ -64,5 +65,5 @@
+     case 'linux':
+       // Check autostart desktop file exists
+-      fs.access(desktopPath, fs.constants.F_OK, cb);
++      fs.access(desktopPath, fs.constants.F_OK, error => cb(!error));
+       break;
+ 

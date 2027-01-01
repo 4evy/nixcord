@@ -1,0 +1,36 @@
+Do not log private settings or overwrite unreadable or newly managed files.
+
+--- a/src/appSettings.js
++++ b/src/appSettings.js
+@@ -5,17 +5,19 @@
+     try {
+       this.store = JSON.parse(fs.readFileSync(path));
+-    } catch {
++    } catch (error) {
+       this.store = {};
++      if (error.code !== 'ENOENT') {
++        log('Settings', 'Cannot read', path, error.code ?? error.name);
++        this.readOnly = true;
++      }
+     }
+ 
+     this.path = path;
+     this.mod = this.getMod();
+-
+-    log('Settings', this.path, this.store);
+   }
+ 
+   getMod() { // Get when file was last modified
+     try {
+-      return fs.statSync(this.path).mtime.getTime();
++      return fs.statSync(this.path).mtimeMs;
+     } catch { }
+   }
+@@ -30,5 +32,6 @@
+ 
+   save() {
+-    if (this.mod && this.mod !== this.getMod()) return; // File was last modified after Settings was made, so was externally edited therefore we don't save over
++    // Activation may have created or replaced settings after startup
++    if (this.readOnly || this.mod !== this.getMod()) return;
+ 
+     try {
