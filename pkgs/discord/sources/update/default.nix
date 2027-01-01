@@ -1,4 +1,5 @@
 {
+  stdenvNoCC,
   writeShellApplication,
   cacert,
   coreutils,
@@ -13,6 +14,9 @@ writeShellApplication {
     curl
     jq
   ];
+  checkPhase = ''
+    ${stdenvNoCC.shellDryRun} "$target"
+  '';
   runtimeEnv = {
     DISCORD_BRANCHES = branch;
     SSL_CERT_FILE = "${cacert}/etc/ssl/certs/ca-bundle.crt";

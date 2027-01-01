@@ -19,6 +19,7 @@ for branch in "${branches[@]}"; do
 done
 
 # Keep the working file beside the destination so the final rename is atomic
+mkdir --parents "$(dirname "$sources")"
 work=$(mktemp --directory "${sources}.XXXXXX")
 trap 'rm --recursive --force -- "$work"' EXIT
 previous=$sources
@@ -42,6 +43,11 @@ for platform in linux osx; do
     manifests+=(--slurpfile "$key" "$work/$key.json")
   done
 done
+
+if ((${#manifests[@]} == 0)); then
+  echo "No Discord branches selected" >&2
+  exit 1
+fi
 
 jq -esS "${manifests[@]}" '
   def natural: type == "number" and . >= 0 and . == floor;

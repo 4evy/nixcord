@@ -109,3 +109,11 @@ if run; then
 fi
 [[ $(cat "$work/stderr") == 'Unknown Discord branch: unknown' ]]
 cmp "$SOURCES_JSON" "$work/original.json"
+
+export DISCORD_BRANCHES=,
+if run; then
+  echo 'Updater accepted an empty branch list' >&2
+  exit 1
+fi
+[[ $(cat "$work/stderr") == 'No Discord branches selected' ]]
+cmp "$SOURCES_JSON" "$work/original.json"

@@ -9,7 +9,14 @@
   source ? null,
 }:
 let
-  variantKey = "${if stdenvNoCC.hostPlatform.isLinux then "linux" else "osx"}-${branch}";
+  platform =
+    if stdenvNoCC.hostPlatform.isLinux then
+      "linux"
+    else if stdenvNoCC.hostPlatform.isDarwin then
+      "osx"
+    else
+      throw "discord: unsupported platform '${stdenvNoCC.hostPlatform.system}'";
+  variantKey = "${platform}-${branch}";
   selectedSource =
     if source != null then
       source
