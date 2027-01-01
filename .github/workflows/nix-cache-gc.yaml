@@ -31,3 +31,6 @@ jobs:
         with:
           version: v3.2.0
           dry-run: ${{ inputs.dry-run || false }}
+          # Keep a rollback window without pinning two weeks of superseded builds
+          grace: 1
+          push-ttl: 1
