@@ -17,7 +17,7 @@ from email.parser import HeaderParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-TAG = "nix-cache-v1"
+TAG = "nix-cache"
 KEEP = 10
 # Only vendorStaging is portable; the unpacked vendor and compiler outputs
 # differ across Linux and Darwin and belong in the native build cache

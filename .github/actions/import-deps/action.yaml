@@ -14,7 +14,7 @@ runs:
       run: |
         set -o errexit -o nounset -o pipefail
         cache="$RUNNER_TEMP/nix-deps"
-        release="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/nix-cache-v1"
+        release="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/nix-cache"
         if [[ -s "$cache/prepared" ]]; then
           nix copy --from "file://$cache" --stdin < "$cache/prepared"
         fi
