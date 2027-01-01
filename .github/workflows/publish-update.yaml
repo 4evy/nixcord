@@ -45,12 +45,6 @@ jobs:
         with:
           kind: ${{ inputs.kind }}
 
-      - uses: $/.github/actions/setup-bun
-        if: inputs.kind == 'plugins'
-        with:
-          install-dependencies: "false"
-          no-cache: "true"
-
       - uses: $/.github/actions/setup-uv
 
       - name: Describe update

@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --python 3.14 --script
 # /// script
 # requires-python = "==3.14.*"
-# dependencies = []
+# dependencies = ["msgspec==0.23.0"]
 # ///
 
 """Validate candidate pins and select the affected native builds."""
@@ -9,17 +9,21 @@
 import argparse
 import json
 import os
-import re
 import subprocess
 from pathlib import Path
+from typing import Annotated, Literal, TypedDict
 
+import msgspec
 
 LEGACY = "pkgs/discord/sources/sources.json"
 TOOLS = "pkgs/discord/patching/default.nix"
 PHOENIX = "pkgs/discord/phoenix/sources.json"
 PATCHED = "pkgs/discord/phoenix/patched-sources.json"
 PATCHER = "pkgs/discord/phoenix/patcher.json"
-UPDATE_PATHS = {"discord": (LEGACY, TOOLS, PHOENIX), "phoenix-patched": (PATCHED, PATCHER)}
+UPDATE_PATHS = {
+    "discord": (LEGACY, TOOLS, PHOENIX),
+    "phoenix-patched": (PATCHED, PATCHER),
+}
 CHANNELS = ("stable", "ptb", "canary", "development")
 RUNNERS = {
     "x86_64-linux": "ubuntu-26.04",
@@ -31,86 +35,100 @@ PHOENIX_CHANNELS = {
     system: ("development",) if system == "aarch64-linux" else CHANNELS
     for system in RUNNERS
 }
-HASH = re.compile(r"sha256(?:-[A-Za-z0-9+/]{43}=|:[0-9a-fA-F]{64})")
+
+type Hash = Annotated[
+    str, msgspec.Meta(pattern=r"^sha256(?:-[A-Za-z0-9+/]{43}=|:[0-9a-fA-F]{64})\z")
+]
+type Version = Annotated[str, msgspec.Meta(min_length=1)]
+
+
+class Download(TypedDict):
+    url: Annotated[str, msgspec.Meta(pattern=r"^https://")]
+    hash: Hash
+
+
+class Phoenix(Download):
+    version: Version
+
+
+class Module(Download):
+    version: int | float
+
+
+class Legacy(TypedDict):
+    kind: Literal["distro"]
+    version: Version
+    distro: Download
+    modules: Annotated[dict[str, Module], msgspec.Meta(min_length=1)]
+
+
+class Patcher(TypedDict):
+    rev: Annotated[str, msgspec.Meta(pattern=r"^[0-9a-f]{40}\z")]
+    hash: Hash
 
 
 def previous(path):
     return subprocess.check_output(["git", "show", f"HEAD:{path}"], text=True)
 
 
-def sources(path):
-    return json.loads(previous(path)), json.loads(Path(path).read_text())
+def sources(path, schema):
+    pins = json.loads(Path(path).read_bytes())
+    # Compare the complete records, including fields outside the required schema
+    try:
+        msgspec.convert(pins, type=schema)
+    except msgspec.ValidationError as error:
+        raise ValueError(f"{path}: {error}") from error
+    return json.loads(previous(path)), pins
 
 
-def valid_download(source):
-    return source["url"].startswith("https://") and HASH.fullmatch(source["hash"])
-
-
-def validate_sources(path, pins, keys):
-    if pins.keys() != keys:
-        raise ValueError(f"{path}: expected {sorted(keys)}, got {sorted(pins)}")
-    for key, source in pins.items():
-        valid = isinstance(source["version"], str) and source["version"]
-        if path == LEGACY:
-            valid = (
-                valid
-                and source["kind"] == "distro"
-                and valid_download(source["distro"])
-                and source["modules"]
-                and all(
-                    type(module["version"]) in (int, float) and valid_download(module)
-                    for module in source["modules"].values()
-                )
-            )
-        else:
-            valid = valid and valid_download(source)
-        if not valid:
-            raise ValueError(f"{path}: invalid source for {key}")
+def changed_sources(path, schema, channels, *, rebuild):
+    old, new = sources(path, schema)
+    keys = {
+        f"{platform}-{branch}"
+        for platform, branches in channels.items()
+        for branch in branches
+    }
+    if new.keys() != keys:
+        raise ValueError(f"{path}: expected {sorted(keys)}, got {sorted(new)}")
+    return {key for key in keys if rebuild or old.get(key) != new[key]}
 
 
 def build_matrix(kind):
     patched = kind == "phoenix-patched"
-    path = PATCHED if patched else PHOENIX
-    old, new = sources(path)
-    validate_sources(
-        path,
-        new,
-        {f"{system}-{branch}" for system, branches in PHOENIX_CHANNELS.items()
-         for branch in branches},
-    )
+    legacy = set()
+    patcher_changed = False
     if patched:
-        old_patcher, patcher = sources(PATCHER)
-        if not (
-            re.fullmatch(r"[0-9a-f]{40}", patcher["rev"])
-            and HASH.fullmatch(patcher["hash"])
-        ):
-            raise ValueError(f"{PATCHER}: invalid patcher pin")
+        old_patcher, patcher = sources(PATCHER, Patcher)
         patcher_changed = old_patcher != patcher
     else:
-        old_legacy, legacy = sources(LEGACY)
-        validate_sources(
+        legacy = changed_sources(
             LEGACY,
-            legacy,
-            {f"{platform}-{branch}" for platform in LEGACY_PLATFORM.values()
-             for branch in CHANNELS},
+            dict[str, Legacy],
+            dict.fromkeys(LEGACY_PLATFORM.values(), CHANNELS),
+            rebuild=previous(TOOLS) != Path(TOOLS).read_text(),
         )
-        tools_changed = previous(TOOLS) != Path(TOOLS).read_text()
+    phoenix = changed_sources(
+        PATCHED if patched else PHOENIX,
+        dict[str, Phoenix],
+        PHOENIX_CHANNELS,
+        rebuild=patcher_changed,
+    )
 
+    suffix = "-patched" if patched else ""
     include = []
     for system, runner in RUNNERS.items():
         targets = []
-        if not patched and system in LEGACY_PLATFORM:
-            for branch in CHANNELS:
-                key = f"{LEGACY_PLATFORM[system]}-{branch}"
-                if tools_changed or old_legacy.get(key) != legacy[key]:
-                    targets.append("discord" if branch == "stable" else f"discord-{branch}")
-        for branch in PHOENIX_CHANNELS[system]:
-            key = f"{system}-{branch}"
-            if old.get(key) != new[key] or (patched and patcher_changed):
-                package = f"discord-phoenix-{branch}"
-                if patched:
-                    package += "-patched"
-                targets.append(f"{package}.tests.desktop")
+        if platform := LEGACY_PLATFORM.get(system):
+            targets.extend(
+                "discord" if branch == "stable" else f"discord-{branch}"
+                for branch in CHANNELS
+                if f"{platform}-{branch}" in legacy
+            )
+        targets.extend(
+            f"discord-phoenix-{branch}{suffix}.tests.desktop"
+            for branch in PHOENIX_CHANNELS[system]
+            if f"{system}-{branch}" in phoenix
+        )
         if targets:
             packages = [f".#packages.{system}.{target}" for target in targets]
             if patched and system.endswith("-linux"):
@@ -122,9 +140,11 @@ def build_matrix(kind):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, suggest_on_error=True)
     parser.add_argument("kind", choices=UPDATE_PATHS)
-    parser.add_argument("--paths", action="store_true", help="Print the candidate file allowlist")
+    parser.add_argument(
+        "--paths", action="store_true", help="Print the candidate file allowlist"
+    )
     args = parser.parse_args()
     paths = UPDATE_PATHS[args.kind]
     if args.paths:
@@ -133,7 +153,7 @@ def main():
     matrix = build_matrix(args.kind)
     changed = bool(matrix["include"])
     with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-        print(f"changed={str(changed).lower()}", file=output)
+        print(f"changed={json.dumps(changed)}", file=output)
         print(f"matrix={json.dumps(matrix)}", file=output)
         print("paths<<EOF", *paths, "EOF", sep="\n", file=output)
     if not changed:

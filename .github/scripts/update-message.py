@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --python 3.14 --script
 # /// script
 # requires-python = "==3.14.*"
-# dependencies = []
+# dependencies = ["python-rapidjson==1.26"]
 # ///
 
 """Describe the final workflow payload using short subjects and concrete details.
@@ -15,9 +15,11 @@ import json
 import re
 import subprocess
 from collections import defaultdict
-from itertools import chain
+from itertools import batched, chain
 from pathlib import Path
 from textwrap import TextWrapper
+
+import rapidjson
 
 CLIENTS = {
     "equicord": "Equicord",
@@ -27,19 +29,25 @@ CLIENTS = {
 }
 
 
-def before(path):
-    entry = subprocess.check_output(
-        ["git", "ls-tree", "HEAD", "--", path],
-        stderr=subprocess.PIPE,
-        text=True,
-    )
-    if not entry:
-        return None
-    return subprocess.check_output(
-        ["git", "show", f"HEAD:{path}"],
-        stderr=subprocess.PIPE,
-        text=True,
-    )
+def changes(paths):
+    """Expand pathspecs once, including additions not yet in the index."""
+
+    def names(*args):
+        data = subprocess.check_output(["git", *args, "-z", "--", *paths], text=True)
+        return data.split("\0")[:-1]
+
+    tracked = names("diff", "--name-status", "--no-renames", "HEAD")
+    statuses = {path: status for status, path in batched(tracked, 2, strict=True)}
+    for path in names("ls-files", "--others", "--exclude-standard"):
+        statuses[path] = "M" if path in statuses else "A"
+    for path, status in sorted(statuses.items()):
+        old = (
+            None
+            if status == "A"
+            else subprocess.check_output(["git", "show", f"HEAD:{path}"], text=True)
+        )
+        new = None if status == "D" else Path(path).read_text()
+        yield path, old, new
 
 
 def assignment(source, name):
@@ -68,11 +76,9 @@ def delta(left, right):
     )
 
 
-def describe_entries(left, right, noun):
+def describe_entries(changes, noun):
     parts = []
-    for verb, names in zip(
-        ("add", "remove", "update"), delta(left, right), strict=True
-    ):
+    for verb, names in zip(("add", "remove", "update"), changes, strict=True):
         if names:
             plural = "entries" if noun == "entry" else noun + "s"
             parts.append(
@@ -119,6 +125,7 @@ def message(scope, subject, lines):
 
 
 def metadata_summary(path, old, new):
+    stem = Path(path).stem
     label = {
         "deprecated": "Deprecations",
         "migrations": "Migrations",
@@ -126,14 +133,15 @@ def metadata_summary(path, old, new):
         "shared": "Shared plugin options",
         "equicord": "Equicord options",
         "vencord": "Vencord options",
-    }.get(Path(path).stem, path)
+    }.get(stem, path)
     left, right = json.loads(old), json.loads(new)
-    grouped = Path(path).stem in {"deprecated", "migrations", "parse-rules"}
+    grouped = stem in {"deprecated", "migrations", "parse-rules"}
     if grouped:
         left, right = grouped_entries(left), grouped_entries(right)
-    added, removed, changed = delta(left, right)
+    changes = delta(left, right)
+    added, removed, changed = changes
     if (
-        Path(path).stem == "deprecated"
+        stem == "deprecated"
         and changed
         and not added
         and not removed
@@ -141,8 +149,7 @@ def metadata_summary(path, old, new):
             isinstance(left[key], dict)
             and isinstance(right[key], dict)
             and left[key].get("date") != right[key].get("date")
-            and {k: v for k, v in left[key].items() if k != "date"}
-            == {k: v for k, v in right[key].items() if k != "date"}
+            and left[key] | {"date": None} == right[key] | {"date": None}
             for key in changed
         )
     ):
@@ -158,7 +165,7 @@ def metadata_summary(path, old, new):
             )
         return subject, lines
     noun = "entry" if grouped else "plugin"
-    detail = describe_entries(left, right, noun)
+    detail = describe_entries(changes, noun)
     subject = f"refresh {label[0].lower() + label[1:]}"
     if label.startswith(("Equicord", "Vencord")):
         subject = f"refresh {label}"
@@ -167,37 +174,27 @@ def metadata_summary(path, old, new):
 
 def lock_summary(old, new):
     try:
+        mode = rapidjson.PM_COMMENTS | rapidjson.PM_TRAILING_COMMAS
         left, right = (
-            json.loads(
-                subprocess.check_output(
-                    [
-                        "bun",
-                        "--eval",
-                        "process.stdout.write(JSON.stringify(Bun.JSONC.parse(await Bun.stdin.text())))",
-                    ],
-                    input=content,
-                    text=True,
-                )
-            )
+            rapidjson.loads(content, parse_mode=mode, allow_nan=False)
             for content in (old, new)
         )
-    except (json.JSONDecodeError, subprocess.CalledProcessError):
+    except rapidjson.JSONDecodeError:
         return "refresh Bun lockfile", ["Bun lockfile: update contents"]
     # Bun records packages separately from workspace manifests
     old_packages, new_packages = (
         {path or "(root)": entry for path, entry in data.pop("packages", {}).items()}
         for data in (left, right)
     )
-    added, removed, changed = delta(old_packages, new_packages)
+    changes = delta(old_packages, new_packages)
+    added, removed, changed = changes
     if len(removed) == 1 and not added and not changed and left == right:
         subject = f"remove {removed[0]} from Bun lockfile"
         if len(f"plugins: {subject}") <= 72:
             return subject, [f"Bun lockfile: remove {removed[0]}"]
     lines = []
-    if added or removed or changed:
-        lines.append(
-            "Bun lockfile: " + describe_entries(old_packages, new_packages, "package")
-        )
+    if any(changes):
+        lines.append("Bun lockfile: " + describe_entries(changes, "package"))
     settings = sorted(
         k for k in left.keys() | right.keys() if left.get(k) != right.get(k)
     )
@@ -256,11 +253,9 @@ def package_summary(client, old, new):
     return "dependencies", subject, [f"{label}: refresh {join_names(labels)}"]
 
 
-def plugin_message(paths):
+def plugin_message(files):
     summaries, clients = [], []
-    for path in paths:
-        old = before(path)
-        new = Path(path).read_text() if Path(path).is_file() else None
+    for path, old, new in files:
         if old is None or new is None:
             action = "add" if new is not None else "remove"
             summaries.append(
@@ -297,8 +292,7 @@ def plugin_message(paths):
                     lines.append(
                         f"{label}: "
                         + describe_entries(
-                            old_requirements or {},
-                            new_requirements or {},
+                            delta(old_requirements or {}, new_requirements or {}),
                             "requirement",
                         )
                     )
@@ -330,11 +324,16 @@ def plugin_message(paths):
                     ],
                 )
             )
-        elif path in ("pkgs/moonlight/catalog.json", "pkgs/sunbird/plugins/catalog.json"):
+        elif path in (
+            "pkgs/moonlight/catalog.json",
+            "pkgs/sunbird/plugins/catalog.json",
+        ):
             name = "Moonlight" if path.startswith("pkgs/moonlight/") else "Sunbird"
             left, right = json.loads(old), json.loads(new)
             version = right["version"]
-            detail = describe_entries(left["plugins"], right["plugins"], "plugin")
+            detail = describe_entries(
+                delta(left["plugins"], right["plugins"]), "plugin"
+            )
             subject = f"refresh {name} plugin catalog v{version}"
             if left["version"] != version:
                 subject = f"update {name} plugin catalog to v{version}"
@@ -343,7 +342,7 @@ def plugin_message(paths):
         elif path == "pkgs/sunbird/phoenix-sources.json":
             left, right = json.loads(old), json.loads(new)
             subject = "refresh Sunbird's Discord Phoenix hosts"
-            detail = describe_entries(left, right, "host")
+            detail = describe_entries(delta(left, right), "host")
             summaries.append(("configuration", subject, [f"Sunbird: {detail}"]))
         elif path == "pkgs/sunbird/runtime-version":
             subject = "refresh Sunbird runtime version"
@@ -351,6 +350,8 @@ def plugin_message(paths):
             summaries.append(("configuration", subject, [detail]))
         else:
             summaries.append(("other", f"update {path}", [f"Update {path}"]))
+    if not summaries:
+        return message("plugins", "no changes", [])
     summaries.sort(
         key=lambda summary: {
             "package": 0,
@@ -401,14 +402,14 @@ def channel_names(channel, phoenix):
     return f"{platform} {release}", release
 
 
-def discord_message(kind, paths):
+def discord_message(kind, files):
     lines, versions, channels = [], [], []
     patch_tools_changed = False
     patcher_changed = False
-    for path in paths:
+    for path, before, after in files:
         if path == "pkgs/discord/patching/default.nix":
             patch_tools_changed = True
-            hashes = hash_summary(before(path) or "", Path(path).read_text())
+            hashes = hash_summary(before or "", after)
             lines.append(
                 "Discord patch tools: refresh "
                 + ("Bun dependency hash" if hashes else "package definition")
@@ -416,7 +417,7 @@ def discord_message(kind, paths):
             continue
         if path == "pkgs/discord/phoenix/patcher.json":
             patcher_changed = True
-            left, right = json.loads(before(path)), json.loads(Path(path).read_text())
+            left, right = json.loads(before), json.loads(after)
             if left["rev"] != right["rev"]:
                 lines.append(
                     f"Phoenix patcher: revision {left['rev'][:12]} -> {right['rev'][:12]}"
@@ -424,8 +425,8 @@ def discord_message(kind, paths):
             else:
                 lines.append("Phoenix patcher: refresh source pin")
             continue
-        old = json.loads(before(path) or "{}")
-        new = json.loads(Path(path).read_text()) if Path(path).is_file() else {}
+        old = json.loads(before or "{}")
+        new = json.loads(after) if after is not None else {}
         for channel in sorted(old.keys() | new.keys()):
             left, right = old.get(channel), new.get(channel)
             if left == right:
@@ -442,7 +443,10 @@ def discord_message(kind, paths):
                 versions.append((label, right.get("version")))
                 details.append(f"{left.get('version')} -> {right.get('version')}")
             else:
-                old_download, new_download = left.get("distro", left), right.get("distro", right)
+                old_download, new_download = (
+                    left.get("distro", left),
+                    right.get("distro", right),
+                )
                 for key, name in (("url", "URL"), ("hash", "hash")):
                     if old_download.get(key) != new_download.get(key):
                         details.append(f"refresh download {name}")
@@ -460,13 +464,17 @@ def discord_message(kind, paths):
             lines.append(f"{label}: {'; '.join(details) or 'refresh source metadata'}")
         if old == new:
             lines.append("Reformat Discord source metadata")
+    if not lines:
+        return message(kind, "no changes", [])
     if len(versions) == 1:
         subject = f"update {versions[0][0]} to {versions[0][1]}"
     elif len(channels) == 1:
         subject = f"refresh {channels[0][0]} sources"
     elif channels:
         releases = sorted({release for _, release in channels}, key=str.lower)
-        subject = ("update " if versions else "refresh ") + join_names(releases) + " sources"
+        subject = (
+            ("update " if versions else "refresh ") + join_names(releases) + " sources"
+        )
     elif patcher_changed:
         subject = "refresh Phoenix patcher"
     elif patch_tools_changed:
@@ -479,31 +487,15 @@ def discord_message(kind, paths):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, suggest_on_error=True)
     parser.add_argument("kind", choices=("plugins", "discord", "phoenix-patched"))
     parser.add_argument("paths", nargs="+")
     args = parser.parse_args()
-    # Resolve pathspecs through Git so directory inputs describe only changed
-    # files, including additions and deletions, rather than the directory itself
-    paths = set()
-    for command in (
-        ["git", "diff", "--name-only", "--no-renames", "-z", "HEAD", "--"],
-        ["git", "ls-files", "--others", "--exclude-standard", "-z", "--"],
-    ):
-        paths.update(
-            path
-            for path in subprocess.check_output(command + args.paths, text=True).split(
-                "\0"
-            )
-            if path
-        )
-    if not paths:
-        print(json.dumps({"headline": f"{args.kind}: no changes", "body": ""}))
-        return
+    files = changes(args.paths)
     result = (
-        plugin_message(sorted(paths))
+        plugin_message(files)
         if args.kind == "plugins"
-        else discord_message(args.kind, sorted(paths))
+        else discord_message(args.kind, files)
     )
     print(json.dumps(result))
 
