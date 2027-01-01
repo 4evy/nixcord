@@ -49,6 +49,7 @@ jobs:
           cache-native: ${{ inputs.export-packages && matrix.partition != 'modules' }}
 
       - uses: $/.github/actions/import-deps
+        if: matrix.partition != 'modules'
 
       - name: Build native flake partition
         env:

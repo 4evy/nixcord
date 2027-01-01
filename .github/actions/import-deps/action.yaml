@@ -9,13 +9,8 @@ runs:
         name: nix-deps
         path: ${{ runner.temp }}/nix-deps
 
-    - name: Make prepared stores available on demand
+    - name: Restore matching release assets and enable the local cache
       shell: bash
-      run: |
-        set -o errexit -o nounset -o pipefail
-        cache="$RUNNER_TEMP/nix-deps"
-        # A cached client may need none of its build dependencies
-        # The release is already a substituter, add just this run's misses
-        if [[ -s "$cache/prepared" ]]; then
-          echo "extra-substituters = file://$cache?priority=20" > "$RUNNER_TEMP/prepared.conf"
-        fi
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: bash "$GITHUB_ACTION_PATH/restore.sh"

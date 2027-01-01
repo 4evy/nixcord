@@ -46,7 +46,6 @@ runs:
         # Hestia prepends its private config and only installs a hook for writers
         config=${NIX_USER_CONF_FILES%%:*}
         [[ "$config" == "$RUNNER_TEMP/"*/nix.conf ]]
-        echo "include $GITHUB_WORKSPACE/nix/cache.conf" >> "$config"
         echo "!include $RUNNER_TEMP/prepared.conf" >> "$config"
         dir=${config%/*}
         if [[ -x "$dir/post-build-hook" ]]; then
