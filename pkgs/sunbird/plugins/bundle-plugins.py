@@ -46,8 +46,8 @@ Manifest = TypedDict(
         "min-sunbird": str | None,
         "min-discord": str | None,
         "enabled": bool | None,
-        "restart": bool,
-        "platform": str | list[str],
+        "restart": bool | None,
+        "platform": str | list[str] | None,
     },
     total=False,
 )
@@ -87,7 +87,7 @@ def javascript(data: bytes) -> str:
             pass
         else:
             raise ValueError("expected JavaScript, got JSON")
-    subprocess.run(CHECK_JAVASCRIPT, input=data, check=True)
+    subprocess.run(CHECK_JAVASCRIPT, input=source.encode("utf-8"), check=True)
     return source
 
 
@@ -97,10 +97,14 @@ def wasm(data: bytes) -> str:
     subprocess.run(VALIDATE_WASM, input=data, check=True)
     # The SDK writes the manifest inside a core module nested in the component
     sections = subprocess.check_output(DUMP_SECTIONS, input=data)
-    manifest = MANIFEST_SECTION.search(sections)
-    if not manifest:
-        raise ValueError("missing Sunbird plugin manifest")
-    start, end = (int(offset, 16) for offset in manifest.groups())
+    manifests = list(MANIFEST_SECTION.finditer(sections))
+    if len(manifests) != 1:
+        raise ValueError(
+            f"expected one Sunbird plugin manifest, found {len(manifests)}"
+        )
+    start, end = (int(offset, 16) for offset in manifests[0].groups())
+    if not (0 <= start <= end <= len(data)):
+        raise ValueError("Sunbird plugin manifest section offsets out of bounds")
     msgspec.json.decode(memoryview(data)[start:end], type=Manifest)
     return base64.standard_b64encode(data).decode("ascii")
 
@@ -126,9 +130,9 @@ def main() -> None:
     try:
         files: object = json.load(sys.stdin, object_pairs_hook=plugin_files)
         if not isinstance(files, dict):
-            raise ValueError("expected a JSON object mapping plugin names to paths")
+            raise TypeError("expected a JSON object mapping plugin names to paths")
         bundle = dict(encode_plugin(name, path) for name, path in files.items())
-    except (OSError, ValueError, RecursionError) as error:
+    except (OSError, TypeError, ValueError, RecursionError) as error:
         sys.exit(f"sunbird: {error}")
     json.dump(bundle, sys.stdout, separators=(",", ":"))
 

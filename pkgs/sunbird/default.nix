@@ -34,7 +34,7 @@ in
   cargoArtifacts ? null,
   extraPatches ? [ ],
   phoenixSources ? lib.trivial.importJSON ./phoenix-sources.json,
-  phoenixSource ? phoenixSources.${stdenv.hostPlatform.system},
+  phoenixSource ? phoenixSources.${stdenv.hostPlatform.system} or null,
   runtimeVersion ? lib.strings.fileContents ./runtime-version,
   pluginCatalog ? callPackage ./plugins/catalog.nix { },
 }:
@@ -56,8 +56,8 @@ buildLoader (finalAttrs: {
 
   patches = [
     ./external-launcher.patch
+    ./darwin-pulley.patch
   ]
-  ++ lib.lists.optional isDarwin ./darwin-pulley.patch
   ++ extraPatches;
   patchFlags = [
     "-p1"
@@ -87,7 +87,9 @@ buildLoader (finalAttrs: {
     expiryPatcher = rustPlatform.buildRustPackage {
       pname = "phoenix-patch-expiry";
       inherit (finalAttrs) version src cargoDeps;
+      strictDeps = true;
       nativeBuildInputs = lib.lists.optional isLinux clang;
+      env.RUSTFLAGS = "--remap-path-prefix=${finalAttrs.cargoDeps}=vendor";
       postPatch = ''
         install -Dm644 ${./patch-expiry.rs} crates/sigs/src/bin/phoenix-patch-expiry.rs
       '';
@@ -123,6 +125,27 @@ buildLoader (finalAttrs: {
         package = finalAttrs.finalPackage;
         runtimeVersion = finalAttrs.env.SUNBIRD_VERSION;
       };
+      with-plugins =
+        let
+          registryPlugin = lib.lists.findFirst (
+            name: finalAttrs.passthru.pluginInfo.${name} ? registry
+          ) null (builtins.attrNames finalAttrs.passthru.pluginInfo);
+          bomJs = (
+            callPackage (
+              { runCommandLocal }:
+              runCommandLocal "bom-plugin.js" { } ''
+                printf '\xef\xbb\xbfconst ok = true;\n' > "$out"
+              ''
+            ) { }
+          );
+          bundled = finalAttrs.finalPackage.withPlugins (
+            p: lib.lists.optional (registryPlugin != null) p.${registryPlugin} ++ [ bomJs ]
+          );
+        in
+        callPackage ./test-library.nix {
+          package = bundled;
+          runtimeVersion = finalAttrs.env.SUNBIRD_VERSION;
+        };
       phoenix-desktop =
         (callPackage ../discord/phoenix { sunbird = finalAttrs.finalPackage; }).tests.desktop;
     };

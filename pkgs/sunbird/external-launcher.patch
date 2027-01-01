@@ -14,13 +14,17 @@ Discord (for example for Safe Mode or restart-required plugins).
           log::info!(
 --- a/crates/ui-desktop/src/lib.rs
 +++ b/crates/ui-desktop/src/lib.rs
-@@ -610,22 +610,31 @@
+@@ -610,22 +610,35 @@
  /// The installed Sunbird launcher, when there is one.
  #[must_use]
  pub fn launcher() -> Option<PathBuf> {
 -   Os::launcher()
 +   std::env::var_os("SUNBIRD")
 +      .map(PathBuf::from)
++      .filter(|path| {
++         !path.components().any(|c| matches!(c, std::path::Component::ParentDir))
++      })
++      .and_then(|path| std::fs::canonicalize(path).ok())
 +      .filter(|path| path.starts_with(env!("NIX_STORE")))
 +      .filter(|path| {
 +         if cfg!(target_os = "macos") {

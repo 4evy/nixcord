@@ -54,16 +54,18 @@ let
       }
       ''
         mkdir -p "$out"
-        tar -xzf ${archive} -C "$out" -- ${lib.strings.escapeShellArgs siteFiles}
+        ${lib.strings.optionalString (siteFiles != [ ]) ''
+          tar -xzf ${archive} -C "$out" -- ${lib.strings.escapeShellArgs siteFiles}
+        ''}
       '';
   plugins = lib.attrsets.mapAttrs (
     name: plugin:
     if plugin ? registry then
-      toString (fetchurl {
+      fetchurl {
         name = "${name}-${plugin.registry.version}.wasm";
         urls = map (origin: "${origin}/${name}/${plugin.registry.version}/plugin.wasm") origins;
         inherit (plugin.registry) hash;
-      })
+      }
     else
       "${site}/${file name plugin}"
   ) pluginInfo;

@@ -1,14 +1,17 @@
 {
   lib,
   callPackage,
+  cctools,
   python314,
   quickjs-ng,
+  rcodesign,
   runCommandLocal,
   stdenvNoCC,
   sunbird,
   wasm-tools,
 }:
 let
+  inherit (stdenvNoCC.hostPlatform) isDarwin;
   libraryPath =
     sunbird.libraryPath or "lib/libphoenix${stdenvNoCC.hostPlatform.extensions.sharedLibrary}";
   python = python314.withPackages (ps: [ ps.msgspec ]);
@@ -23,9 +26,19 @@ let
       )
     else
       let
+        srcPath = "${src}";
+        matched = lib.lists.findFirst (name: "${available.${name}}" == srcPath) null (
+          builtins.attrNames available
+        );
         file = if lib.attrsets.isDerivation src then src.name else baseNameOf src;
-        stem = builtins.match "(.*)\\.(js|wasm)" file;
-        name = if stem == null then file else builtins.head stem;
+        stem = builtins.match "(.*)\\.([Jj][Ss]|[Ww][Aa][Ss][Mm])" file;
+        name =
+          if matched != null then
+            matched
+          else if stem == null then
+            file
+          else
+            builtins.head stem;
       in
       lib.attrsets.nameValuePair (builtins.unsafeDiscardStringContext name) src;
 
@@ -75,9 +88,14 @@ let
     else
       runCommandLocal "${sunbird.name}-with-plugins"
         {
+          nativeBuildInputs = lib.lists.optionals isDarwin [
+            cctools
+            rcodesign
+          ];
           meta = sunbird.meta or { };
           passthru =
             builtins.intersectAttrs {
+              expiryPatcher = null;
               phoenixSource = null;
               pluginInfo = null;
               pluginCatalog = null;
@@ -94,6 +112,11 @@ let
           mkdir -p "$out/lib"
           # Sunbird locates the bundle next to its loaded library, not a symlink
           cp --reflink=auto ${sunbird}/${libraryPath} "$out/${libraryPath}"
+          ${lib.strings.optionalString isDarwin ''
+            chmod u+w "$out/${libraryPath}"
+            install_name_tool -id "$out/${libraryPath}" "$out/${libraryPath}"
+            rcodesign sign --config-file /dev/null "$out/${libraryPath}"
+          ''}
           cp --reflink=auto ${pluginBundle} "$out/lib/libplm.plugins.so"
         '';
 in

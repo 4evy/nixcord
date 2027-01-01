@@ -97,14 +97,12 @@ writeShellApplication {
     IFS=$'\t' read -r version digest <<<"$release"
     catalog=$dir/plugins/catalog.json
     hash=$(nix hash convert --hash-algo sha256 --to sri "$digest")
-    site=$catalog
-    if ! jq -es --arg version "$version" --arg hash "$hash" \
-      'length == 1 and .[0].version == $version and .[0].hash == $hash' "$catalog" >/dev/null; then
-      archive=$(nix store prefetch-file --json --expected-hash "$hash" \
-        "https://github.com/sunbird-tools/sunbird/releases/download/v$version/site.tar.gz")
-      site=$work/site.json
-      tar -xOf "$(jq -er .storePath <<<"$archive")" plugins/index.json > "$site"
-    fi
+    # Always read the hash-verified site index so previously shadowed archive
+    # plugins are not lost if a registry entry is later removed
+    archive=$(nix store prefetch-file --json --expected-hash "$hash" \
+      "https://github.com/sunbird-tools/sunbird/releases/download/v$version/site.tar.gz")
+    site=$work/site.json
+    tar -xOf "$(jq -er .storePath <<<"$archive")" plugins/index.json > "$site"
 
     # Pages can drop old releases. Pin the index and its Wasm to one snapshot
     git clone --quiet --single-branch --no-checkout \
