@@ -88,6 +88,11 @@ in
     };
     streamerModeDetection = lib.options.mkEnableOption "streamer mode detection";
     rpcServer = lib.options.mkEnableOption "RPC server";
+    rpcPort = lib.options.mkOption {
+      type = lib.types.port;
+      default = 1337;
+      description = "Port for Dorion's integrated RPC server.";
+    };
     rpcProcessScanner = mkEnableTrueOption "the RPC process scanner";
     rpcIpcConnector = mkEnableTrueOption "the RPC IPC connector";
     rpcWebsocketConnector = mkEnableTrueOption "the RPC WebSocket connector";

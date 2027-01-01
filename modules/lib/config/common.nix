@@ -265,6 +265,23 @@ let
     setupDorionVencordSettings = import ../activation.nix {
       inherit lib pkgs;
       inherit (cfg) homeDirectory;
+      # Only search within one profile, including when extraSettings overrides it
+      dorionProfile =
+        let
+          name = dorionSettings.profile;
+        in
+        if
+          builtins.isString name
+          && !builtins.elem name [
+            ""
+            "."
+            ".."
+          ]
+          && !lib.strings.hasInfix "/" name
+        then
+          name
+        else
+          "default";
       dorionVencordSettings = baseConfigs.vencord;
     };
   };

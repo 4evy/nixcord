@@ -2,6 +2,7 @@
   lib,
   pkgs,
   homeDirectory,
+  dorionProfile ? "default",
   dorionVencordSettings,
 }:
 let
@@ -28,7 +29,7 @@ in
       if isDarwin then
         "${homeDirectory}/Library/WebKit/com.spikehd.dorion/WebsiteData/Default"
       else
-        "${homeDirectory}/.local/share/dorion/profiles/default/webdata/localstorage"
+        "${homeDirectory}/.local/share/dorion/profiles/${dorionProfile}/webdata/localstorage"
     )
   }
 
