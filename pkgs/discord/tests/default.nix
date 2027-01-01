@@ -10,6 +10,8 @@ in
 {
   discord-install = check ./install.nix;
   discord-launcher = check ./launcher.nix;
+  discord-module-staging = check ./staging.nix;
+  discord-update-sources = check ./sources.nix;
 }
 //
   lib.attrsets.optionalAttrs
@@ -17,7 +19,3 @@ in
     {
       discord-package-arguments = check ./arguments.nix;
     }
-// lib.attrsets.optionalAttrs stdenv.hostPlatform.isLinux {
-  discord-linux-scripts = check ./staging.nix;
-  discord-update-sources = check ./sources.nix;
-}

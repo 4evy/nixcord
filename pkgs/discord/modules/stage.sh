@@ -40,6 +40,9 @@ for path in "$modules_dir"/discord_*; do
   fi
 done
 
+# Remove any staging directory left behind by a killed process
+rm --recursive --force "$modules_dir"/.stage.*
+
 # The loader requires real files inside the registered root. A changed store
 # path invalidates all copies, including same-version patch or mod changes
 previous=
@@ -49,7 +52,8 @@ fi
 work=$(mktemp --directory "$modules_dir/.stage.XXXXXX")
 trap 'rm --recursive --force "$work"' EXIT
 changed=false
-for module in ${DISCORD_STAGED_MODULES:-}; do
+read -r -a modules <<<"${DISCORD_STAGED_MODULES:-}"
+for module in "${modules[@]}"; do
   dest="$modules_dir/$module"
   if [[ "$previous" == "$store_modules" && -d "$dest" && ! -L "$dest" ]]; then
     # Directory timestamps also catch removed files. Never trust a new symlink

@@ -1,6 +1,6 @@
 { pkgs }:
 
-pkgs.runCommand "discord-linux-scripts-check"
+pkgs.runCommand "discord-module-staging-check"
   {
     nativeBuildInputs = [
       pkgs.jq
@@ -32,7 +32,8 @@ pkgs.runCommand "discord-linux-scripts-check"
     export DISCORD_USER_DATA_DIR="$PWD/linux-user-data"
     linux_config="$DISCORD_USER_DATA_DIR/discord"
     linux_modules="$linux_config/1.0.0/modules"
-    mkdir --parents "$linux_modules/discord_old" "$linux_modules/discord_krisp"
+    mkdir --parents "$linux_modules/discord_old" "$linux_modules/discord_krisp" "$linux_modules/.stage.orphan"
+    printf 'stale\n' > "$linux_modules/.stage.orphan/leftover"
     printf 'old\n' > "$linux_modules/discord_old/index.js"
     ln -s "$PWD/removed-store-path" "$linux_modules/discord_removed"
     mkdir "$linux_modules/pending"
@@ -48,6 +49,7 @@ pkgs.runCommand "discord-linux-scripts-check"
     done
     grep --fixed-strings --line-regexp 'store core' "$linux_modules/discord_desktop_core/index.js"
     test ! -e "$linux_modules/discord_old"
+    test ! -e "$linux_modules/.stage.orphan"
     check_staged_voice "$linux_modules"
     test ! -L "$linux_modules/discord_removed"
     test ! -e "$linux_modules/pending/discord_removed-2.zip"
