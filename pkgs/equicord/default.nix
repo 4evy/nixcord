@@ -1,12 +1,7 @@
-{
-  callPackage,
-  fetchFromGitHub,
-  buildWebExtension ? false,
-}:
-(callPackage ../build-client-mod/build-client-mod.nix { }) {
+import ../build-client-mod/build-client-mod.nix {
   pname = "equicord";
   version = "1.15.23.4-unstable-2026-12-31";
-  src = fetchFromGitHub {
+  source = {
     owner = "Equicord";
     repo = "Equicord";
     rev = "47f43a596c07a44da8d99e457960f0e705c2e516";
@@ -14,7 +9,6 @@
   };
   patches = [ ./equicord-content-warning-settings.patch ];
   bunDepsHash = "sha256-3dWh+b6ALnDpQdvwckkMwsecDkevkUU+saumisCXnpc=";
-  inherit buildWebExtension;
   bunLock = ./bun.lock;
   # Upstream nests desktop and browser artifacts inside dist/
   browserDir = "dist/browser";
