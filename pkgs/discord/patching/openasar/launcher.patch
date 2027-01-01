@@ -1,0 +1,105 @@
+diff --git a/src/autoStart.js b/src/autoStart.js
+index 4e4311950c..2bfa2225af 100644
+--- a/src/autoStart.js
++++ b/src/autoStart.js
+@@ -2,7 +2,7 @@
+ const { join, basename, dirname } = require('path');
+ const { app } = require('electron');
+ 
+-const exec = app.getPath('exe');
++const exec = require('./utils/buildInfo').launcherPath;
+ const appName = basename(exec, '.exe');
+ const desktopPath = join(app.getPath('appData'), 'autostart', app.getName() + '.desktop');
+ 
+@@ -21,7 +21,7 @@
+       fs.mkdirSync(dirname(desktopPath), { recursive: true });
+       fs.writeFile(desktopPath, `[Desktop Entry]
+ Type=Application
+-Exec=${exec}
++Exec=${exec} --start-inactive${settings.get('START_MINIMIZED') ? ' --start-minimized' : ''}
+ Hidden=false
+ NoDisplay=false
+ Name=${basename(exec)}
+@@ -63,7 +63,7 @@
+ 
+     case 'linux':
+       // Check autostart desktop file exists
+-      fs.access(desktopPath, fs.constants.F_OK, cb);
++      fs.access(desktopPath, fs.constants.F_OK, error => cb(!error));
+       break;
+ 
+     default:
+diff --git a/src/config/index.js b/src/config/index.js
+index 69221d1516..e79a993a6a 100644
+--- a/src/config/index.js
++++ b/src/config/index.js
+@@ -1,11 +1,16 @@
+ const { ipcMain, app, shell } = require('electron');
+ 
+ ipcMain.on('DISCORD_UPDATED_QUOTES', (e, c) => {
+-  if (c === 'o') exports.open();
++  const main = require('electron').BrowserWindow.fromId(global.mainWindowId);
++  if (c === 'o' && e.sender === main?.webContents) exports.open();
+ });
+ 
+ const restart = () => {
+-  app.relaunch();
++  process.env.NIXCORD_RELAUNCH = '1';
++  app.relaunch({
++    execPath: require('../utils/buildInfo').launcherPath,
++    args: process.argv.slice(1)
++  });
+   app.exit(0);
+ };
+ 
+@@ -19,6 +24,7 @@
+   }, 'config');
+ 
+   win.on('closed', () => {
++    for (const [channel, listener] of listeners) ipcMain.off(channel, listener);
+     win = null;
+   });
+ 
+@@ -27,28 +33,33 @@
+   settings.set('openasar', config);
+   settings.save();
+ 
+-  ipcMain.on('cs', (e, c) => {
+-    if (typeof c === 'string') {
+-      global.oaVersion = c + '-';
+-      require('../asarUpdate')().then(restart);
+-      return;
+-    }
++  const listeners = new Map();
++  const on = (channel, handler) => {
++    const listener = (event, ...args) => {
++      if (event.sender === win.webContents) handler(event, ...args);
++    };
++    listeners.set(channel, listener);
++    ipcMain.on(channel, listener);
++  };
++
++  on('cs', (e, c) => {
++    if (typeof c === 'string') return; // Nix owns channel changes
+ 
+     config = c;
+     settings.set('openasar', config);
+     settings.save();
+   });
+ 
+-  ipcMain.on('cg', e => {
++  on('cg', e => {
+     e.returnValue = config;
+   });
+ 
+-  ipcMain.on('cr', () => {
++  on('cr', () => {
+     settings.save();
+     restart();
+   });
+ 
+-  ipcMain.on('of', () => {
++  on('of', () => {
+     shell.openPath(require('../paths').getUserData() + '/settings.json');
+   });
+ };

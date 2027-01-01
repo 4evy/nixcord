@@ -82,7 +82,16 @@ let
   patchTools = callPackage ./patching { };
 
   patchedOpenasar = openasar.overrideAttrs (old: {
-    patches = (old.patches or [ ]) ++ [ ./patching/openasar.patch ];
+    patches = (old.patches or [ ]) ++ [
+      ./patching/openasar/desktop-core.patch
+      ./patching/openasar/launcher.patch
+      ./patching/openasar/renderer.patch
+    ];
+    # Nixpkgs first updates the codec filename and removes EnableDrDc
+    postPatch = (old.postPatch or "") + ''
+      patch -p1 --fuzz=0 < ${./patching/openasar/chromium.patch}
+      rm src/updater/moduleUpdater.js src/firstRun.js src/asarUpdate.js
+    '';
   });
 in
 assert lib.asserts.assertMsg (lib.meta.availableOn stdenv.hostPlatform {

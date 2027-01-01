@@ -1,0 +1,567 @@
+diff --git a/src/Constants.js b/src/Constants.js
+index b0addb28fb..a3e50b33d2 100644
+--- a/src/Constants.js
++++ b/src/Constants.js
+@@ -15,7 +15,6 @@
+   APP_PROTOCOL: p,
+   API_ENDPOINT: settings.get('API_ENDPOINT') || (d + '/api'),
+   NEW_UPDATE_ENDPOINT: settings.get('NEW_UPDATE_ENDPOINT') || 'https://updates.discord.com/',
+-  UPDATE_ENDPOINT: settings.get('UPDATE_ENDPOINT') || (d + '/api'),
+-  USE_RUST_BSPATCH: settings.get('USE_RUST_BSPATCH') || process.platform === 'darwin' || process.platform === 'linux',
+-  USE_NEW_UPDATER: settings.get('USE_NEW_UPDATER') || process.platform === 'win32' || process.platform === 'linux'
++  ALLOW_OPTIONAL_UPDATES: false,
++  LOG_LEVEL: settings.get('LOG_LEVEL', 'info')
+ };
+diff --git a/src/bootstrap.js b/src/bootstrap.js
+index a47147fd4f..60d8cd8458 100644
+--- a/src/bootstrap.js
++++ b/src/bootstrap.js
+@@ -2,7 +2,7 @@
+ const { readFileSync } = require('fs');
+ const { join } = require('path');
+ 
+-if (!settings.get('enableHardwareAcceleration', true)) app.disableHardwareAcceleration();
++if (process.platform !== 'darwin' && !settings.get('enableHardwareAcceleration', true)) app.disableHardwareAcceleration();
+ process.env.PULSE_LATENCY_MSEC = process.env.PULSE_LATENCY_MSEC ?? 30;
+ 
+ const buildInfo = require('./utils/buildInfo');
+@@ -18,52 +18,52 @@ get: (target, prop) => {
+   app.setName(app.getName() + '-' + buildInfo.releaseChannel);
+ }
+ 
+-const fatal = e => log('Fatal', e);
+ process.on('uncaughtException', console.error);
+ 
+ const splash = require('./splash');
+ const updater = require('./updater/updater');
+-const moduleUpdater = require('./updater/moduleUpdater');
+ const autoStart = require('./autoStart');
+ 
++const extractUrl = args => args.find(arg => arg.toLowerCase().startsWith('discord://'));
++let initialUrl = extractUrl(process.argv);
+ let desktopCore;
++
+ const startCore = () => {
+-  if (oaConfig.js || oaConfig.css) session.defaultSession.webRequest.onHeadersReceived((d, cb) => {
+-    delete d.responseHeaders['content-security-policy'];
+-    cb(d);
+-  });
+-
+-  app.on('browser-window-created', (e, bw) => { // Main window injection
+-    bw.webContents.on('dom-ready', () => {
+-      if (!bw.resizable) return; // Main window only
+-      splash.pageReady(); // Override Core's pageReady with our own on dom-ready to show main window earlier
+-
+-      const [ channel = '', hash = '' ] = oaVersion.split('-'); // Split via -
+-
+-      bw.webContents.executeJavaScript(readFileSync(join(__dirname, 'mainWindow.js'), 'utf8')
+-        .replaceAll('<hash>', hash).replaceAll('<channel>', channel === 'nightly' ? '' : channel)
+-        .replaceAll('<notrack>', oaConfig.noTrack !== false)
+-        .replaceAll('<domopt>', oaConfig.domOptimizer !== false)
+-        .replace('<css>', (oaConfig.css ?? '').replaceAll('\\', '\\\\').replaceAll('`', '\\`')));
+-
+-      if (oaConfig.js) bw.webContents.executeJavaScript(oaConfig.js);
++  require('./config');
++  app.on('browser-window-created', (e, bw) => {
++    const contents = bw.webContents;
++    let syncing = false;
++    const isDiscord = () => {
++      const { protocol, hostname } = new URL(contents.getURL());
++      return protocol === 'https:' && /(^|\.)discord(app)?\.com$/.test(hostname);
++    };
++    contents.on('dom-ready', () => {
++      if (bw.id !== global.mainWindowId || !isDiscord()) return;
++      splash.pageReady();
++
++      if (!syncing && oaConfig.themeSync !== false) {
++        require('./theme').sync(contents, isDiscord);
++        syncing = true;
++      }
++
++      const script = readFileSync(join(__dirname, 'mainWindow.js'), 'utf8')
++        .replace('<version>', oaVersion)
++        .replace('<notrack>', oaConfig.noTrack !== false)
++        .replace('<domopt>', oaConfig.domOptimizer !== false);
++
++      // Electron clones the evaluation result across IPC, even if ignored
++      const inject = code => contents.executeJavaScript(code + '\n;void 0;').catch(console.error);
++      if (oaConfig.css) contents.insertCSS(oaConfig.css).catch(console.error);
++      inject(script);
++      if (oaConfig.js) inject(oaConfig.js);
+     });
+   });
+ 
+   desktopCore = require('discord_desktop_core');
+ 
+-  const desktopTTI = new Proxy({}, {
+-    get: (target, prop) => {
+-      if (typeof target[prop] === 'undefined') {
+-        target[prop] = () => { };
+-      }
+-      return target[prop];
+-    }
+-  });
+-
+   desktopCore.startup({
+     splashScreen: splash,
+-    moduleUpdater,
++    openH264Pin: process.platform === 'linux' ? require('./cmdSwitches').openH264Pin : undefined,
+     buildInfo,
+     Constants,
+     updater,
+@@ -73,9 +73,8 @@ replace(gpu) { Object.assign(this, gpu); }
+     appSettings: require('./appSettings'),
+     paths: require('./paths'),
+ 
+-    // Stubs
+     GPUSettings: {
+-      replace: () => {}
++      replace(gpu) { Object.assign(this, gpu); }
+     },
+     crashReporterSetup: {
+       isInitialized: () => true,
+@@ -83,27 +82,18 @@ getGlobalSentry: () => null,
+       metadata: {}
+     },
+     logger: {
+-      createLogger: () => ({
+-        error: () => {},
+-        info: () => {},
+-        warn: () => {}
+-      }),
+-      initializeLogging: () => {},
+-      ipcMainRendererLogger: () => {}
+-    },
+-    analytics: new Proxy({}, {
+-      get: (target, prop) => {
+-        if (prop === 'getDesktopTTI') return () => desktopTTI;
+-        if (typeof target[prop] === 'undefined') {
+-          target[prop] = () => { };
+-        }
+-        return target[prop];
++      createLogger: () => console,
++      networkDebugLogger: () => console,
++      ipcMainRendererLogger: ({ level, message }) => {
++        if (Constants.LOG_LEVEL === 'debug') log('Renderer', level, message);
+       }
+-    })
++    }
+   });
++
++  if (initialUrl) desktopCore.handleOpenUrl(initialUrl);
+ };
+ 
+-const startUpdate = () => {
++const start = () => {
+   const urls = [
+     oaConfig.noTrack !== false ? 'https://*/api/*/science' : '',
+     oaConfig.noTrack !== false ? 'https://*/api/*/metrics' : '',
+@@ -112,55 +102,38 @@ ipcMainRendererLogger: ({ level, message }) => {
+ 
+   if (urls.length > 0) session.defaultSession.webRequest.onBeforeRequest({ urls }, (e, cb) => cb({ cancel: true }));
+ 
+-  const startMin = process.argv?.includes?.('--start-minimized');
+-  if (Constants.USE_NEW_UPDATER && updater.tryInitUpdater(buildInfo, Constants.NEW_UPDATE_ENDPOINT, Constants.USE_RUST_BSPATCH)) {
+-    const inst = updater.getUpdater();
+-
+-    inst.on('host-updated', () => autoStart.update(() => {}));
+-    inst.on('unhandled-exception', fatal);
+-    inst.on('InconsistentInstallerState', fatal);
+-    inst.on('update-error', console.error);
+-
+-    require('./firstRun').do();
+-  } else {
+-    moduleUpdater.init(Constants.UPDATE_ENDPOINT, buildInfo);
+-  }
+-
+-  splash.events.once('APP_SHOULD_LAUNCH', () => {
+-    if (!process.env.OPENASAR_NOSTART) startCore();
+-  });
+-
+-  let done;
++  const startMin = process.argv.includes('--start-minimized');
++  const inactive = process.argv.includes('--start-inactive');
++  splash.initSplash(startMin, inactive);
++  if (process.env.OPENASAR_NOSTART) return;
++
+   splash.events.once('APP_SHOULD_SHOW', () => {
+-    if (done) return;
+-    done = true;
+-
+-    desktopCore.setMainWindowVisible(!startMin);
+-
+-    setTimeout(() => { // Try to update our asar
+-      const config = require('./config');
+-      if (oaConfig.setup !== true) config.open();
+-
+-      if (oaConfig.autoupdate !== false) {
+-        try {
+-          require('./asarUpdate')();
+-        } catch (e) {
+-          log('AsarUpdate', e);
+-        }
+-      }
+-    }, 3000);
++    desktopCore.setMainWindowVisible(!startMin, inactive);
++    if (oaConfig.setup !== true) setTimeout(() => require('./config').open(), 3000);
+   });
+-
+-  splash.initSplash(startMin);
++  startCore();
+ };
+ 
+ 
+ module.exports = () => {
+-  app.on('second-instance', (e, a) => {
+-    desktopCore?.handleOpenUrl?.(a.includes('--url') && a[a.indexOf('--') + 1]); // Change url of main window if protocol is used (uses like "discord --url -- discord://example")
+-  });
++  if (!process.argv.includes('--multi-instance') && !oaConfig.multiInstance && !app.requestSingleInstanceLock()) return app.quit();
+ 
+-  if (!app.requestSingleInstanceLock() && !(process.argv?.includes?.('--multi-instance') || oaConfig.multiInstance === true)) return app.quit();
++  const open = url => {
++    if (desktopCore) desktopCore.handleOpenUrl(url);
++    else if (url) initialUrl = url;
++    else splash.focusWindow();
++  };
++  app.on('open-url', (event, url) => {
++    event.preventDefault();
++    open(url);
++  });
++  app.on('second-instance', (event, args) => {
++    const url = extractUrl(args);
++    if (url || !(args.includes('--start-minimized') || args.includes('--start-inactive'))) open(url);
++  });
+ 
+-  app.whenReady().then(startUpdate);
++  app.whenReady().then(start).catch(error => {
++    log('Fatal', error);
++    app.exit(1);
++  });
+ };
+diff --git a/src/index.js b/src/index.js
+index 41fe9bde5d..5e5edc08b6 100644
+--- a/src/index.js
++++ b/src/index.js
+@@ -18,23 +18,14 @@
+ require('./cmdSwitches')();
+ 
+ 
+-// Force u2QuickLoad (pre-"minified" ish)
+-const M = require('module'); // Module
+-
+-const b = join(paths.getExeDir(), 'modules'); // Base dir
+-if (process.platform === 'win32') try {
+-  for (const m of require('fs').readdirSync(b)) M.globalPaths.unshift(join(b, m)); // For each module dir, add to globalPaths
+-} catch { log('Init', 'Failed to QS globalPaths') }
+-
+-// inject Module.globalPaths into resolve lookups as it was removed in Electron >=17 and Discord depend on this workaround
+-const rlp = M._resolveLookupPaths;
+-M._resolveLookupPaths = (request, parent) => {
+-  if (parent?.paths?.length > 0) parent.paths = parent.paths.concat(M.globalPaths);
+-  return rlp(request, parent);
+-};
+-
+-if (process.argv.includes('--overlay-host')) { // If overlay
+-  require('discord_overlay2/standalone_host.js'); // Start overlay
+-} else {
+-  require('./bootstrap')(); // Start bootstrap
+-}
+\ No newline at end of file
++// Desktop core sends globalPaths to the preload's native module loader
++// Node no longer consults that array for main-process require calls
++const Module = require('module');
++const modules = join(paths.getUserDataVersioned(), 'modules');
++Module.globalPaths.push(modules);
++
++const lookup = Module._resolveLookupPaths;
++Module._resolveLookupPaths = (request, parent) =>
++  request.startsWith('discord_') ? [modules] : lookup(request, parent);
++
++require('./bootstrap')();
+\ No newline at end of file
+diff --git a/src/paths.js b/src/paths.js
+index ee7f731c0e..d9204448a8 100644
+--- a/src/paths.js
++++ b/src/paths.js
+@@ -18,7 +18,7 @@
+ 
+ exports.init = () => {
+   const appDir = 'discord' + (buildInfo.releaseChannel === 'stable' ? '' : buildInfo.releaseChannel); // Clean channel naming up later to util?
+-  userData = process.env.DISCORD_USER_DATA_DIR ?? join(app.getPath('appData'), appDir);
++  userData = join(process.env.DISCORD_USER_DATA_DIR || app.getPath('appData'), appDir);
+   userDataVersioned = join(userData, buildInfo.version);
+ 
+   exeDir = dirname(app.getPath('exe'));
+@@ -29,10 +29,10 @@
+   }
+   rootPath = process.platform === 'darwin' ? userData : installPath;
+ 
+-  moduleData = buildInfo.localModulesRoot != null ? buildInfo.localModulesRoot :
+-    (buildInfo.newUpdater ? join(userData, 'module_data') : join(userDataVersioned, 'modules'));
++  moduleData = join(userData, 'module_data');
+   resourcesPath = join(process.resourcesPath);
+   logPath = join(userData, 'logs');
++  require('fs').mkdirSync(logPath, { recursive: true });
+   assetCachePath = join(userData, 'discord_asset_cache');
+ 
+   global.moduleDataPath = moduleData; // Global because discord
+diff --git a/src/splash/index.js b/src/splash/index.js
+index d1812fc8ad..a0561bd7ca 100644
+--- a/src/splash/index.js
++++ b/src/splash/index.js
+@@ -1,227 +1,38 @@ class UIProgress { // Generic class to track updating and sent states to splash
+ const { app, ipcMain } = require('electron');
+ 
+-const moduleUpdater = require("../updater/moduleUpdater");
+-const updater = require("../updater/updater");
+-
+-let launched, win;
+-
+-
+-exports.initSplash = (startMin) => {
+-  const inst = updater.getUpdater();
+-  if (inst) initNew(inst);
+-    else initOld();
+-
+-  launchSplash(startMin);
+-
+-
+-  if (process.env.OPENASAR_QUICKSTART || oaConfig.quickstart) setTimeout(() => {
+-    destroySplash();
+-
+-    launchMain();
+-
+-    setTimeout(() => {
+-      events.emit('APP_SHOULD_SHOW');
+-    }, 100);
+-  }, 300);
+-};
+-
+-exports.focusWindow = () => win?.focus?.();
+-exports.pageReady = () => destroySplash() || process.nextTick(() => events.emit('APP_SHOULD_SHOW'));
+-
+-const destroySplash = () => {
+-  win?.setSkipTaskbar?.(true);
+-
+-  setTimeout(() => {
+-    if (!win) return;
+-
+-    win.hide();
+-    win.close();
+-    win = null;
+-  }, 100);
+-};
+-
+-const launchMain = () => {
+-  moduleUpdater.events.removeAllListeners(); // Remove updater v1 listeners
+-
+-  if (!launched && win != null) {
+-    sendState('starting');
+-
+-    launched = true;
+-    events.emit('APP_SHOULD_LAUNCH');
+-  }
+-};
+-
+-const sendState = (status, s = {}) => {
+-  try {
+-    win.webContents.send('state', { status, ...s });
+-  } catch { }
+-};
+-
+-
+-const launchSplash = (startMin) => {
++let win;
++
++exports.initSplash = (startMin, inactive) => {
+   win = require('../utils/win')({
+     width: 300,
+     height: process.platform === 'darwin' ? 300 : 350
+   }, 'splash');
+ 
+-  if (process.platform !== 'darwin') win.on('closed', () => !launched && app.quit());
+-
+-  ipcMain.on('ss', launchMain);
+-  ipcMain.on('sq', app.quit);
+-
+-  if (!startMin) win.once('ready-to-show', win.show);
+-};
+-
++  const quit = event => {
++    if (event.sender === win?.webContents) app.quit();
++  };
++  ipcMain.on('sq', quit);
++  win.on('closed', () => {
++    ipcMain.off('sq', quit);
++    if (win) app.quit();
++    win = null;
++  });
++
++  win.webContents.once('did-finish-load', () => win?.webContents.send('state', { status: 'starting' }));
++  if (!startMin) win.once('ready-to-show', () => inactive ? win?.showInactive() : win?.show());
++  if (process.env.OPENASAR_QUICKSTART || oaConfig.quickstart) setTimeout(exports.pageReady, 300);
++};
++
++exports.focusWindow = () => win?.focus?.();
++exports.pageReady = () => {
++  if (!win) return;
++  const splash = win;
++  win = null;
++  process.nextTick(() => events.emit('APP_SHOULD_SHOW'));
++  setTimeout(() => {
++    if (!splash.isDestroyed()) splash.close();
++  }, 100);
++};
+ 
+ const events = exports.events = new (require('events').EventEmitter)();
+ 
+-let toSend = 0; // Progress state to send for ModuleUpdater (0 = downloading, 1 = installing)
+-class UIProgress { // Generic class to track updating and sent states to splash
+-  constructor(st) {
+-    this.st = st;
+-
+-    this.reset();
+-  }
+-
+-  reset() {
+-    Object.assign(this, {
+-      progress: new Map(),
+-      done: new Set(),
+-      total: new Set()
+-    });
+-  }
+-
+-  record(id, state, current, outOf) {
+-    this.total.add(id);
+-
+-    if (current) this.progress.set(id, [ current, outOf ?? 100 ]);
+-    if (state === 'Complete') this.done.add(id);
+-
+-    this.send();
+-  }
+-
+-  send() {
+-    if ((toSend === -1 && this.progress.size > 0 && this.progress.size > this.done.size) || toSend === this.st) {
+-      const progress = Math.min(100, [...this.progress.values()].reduce((a, x) => a + x[0], 0) / [...this.progress.values()].reduce((a, x) => a + x[1], 0) * 100); // Clamp progress to 0-100
+-
+-      sendState(this.st ? 'installing' : 'downloading', {
+-        current: this.done.size + 1,
+-        total: this.total.size,
+-        progress
+-      });
+-
+-      return true;
+-    }
+-  }
+-}
+-
+-const initNew = async (inst) => {
+-  toSend = -1;
+-
+-  const retryOptions = {
+-    skip_host_delta: true,
+-    skip_module_delta: {},
+-    skip_all_module_delta: false,
+-    allow_optional_updates: settings.get('ALLOW_OPTIONAL_UPDATES', true)
+-  };
+-
+-  while (true) {
+-    sendState('checking-for-updates');
+-
+-    try {
+-      let installedAnything = false;
+-      const downloads = new UIProgress(0);
+-      const installs = new UIProgress(1);
+-
+-      await inst.updateToLatestWithOptions(retryOptions, ({ task, state, percent }) => {
+-        const download = task.HostDownload || task.ModuleDownload;
+-        const install = task.HostInstall || task.ModuleInstall;
+-
+-        installedAnything = true;
+-
+-        const simpleRecord = (tracker, x) => tracker.record(x.package_sha256, state, percent);
+-
+-        if (download != null) simpleRecord(downloads, download);
+-
+-        if (!downloads.send()) installs.send();
+-
+-        if (install == null) return;
+-        simpleRecord(installs, install);
+-
+-        if (state === 'Failed') {
+-          if (task.HostInstall != null) {
+-            retryOptions.skip_host_delta = true;
+-          } else if (task.ModuleInstall != null) {
+-            retryOptions.skip_module_delta[install.version.module.name] = true;
+-          }
+-        }
+-      });
+-
+-      if (!installedAnything) {
+-        await inst.startCurrentVersion({});
+-        inst.collectGarbage();
+-
+-        return launchMain();
+-      }
+-    } catch (e) {
+-      log('Splash', e);
+-      await new Promise(r => fail(r));
+-    }
+-  }
+-};
+-
+-const initOld = () => { // "Old" (not v2 / new, win32 only)
+-  const on = (k, v) => moduleUpdater.events.on(k, v);
+-
+-  const check = () => moduleUpdater.checkForUpdates();
+-
+-  const downloads = new UIProgress(0), installs = new UIProgress(1);
+-
+-  const handleFail = () => {
+-    fail(check);
+-  };
+-
+-  on('checked', ({ failed, count }) => { // Finished check
+-    installs.reset();
+-    downloads.reset();
+-
+-    if (failed) handleFail();
+-      else if (!count) launchMain(); // Count is 0 / undefined
+-  });
+-
+-  on('downloaded', ({ failed }) => { // Downloaded all modules
+-    toSend = 1;
+-
+-    if (failed > 0) handleFail();
+-  });
+-
+-  on('installed', check); // Installed all modules
+-
+-  on('downloading-module', ({ name, cur, total }) => {
+-    downloads.record(name, '', cur, total);
+-    installs.record(name, 'Waiting');
+-  });
+-
+-  on('installing-module', ({ name, cur, total }) => {
+-    installs.record(name, '', cur, total);
+-  });
+-
+-  const segment = (tracker) => (({ name }) => {
+-    tracker.record(name, 'Complete');
+-  });
+-
+-  on('downloaded-module', segment(downloads));
+-  on('installed-module', segment(installs));
+-
+-  on('manual', (e) => sendState('manual', { details: e })); // Host manual update required
+-
+-  sendState('checking-for-updates');
+-
+-  check();
+-};
+-
+-const fail = (c) => {
+-  sendState('fail', { seconds: 10 });
+-
+-  setTimeout(c, 10000);
+-};
