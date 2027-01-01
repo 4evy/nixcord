@@ -49,8 +49,8 @@ let
     }
   );
   packageTests =
-    name:
-    lib.attrsets.mapAttrs' (test: lib.attrsets.nameValuePair "${name}-${test}") (
+    prefix: name:
+    lib.attrsets.mapAttrs' (test: lib.attrsets.nameValuePair "${prefix}-${test}") (
       packages.${name}.tests or { }
     );
   nonFlake = import ../.. { inherit pkgs; };
@@ -71,7 +71,12 @@ let
 in
 import ../../modules/tests { inherit pkgs; }
 // discordIntegrationChecks
-// packageTests "discord-phoenix-patched"
+// packageTests "discord-phoenix-patched" "discord-phoenix-patched"
+// packageTests "discord-sunbird" "sunbird"
+// packageTests "discord-equicord-phoenix" "equicord-phoenix"
+// lib.attrsets.optionalAttrs (packages ? moonlight) {
+  discord-moonlight-catalog-sync = packages.moonlight.tests.catalog-sync;
+}
 // lib.attrsets.optionalAttrs (packages ? discord-phoenix) {
   discord-phoenix-desktop = packages.discord-phoenix.tests.desktop;
 }
