@@ -89,14 +89,20 @@ jobs:
     timeout-minutes: 360
     permissions:
       contents: read
+      actions: read # Detect evicted Nix cache packs on a release miss
+    outputs:
+      publish: ${{ steps.export.outputs.publish }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - uses: $/.github/actions/install-nix
+        with:
+          expected-system: x86_64-linux
 
-      - uses: $/.github/actions/export-bun-deps
+      - id: export
+        uses: $/.github/actions/export-bun-deps
 
   nix:
     name: Nix
@@ -118,3 +124,34 @@ jobs:
       - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
         with:
           jobs: ${{ toJSON(needs) }}
+
+  publish-bun-cache:
+    name: Publish Bun dependency cache
+    needs: [required, prepare-bun-deps]
+    if: >-
+      github.repository == '4evy/nixcord' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      needs.prepare-bun-deps.outputs.publish == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    cache-mode: none
+    concurrency: nixcord-bun-cache
+    permissions:
+      contents: write # Manage only the dedicated cache prerelease
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github
+
+      - uses: $/.github/actions/setup-uv
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bun-deps
+          path: ${{ runner.temp }}/bun-deps
+
+      - name: Publish verified stores and prune old builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/bun-cache.py publish

@@ -13,6 +13,7 @@ on:
       - ".github/actions/upload-update/**"
       - ".github/actions/apply-update/**"
       - ".github/actions/dispatch-if-updated/**"
+      - ".github/scripts/bun-cache.py"
       - ".github/scripts/discord-update.py"
       - ".github/scripts/run-nix-build.sh"
       - ".github/scripts/update-message.py"

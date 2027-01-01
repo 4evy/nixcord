@@ -6,11 +6,30 @@ runs:
   steps:
     - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
-        name: bun-deps.nar.zst
+        name: bun-deps
         path: ${{ runner.temp }}/bun-deps
 
     - name: Import Bun dependency caches
       shell: bash
       run: |
         set -o errexit -o nounset -o pipefail
-        zstd -dc "$RUNNER_TEMP/bun-deps/bun-deps.nar.zst" | nix-store --import
+        cache="$RUNNER_TEMP/bun-deps"
+        release="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/nix-cache-v1"
+        prepared=()
+        remote=()
+        while IFS= read -r path; do
+          store=${path##*/}
+          if [[ -f "$cache/${store%%-*}.narinfo" ]]; then
+            prepared+=("$path")
+          else
+            remote+=("$path")
+          fi
+        done < "$cache/paths"
+        if ((${#prepared[@]})); then
+          nix copy --from "file://$cache" "${prepared[@]}"
+        fi
+        # A release entry can expire between preparation and consumption
+        if ((${#remote[@]})) && ! nix copy --from "$release" "${remote[@]}"; then
+          echo "::warning::Release cache unavailable; using normal Nix builds"
+          nix build --no-link .#equicord.bunDeps .#vencord.bunDeps
+        fi
