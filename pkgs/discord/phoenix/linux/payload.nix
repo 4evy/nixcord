@@ -29,15 +29,16 @@ stdenvNoCC.mkDerivation {
     runHook preInstall
     mkdir -p "$out"
     brotli -dc "$src" | tar -x --strip-components=1 -C "$out" files
-    # Newer ARM64 distros name the host DiscordDevelopment
+    # ARM64 distros can use the channel name (e.g. DiscordDevelopment)
     hostPath="$out/bin/discord-phoenix"
     if [[ ! -x "$hostPath" ]]; then
-      hostPath="$out/bin/DiscordDevelopment"
-      if [[ ! -x "$hostPath" ]]; then
-        echo "Phoenix payload has no executable host in bin/" >&2
+      hosts=("$out"/bin/Discord*)
+      if [[ ''${#hosts[@]} != 1 || ! -f ''${hosts[0]} || ! -x ''${hosts[0]} ]]; then
+        echo "Expected one executable Discord host in bin/" >&2
         exit 1
       fi
-      ln -s DiscordDevelopment "$out/bin/discord-phoenix"
+      hostPath=''${hosts[0]}
+      ln -s "''${hostPath##*/}" "$out/bin/discord-phoenix"
     fi
     ${lib.strings.optionalString patchHost ''
       bun ${../patch/patch.ts} ${patcher} "$hostPath" ${

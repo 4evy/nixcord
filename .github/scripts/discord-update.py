@@ -31,10 +31,6 @@ RUNNERS = {
     "aarch64-darwin": "macos-15",
 }
 LEGACY_PLATFORM = {"x86_64-linux": "linux", "aarch64-darwin": "osx"}
-PHOENIX_CHANNELS = {
-    system: ("development",) if system == "aarch64-linux" else CHANNELS
-    for system in RUNNERS
-}
 
 type Hash = Annotated[
     str, msgspec.Meta(pattern=r"^sha256(?:-[A-Za-z0-9+/]{43}=|:[0-9a-fA-F]{64})\z")
@@ -81,16 +77,16 @@ def sources(path, schema):
     return json.loads(previous(path)), pins
 
 
-def changed_sources(path, schema, channels, *, rebuild):
+def changed_sources(path, schema, platforms, *, rebuild):
     old, new = sources(path, schema)
-    keys = {
-        f"{platform}-{branch}"
-        for platform, branches in channels.items()
-        for branch in branches
-    }
-    if new.keys() != keys:
-        raise ValueError(f"{path}: expected {sorted(keys)}, got {sorted(new)}")
-    return {key for key in keys if rebuild or old.get(key) != new[key]}
+    allowed = {f"{platform}-{branch}" for platform in platforms for branch in CHANNELS}
+    # Phoenix can gain channels independently on each platform
+    required = allowed if path == LEGACY else old.keys()
+    if missing := required - new.keys():
+        raise ValueError(f"{path}: missing sources {sorted(missing)}")
+    if unknown := new.keys() - allowed:
+        raise ValueError(f"{path}: unknown sources {sorted(unknown)}")
+    return {key for key in new if rebuild or old.get(key) != new[key]}
 
 
 def build_matrix(kind):
@@ -104,13 +100,13 @@ def build_matrix(kind):
         legacy = changed_sources(
             LEGACY,
             dict[str, Legacy],
-            dict.fromkeys(LEGACY_PLATFORM.values(), CHANNELS),
+            LEGACY_PLATFORM.values(),
             rebuild=previous(TOOLS) != Path(TOOLS).read_text(),
         )
     phoenix = changed_sources(
         PATCHED if patched else PHOENIX,
         dict[str, Phoenix],
-        PHOENIX_CHANNELS,
+        RUNNERS,
         rebuild=patcher_changed,
     )
 
@@ -126,7 +122,7 @@ def build_matrix(kind):
             )
         targets.extend(
             f"discord-phoenix-{branch}{suffix}.tests.desktop"
-            for branch in PHOENIX_CHANNELS[system]
+            for branch in CHANNELS
             if f"{system}-{branch}" in phoenix
         )
         if targets:

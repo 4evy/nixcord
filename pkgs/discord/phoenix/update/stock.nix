@@ -19,6 +19,10 @@ writeShellApplication {
     trap 'rm -rf -- "$work"' EXIT
     endpoint=https://updates.discord.com/distributions/phoenix/manifests/latest
     declare -A pending paths
+    published=
+    if [[ -f "$sources" ]]; then
+      published=$(jq -er 'keys | join(" ")' "$sources")
+    fi
     queue() {
       local system=$1 platform=$2 arch=$3 channel=$4
       local key="$system-$channel"
@@ -28,8 +32,8 @@ writeShellApplication {
     for channel in canary development ptb stable; do
       queue aarch64-darwin osx arm64 "$channel"
       queue x86_64-linux linux x64 "$channel"
+      queue aarch64-linux linux arm64 "$channel"
     done
-    queue aarch64-linux linux arm64 development
 
     validate() {
       local key=$1
@@ -52,20 +56,33 @@ writeShellApplication {
         "$work/$key" > "$work/$key.json"
     }
 
-    # curl retries transport errors, but a successful response can fail validation
+    # Retry only failed transfers or invalid manifests, not unpublished tracks
     for attempt in 1 2 3; do
       downloads=()
       for key in "''${!pending[@]}"; do
         downloads+=(--output "$work/$key" "''${pending[$key]}")
       done
-      curl --disable --fail --silent --show-error --parallel --parallel-max 4 --fail-early \
-        --retry 2 --retry-max-time 60 --max-time 30 "''${downloads[@]}"
+      # Parallel curl's exit status describes only the last transfer
+      curl --disable --silent --show-error --parallel --parallel-max 4 --max-time 30 \
+        --write-out '%{exitcode} %{response_code} %{filename_effective}\n' \
+        "''${downloads[@]}" > "$work/responses" || echo "Phoenix download failed" >&2
 
-      for key in "''${!pending[@]}"; do
-        if validate "$key"; then
-          unset 'pending[$key]'
+      while read -r result status file; do
+        [[ $result == 0 ]] || continue
+        key=''${file##*/}
+        # Discord returns this specific 500 for unpublished ARM64 tracks.
+        # Once pinned, a missing manifest is a failure, never a removal
+        if [[ $status == 500 && $key == aarch64-linux-* && $key != aarch64-linux-development &&
+              " $published " != *" $key "* && $(<"$file") == "could not build manifest" ]]; then
+          echo "Not published: $key" >&2
+        elif [[ $status != 200 ]]; then
+          echo "$key: HTTP $status" >&2
+          continue
+        elif ! validate "$key"; then
+          continue
         fi
-      done
+        unset 'pending[$key]'
+      done < "$work/responses"
       (( ''${#pending[@]} )) || break
       if (( attempt == 3 )); then
         echo "Invalid Phoenix manifests: ''${!pending[*]}" >&2
