@@ -54,18 +54,16 @@ const getRemovedSettings = (
   newHash: string
 ): Effect.Effect<string[]> =>
   Effect.gen(function* () {
-    const [oldFile, newFile] = yield* Effect.all(
-      [oldHash, newHash].map((hash) =>
-        gitCommand(['show', `${hash}:${filePath}`], { cwd: repoPath })
-      ),
+    const [oldSettings, newSettings] = yield* Effect.forEach(
+      [oldHash, newHash],
+      (hash) =>
+        gitCommand(['show', `${hash}:${filePath}`], { cwd: repoPath }).pipe(
+          Effect.flatMap(({ stdout }) => extractDeclaredSettings(repoPath, stdout, filePath))
+        ),
       { concurrency: 2 }
     );
-    const [oldSettings, newSettings] = yield* Effect.all(
-      [oldFile, newFile].map(({ stdout }) => extractDeclaredSettings(repoPath, stdout, filePath)),
-      { concurrency: 2 }
-    );
-    return [...oldSettings].filter((setting) => !newSettings.has(setting));
-  }).pipe(Effect.catch(() => Effect.succeed([])));
+    return [...oldSettings.difference(newSettings)];
+  }).pipe(Effect.orElseSucceed(() => []));
 
 export const extractDeprecationsFromGitEffect = (
   repoPath: string,
@@ -114,7 +112,7 @@ export const extractDeprecationsFromGitEffect = (
       { concurrency: 4 }
     );
     return results.flat();
-  }).pipe(Effect.catch(() => Effect.succeed([])));
+  }).pipe(Effect.orElseSucceed(() => []));
 
 export const extractDeprecationsFromGit = (
   repoPath: string,

@@ -10,7 +10,7 @@ const newestBy = <T extends { readonly commitDate: string }>(
 ): T[] =>
   Object.values(Arr.groupBy(entries, key)).map((group) =>
     group.reduce((latest, entry) =>
-      new Date(entry.commitDate) > new Date(latest.commitDate) ? entry : latest
+      Date.parse(entry.commitDate) > Date.parse(latest.commitDate) ? entry : latest
     )
   );
 
@@ -41,7 +41,7 @@ export const extractPluginRenamesEffect = (
         : [];
     });
     return newestBy(renames, ({ oldName, newName }) => JSON.stringify([oldName, newName]));
-  }).pipe(Effect.catch(() => Effect.succeed([])));
+  }).pipe(Effect.orElseSucceed(() => []));
 
 export const extractPluginDeletionsEffect = (
   repoPath: string,
@@ -67,7 +67,7 @@ export const extractPluginDeletionsEffect = (
         : [];
     });
     return newestBy(deletions, ({ pluginName }) => pluginName);
-  }).pipe(Effect.catch(() => Effect.succeed([])));
+  }).pipe(Effect.orElseSucceed(() => []));
 
 export const extractPluginRenames = (
   repoPath: string,

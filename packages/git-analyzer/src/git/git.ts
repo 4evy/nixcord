@@ -26,12 +26,13 @@ export const gitCommand = (args: readonly string[], options: ExecFileOptionsWith
 export const hasGit = (path: string): Effect.Effect<boolean> =>
   Effect.gen(function* () {
     const result = yield* gitCommand(['rev-parse', '--show-toplevel'], { cwd: path });
-    const [requestedRoot, gitRoot] = yield* Effect.all(
-      [path, result.stdout.trim()].map((root) => Effect.tryPromise(() => realpath(root))),
+    const [requestedRoot, gitRoot] = yield* Effect.forEach(
+      [path, result.stdout.trim()],
+      (root) => Effect.tryPromise(() => realpath(root)),
       { concurrency: 2 }
     );
     return requestedRoot === gitRoot;
-  }).pipe(Effect.catch(() => Effect.succeed(false)));
+  }).pipe(Effect.orElseSucceed(() => false));
 
 export const gitLog = ({
   repoPath,
