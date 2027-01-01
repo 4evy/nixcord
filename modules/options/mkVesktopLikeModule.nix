@@ -40,7 +40,12 @@ in
 
     configDir = lib.options.mkOption {
       type = lib.types.path;
-      description = "Directory containing ${displayName}'s client preferences and mod settings.";
+      description = ''
+        Directory containing ${displayName}'s client preferences and mod settings.
+        Activation replaces the mod settings and any declared preferences or
+        state, including changes saved by ${displayName}. Leave `settings` and
+        `state` empty to keep those two files unmanaged.
+      '';
     };
 
     settings = lib.options.mkOption {

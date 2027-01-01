@@ -17,7 +17,7 @@ let
       {
         source = spec.src;
       }
-      // lib.attrsets.optionalAttrs spec.writable {
+      // lib.attrsets.optionalAttrs (spec.writable || spec.replaceable or false) {
         type = "copy";
         permissions = "0644";
       }

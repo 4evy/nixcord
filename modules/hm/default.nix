@@ -66,7 +66,15 @@ in
     home = {
       packages = packages.installed;
       file = lib.attrsets.genAttrs' files.wrong (
-        spec: lib.attrsets.nameValuePair spec.dest { source = spec.src; }
+        spec:
+        lib.attrsets.nameValuePair spec.dest (
+          {
+            source = spec.src;
+          }
+          // lib.attrsets.optionalAttrs (spec.replaceable or false) {
+            force = lib.modules.mkDefault true;
+          }
+        )
       );
       activation = lib.modules.mkMerge [
         (lib.attrsets.mapAttrs activate activationScripts)

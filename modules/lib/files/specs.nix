@@ -13,6 +13,10 @@ let
   };
   file = mkFile false;
   writable = mkFile true;
+  # Vesktop and Equibop save by renaming a temporary file over the link
+  replaceable =
+    name: src: dest:
+    file name src dest // { replaceable = true; };
 
   mkFileSpecs =
     {
@@ -44,12 +48,12 @@ let
         in
         lib.lists.optionals cfg.${name}.enable (
           [
-            (file "${name}-settings" settings."${name}SettingsFile" "${dir}/settings/settings.json")
+            (replaceable "${name}-settings" settings."${name}SettingsFile" "${dir}/settings/settings.json")
           ]
           ++ lib.lists.optional (clientSettings != null) (
-            file "${name}-client-settings" clientSettings "${dir}/settings.json"
+            replaceable "${name}-client-settings" clientSettings "${dir}/settings.json"
           )
-          ++ lib.lists.optional (state != null) (file "${name}-state" state "${dir}/state.json")
+          ++ lib.lists.optional (state != null) (replaceable "${name}-state" state "${dir}/state.json")
           ++ lib.lists.optional (isQuickCssUsed cfg."${name}Config") (
             file "${name}-quick-css" quickCss "${dir}/settings/quickCss.css"
           )
