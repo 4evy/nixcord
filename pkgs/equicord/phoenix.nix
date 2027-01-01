@@ -9,6 +9,7 @@ let
       hash = "sha256-YWJ0TtMpKSGw8BryP2c1lRsk8N/dUeqdHPYmROm6cfM=";
     };
     cargoHash = "sha256-zbKi4FWTgTFY3pkmNqO2cRh06YSTjgRfuxQOOFTI8kw=";
+    pnpmDepsHash = "sha256-T9dQFxh7DY+HAunMvTDiGGBcj4ki89ThGoTkQQWfzuY=";
   };
 in
 {
@@ -18,6 +19,8 @@ in
   fetchPnpmDeps,
   pnpm_10,
   callPackage,
+  runCommand,
+  python3,
   aws-lc,
   curl,
   sqlite,
@@ -30,6 +33,7 @@ in
   cargoDeps ? null,
   cargoArtifacts ? null,
   extraPatches ? [ ],
+  pnpmDepsHash ? pins.pnpmDepsHash,
   pnpmDeps ? null,
   pluginBundles ? null,
 }:
@@ -54,7 +58,7 @@ buildLoader (finalAttrs: {
     sourceRoot = "source/plugins";
     pnpm = pnpm_10;
     fetcherVersion = 5;
-    hash = "sha256-T9dQFxh7DY+HAunMvTDiGGBcj4ki89ThGoTkQQWfzuY=";
+    hash = pnpmDepsHash;
   }) pnpmDeps;
 
   passthru.pluginBundles = lib.trivial.defaultTo (callPackage ./phoenix-plugins.nix {
@@ -83,7 +87,7 @@ buildLoader (finalAttrs: {
   '';
   # The loader embeds both the JS plugins and the Quick CSS editor at compile time
   preBuild = ''
-    ln -s ${finalAttrs.passthru.pluginBundles} dist
+    ln -sfn ${finalAttrs.passthru.pluginBundles} dist
   '';
   postFixup = lib.strings.optionalString isLinux ''
     # SQLite is linked by soname and the audio player dlopens GStreamer
@@ -100,8 +104,15 @@ buildLoader (finalAttrs: {
     extraArgs = [
       "--flake"
       "--version=branch=main"
+      "--custom-dep=pnpmDeps"
+      "--override-filename=pkgs/equicord/phoenix.nix"
     ];
   };
+  passthru.tests.library = runCommand "equicord-phoenix-test-library" { } ''
+    library=${finalAttrs.finalPackage}/${finalAttrs.passthru.libraryPath}
+    ${python3.interpreter} ${../discord/phoenix/tests/load-library.py} "$library"
+    touch "$out"
+  '';
   meta = {
     description = "Equicord plugin runtime for Discord Phoenix";
     homepage = "https://github.com/Equicord/Equicord-2";

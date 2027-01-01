@@ -1,4 +1,5 @@
 {
+  lib,
   stdenvNoCC,
   nodejs,
   pnpm_10,
@@ -12,6 +13,7 @@
 stdenvNoCC.mkDerivation {
   pname = "equicord-phoenix-plugins";
   inherit src version pnpmDeps;
+  strictDeps = true;
   pnpmRoot = "plugins";
   nativeBuildInputs = [
     nodejs
@@ -48,7 +50,14 @@ stdenvNoCC.mkDerivation {
   '';
   installPhase = ''
     runHook preInstall
+    test -f dist/catalog.json
     mv dist "$out"
     runHook postInstall
   '';
+  meta = {
+    description = "Equicord Phoenix bundled plugins and option catalog";
+    homepage = "https://github.com/Equicord/Equicord-2";
+    license = lib.licenses.gpl3Plus;
+    platforms = lib.platforms.unix;
+  };
 }
