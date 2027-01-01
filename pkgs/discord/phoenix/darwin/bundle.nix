@@ -6,7 +6,7 @@
   fixDarwinDylibNames,
   insert-dylib,
   lib,
-  python3,
+  python314,
   rcodesign,
   patchHost,
   patcher,
@@ -62,12 +62,12 @@ stdenvNoCC.mkDerivation {
     brotli
     (
       if signPatchedApp then
-        python3.withPackages (ps: [
+        python314.withPackages (ps: [
           ps.macholib
           ps.pyyaml
         ])
       else
-        python3
+        python314
     )
   ]
   ++ lib.lists.optionals signPatchedApp [
@@ -89,7 +89,7 @@ stdenvNoCC.mkDerivation {
     brotli -dc "$src" | tar -xf - -C "$app" --strip-components=2 \
       --wildcards 'files/*.app/*'
     # Direct execs need the same executable and environment as Launch Services
-    binaryName=$(python3 - "$app/Contents/Info.plist" ${runtimeEnv} <<'PY'
+    binaryName=$(python3.14 - "$app/Contents/Info.plist" ${runtimeEnv} <<'PY'
     import plistlib
     import sys
 
@@ -122,7 +122,7 @@ stdenvNoCC.mkDerivation {
     ${lib.strings.optionalString signPatchedApp ''
       insert_dylib --inplace --no-strip-codesig \
         "${daveKeychain}/lib/libnixcord-dave-keychain.dylib" "$executable"
-      python3 ${../patch/signing.py} rcodesign "$app" "$executable" ${lib.strings.optionalString withRuntime "--allow-jit"}
+      python3.14 ${../patch/signing.py} rcodesign "$app" "$executable" ${lib.strings.optionalString withRuntime "--allow-jit"}
     ''}
     ln -s "$executable" "$out/bin/discord-phoenix"
     mkdir -p "$out/nix-support"

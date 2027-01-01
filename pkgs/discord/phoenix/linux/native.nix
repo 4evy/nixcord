@@ -4,7 +4,7 @@
   autoPatchelfHook,
   addDriverRunpath,
   patchelf,
-  python3,
+  python314,
   linkFarm,
   runtime,
   payload,
@@ -16,7 +16,7 @@ let
       path = "${lib.attrsets.getLib pkg}/lib/${name}";
     }) runtime.probed
   );
-  python = python3.withPackages (ps: [ ps.pyelftools ]);
+  python = python314.withPackages (ps: [ ps.pyelftools ]);
 in
 stdenv.mkDerivation {
   pname = "discord-phoenix-unwrapped";

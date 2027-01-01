@@ -3,7 +3,7 @@
   callPackage,
   cctools,
   ffmpeg_7-headless,
-  python3,
+  python314,
   rcodesign,
   binaryName,
   layout,
@@ -38,7 +38,7 @@ let
 in
 {
   nativeBuildInputs = [
-    (python3.withPackages (ps: [ ps.pyyaml ]))
+    (python314.withPackages (ps: [ ps.pyyaml ]))
     rcodesign
   ]
   ++ lib.lists.optional (moduleSrcs ? discord_ndi) cctools;
@@ -69,6 +69,6 @@ in
   postFixup = ''
     mv "$out/${layout.executable}" "$out/${layout.executable}.unwrapped"
     install --mode=755 ${lib.meta.getExe launcher} "$out/${layout.executable}"
-    python3 ${./launcher/signing.py} rcodesign "$out/${layout.appDir}" ${lib.strings.escapeShellArg binaryName}
+    python3.14 ${./launcher/signing.py} rcodesign "$out/${layout.appDir}" ${lib.strings.escapeShellArg binaryName}
   '';
 }

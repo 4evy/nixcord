@@ -1,3 +1,9 @@
+#!/usr/bin/env -S uv run --python 3.14 --script
+# /// script
+# requires-python = "==3.14.*"
+# dependencies = []
+# ///
+
 """Encode validated JavaScript and Wasm files in Sunbird's bundle format."""
 
 import base64

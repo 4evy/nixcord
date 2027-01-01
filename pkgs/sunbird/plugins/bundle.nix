@@ -1,6 +1,6 @@
 {
   lib,
-  python3,
+  python314,
   quickjs-ng,
   runCommandLocal,
   stdenvNoCC,
@@ -43,7 +43,6 @@ runCommandLocal "${sunbird.name}-with-plugins"
       ) plugins
     );
     nativeBuildInputs = [
-      python3
       quickjs-ng
       wasm-tools
     ];
@@ -52,5 +51,5 @@ runCommandLocal "${sunbird.name}-with-plugins"
     mkdir -p "$out/lib"
     # Sunbird locates the bundle next to its loaded library, not a symlink
     cp --reflink=auto ${sunbird}/lib/${library} "$out/lib/${library}"
-    python3 ${./bundle-plugins.py} <<< "$pluginFiles" > "$out/lib/libplm.plugins.so"
+    ${python314.interpreter} ${./bundle-plugins.py} <<< "$pluginFiles" > "$out/lib/libplm.plugins.so"
   ''
