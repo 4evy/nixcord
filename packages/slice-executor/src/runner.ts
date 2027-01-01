@@ -197,6 +197,13 @@ async function runSandboxed(payload: RunnerPayload, execute: SliceExecutor): Pro
     (...parts: unknown[]) =>
       `${prefix}${parts.filter((part) => typeof part === 'string' && part).join(' ')}`;
   const debounce = () => () => undefined;
+  const makeRange = (start: number, end: number, step = 1): number[] => {
+    const values: number[] = [];
+    for (let value = start; value <= end; value += step) {
+      values.push(Math.round(value * 100) / 100);
+    }
+    return values;
+  };
   class Logger {
     debug() {}
     error() {}
@@ -231,6 +238,19 @@ async function runSandboxed(payload: RunnerPayload, execute: SliceExecutor): Pro
       if (localName === 'classNameFactory' || importedName === 'classNameFactory')
         return classNameFactory;
       if (localName === 'debounce' || importedName === 'debounce') return debounce;
+      if (moduleName === '@utils/types' && importedName === 'makeRange') return makeRange;
+      if (moduleName === '@webpack') {
+        // Initialize lazy lookups without resolving any Discord host modules
+        switch (importedName) {
+          case 'filters':
+            return { byCode: () => () => false };
+          case 'findComponentByCodeLazy':
+            return () => component('WebpackComponent');
+          case 'findStoreLazy':
+          case 'mapMangledModuleLazy':
+            return () => ({});
+        }
+      }
       if (localName === 'Logger' || importedName === 'Logger') return Logger;
       if (/settings/i.test(localName)) return definePluginSettings();
       if (/react/i.test(moduleName))
