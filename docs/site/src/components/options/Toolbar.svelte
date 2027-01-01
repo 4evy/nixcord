@@ -33,7 +33,7 @@ const examples = $derived(
       ? ['callTimer', 'format', 'showSeconds']
       : category === 'moonlight'
         ? ['callTimer', 'betterCodeblocks', 'lineNumbers']
-        : ['hideMedia', 'themeLinks', 'vesktop']
+        : ['hideMedia', 'binary cache']
 );
 
 function focusSearch(event: KeyboardEvent) {
@@ -51,14 +51,14 @@ function focusSearch(event: KeyboardEvent) {
 
 <svelte:window onkeydown={focusSearch} />
 
-<search aria-label="Configuration options" class="mt-4 mb-3">
+<search aria-label="Configuration options" class="my-5">
   <label for="option-search" class="sr-only">
     {category === 'sunbird'
       ? 'Search Sunbird plugins by ID, setting, feature or platform'
-      : 'Search configuration options'}
+      : 'Search configuration options and guides'}
   </label>
   <div
-    class="flex h-12 items-center gap-3 rounded-xl border border-line bg-panel px-4 text-muted focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20"
+    class="flex h-12 items-center gap-3 rounded-md border border-line bg-panel shadow-[0_2px_0_var(--color-line)] px-4 text-muted focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20"
   >
     <Search size={19} class="shrink-0" aria-hidden="true" />
     <input
@@ -68,7 +68,7 @@ function focusSearch(event: KeyboardEvent) {
       aria-keyshortcuts="Meta+k Control+k"
       placeholder={category === 'sunbird'
         ? 'Plugin ID, setting, feature or platform…'
-        : 'Search options and plugins…'}
+        : 'Search options, plugins and guides…'}
       autocomplete="off"
       bind:this={search}
       bind:value={query}
@@ -87,7 +87,7 @@ function focusSearch(event: KeyboardEvent) {
         <X size={16} aria-hidden="true" />
       </button>
     {:else}
-      <div class="hidden items-center gap-3 text-xs @min-[49rem]:flex">
+      <div class="hidden items-center gap-3 text-xs @min-[44rem]:flex">
         <span>Try</span>
         {#each examples as example}
           <button
@@ -108,31 +108,32 @@ function focusSearch(event: KeyboardEvent) {
     {/if}
   </div>
 
-  <fieldset class="mt-3 grid min-w-0 grid-cols-3 gap-1 @min-[45rem]:flex @min-[45rem]:flex-wrap">
-    <legend class="sr-only">Category</legend>
-    {#each categories as item (item.value)}
-      <label
-        class:col-span-2={item.value === 'equicord-phoenix'}
-        class="relative inline-flex min-h-10 cursor-pointer items-center justify-center gap-1 rounded-lg px-1 text-xs @min-[28rem]:px-3 @min-[28rem]:text-sm @min-[28rem]:gap-2 font-medium text-muted hover:bg-panel hover:text-ink has-checked:bg-selected has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
-      >
-        <input
-          class="sr-only"
-          type="radio"
-          name="options-category"
-          aria-label={item.label}
-          value={item.value}
-          bind:group={category}
+  {#if query || category !== 'all'}
+    <fieldset class="mt-3 grid min-w-0 grid-cols-3 gap-1 @min-[45rem]:flex @min-[45rem]:flex-wrap">
+      <legend class="sr-only">Category</legend>
+      {#each categories as item (item.value)}
+        <label
+          class={[item.value === 'equicord-phoenix' && 'col-span-2', 'relative inline-flex min-h-10 cursor-pointer items-center justify-center gap-1 rounded-sm px-1 text-xs @min-[28rem]:px-3 @min-[28rem]:text-sm @min-[28rem]:gap-2 font-medium text-muted hover:bg-panel hover:text-ink has-checked:bg-selected has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent']}
         >
-        {#if item.value !== 'all'}
-          <OptionCategoryIcon category={item.value} compact />
-        {/if}
-        {#if item.value === 'core' || item.value === 'shared'}
-          <span class="@min-[33rem]:hidden">{item.value === 'core' ? 'Clients' : 'Shared'}</span>
-          <span class="hidden @min-[33rem]:inline">{item.label}</span>
-        {:else}
-          {item.label}
-        {/if}
-      </label>
-    {/each}
-  </fieldset>
+          <input
+            class="sr-only"
+            type="radio"
+            name="options-category"
+            aria-label={item.label}
+            value={item.value}
+            bind:group={category}
+          >
+          {#if item.value !== 'all'}
+            <OptionCategoryIcon category={item.value} compact />
+          {/if}
+          {#if item.value === 'core' || item.value === 'shared'}
+            <span class="@min-[33rem]:hidden">{item.value === 'core' ? 'Clients' : 'Shared'}</span>
+            <span class="hidden @min-[33rem]:inline">{item.label}</span>
+          {:else}
+            {item.label}
+          {/if}
+        </label>
+      {/each}
+    </fieldset>
+  {/if}
 </search>

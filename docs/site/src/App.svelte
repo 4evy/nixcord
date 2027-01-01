@@ -1,17 +1,14 @@
 <script lang="ts">
-import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
-import ArrowRight from '@lucide/svelte/icons/arrow-right';
 import { ModeWatcher } from 'mode-watcher';
 import CommunitySection from './components/CommunitySection.svelte';
 import IntroductionSection from './components/IntroductionSection.svelte';
 import ManualNav from './components/ManualNav.svelte';
-import ModuleStack from './components/ModuleStack.svelte';
+import Cover from './components/Cover.svelte';
 import OptionsReference from './components/options/Reference.svelte';
 import SettingsConverter from './components/SettingsConverter.svelte';
-import SunbirdFeature from './components/SunbirdFeature.svelte';
 </script>
 
-<ModeWatcher defaultMode="system" themeColors={{ light: '#ffffff', dark: '#101116' }} />
+<ModeWatcher defaultMode="system" themeColors={{ light: '#fbfcff', dark: '#11121b' }} />
 
 <div class="lg:grid lg:grid-cols-[clamp(258px,17vw,310px)_minmax(0,1fr)]">
   <a
@@ -25,35 +22,7 @@ import SunbirdFeature from './components/SunbirdFeature.svelte';
     class="@container mx-auto w-full max-w-[1360px] min-w-0 px-4 pt-4 pb-20 text-[15px]/[1.7] sm:px-7 sm:pt-7 lg:px-[clamp(32px,4vw,80px)] lg:pt-9 2xl:pt-12 [&_[id]]:scroll-mt-20 lg:[&_[id]]:scroll-mt-8 [&_:not(pre)>code]:wrap-anywhere [&_:is(a,button,summary)]:focus-visible:outline-2 [&_:is(a,button,summary)]:focus-visible:outline-offset-3 [&_:is(a,button,summary)]:focus-visible:outline-accent"
     tabindex="-1"
   >
-    <header
-      id="nixcord-manual"
-      class="relative pt-2 pb-7 @min-[42rem]:pt-0 @min-[42rem]:pb-9"
-    >
-      <ModuleStack />
-      <h1 class="text-[clamp(28px,4.75cqi,50px)] leading-[1.08] font-bold tracking-[-0.045em]">
-        Discord, <span class="text-accent @min-[42rem]:block @max-[27rem]:block">configured with Nix</span>
-      </h1>
-      <p class="mt-3 max-w-[46ch] text-[15px]/6 text-balance text-muted @min-[42rem]:max-w-[61%] @min-[45rem]:text-base/6 @min-[54rem]:max-w-[44ch]">
-        Manage clients, plugins, and themes with Home Manager, Hjem, NixOS, or
-        nix-darwin.
-      </p>
-      <nav
-        class="mt-5 flex flex-wrap gap-2 text-[13px] font-semibold @min-[24rem]:gap-2.5 @min-[24rem]:text-sm @max-[24rem]:[&_svg]:hidden"
-        aria-label="Quick links"
-      >
-        <a
-          class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#515fe5] px-3 text-white shadow-sm hover:bg-[#4450c9] @min-[24rem]:px-4"
-          href="#getting-started"
-          >Install Nixcord <ArrowRight size={16} aria-hidden="true" /></a
-        >
-        <a
-          class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line px-3 hover:bg-panel @min-[24rem]:px-4"
-          href="#sec-converter"
-          ><ArrowLeftRight size={16} aria-hidden="true" /> Convert settings</a
-        >
-      </nav>
-    </header>
-    <SunbirdFeature />
+    <Cover />
     <OptionsReference />
     <SettingsConverter />
     <IntroductionSection />
@@ -65,14 +34,27 @@ import SunbirdFeature from './components/SunbirdFeature.svelte';
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-page: light-dark(#fff, #101116);
-  --color-panel: light-dark(#f7f8fc, #191b23);
-  --color-sidebar: light-dark(#f8f9fc, #14151c);
-  --color-ink: light-dark(#191b2a, #f1f2fa);
-  --color-muted: light-dark(#596176, #acb1c3);
-  --color-line: light-dark(#e1e4ec, #2c2e3a);
-  --color-accent: light-dark(#4854d9, #a4acff);
-  --color-selected: light-dark(#e9ecff, #272c4b);
-  --color-on-accent: light-dark(#fff, #101116);
+  --color-page: light-dark(#fbfcff, #11121b);
+  --color-panel: light-dark(#f2f5ff, #1c1e30);
+  --color-sidebar: light-dark(#f0f3ff, #161827);
+  --color-ink: light-dark(#171a33, #fafaff);
+  --color-muted: light-dark(#555e79, #b8b9d0);
+  --color-line: light-dark(#d2d9ef, #343851);
+  --color-brand: #5865f2;
+  --color-accent: light-dark(#4854d8, #a9b2ff);
+  --color-selected: light-dark(#e1e6ff, #30345d);
+  --color-on-accent: light-dark(#fff, #11121b);
+  --color-literal: light-dark(#7042ab, #c7a8ff);
+  --color-string: light-dark(#096a75, #81e2db);
+}
+
+:global(main h2) {
+  font: bold clamp(1.7rem, 3.6cqi, 2.4rem)/1.1 Georgia, serif;
+  letter-spacing: -.045em;
+}
+
+:global(::selection) {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 </style>

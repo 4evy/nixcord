@@ -86,6 +86,9 @@ messages. Enter starts a new line.
 {
   nixpkgs.config.allowUnfreePackages = [
     "discord-phoenix"
+    "discord-phoenix-unwrapped"
+    "discord-phoenix-payload" # Linux
+    "discord-phoenix-icons" # Linux
     # "insert-dylib" # Uncomment on macOS
   ];
 
@@ -146,6 +149,9 @@ in-app changes across rebuilds.
 {
   nixpkgs.config.allowUnfreePackages = [
     "discord-phoenix"
+    "discord-phoenix-unwrapped"
+    "discord-phoenix-payload" # Linux
+    "discord-phoenix-icons" # Linux
     # "insert-dylib" # Uncomment on macOS
   ];
 

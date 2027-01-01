@@ -35,7 +35,7 @@ const countLabel = $derived(
 
 <details
   id={section.id}
-  class="group/section first:rounded-t-xl last:rounded-b-xl"
+  class="group/section"
   {open}
   ontoggle={(event) => {
     // Ignore queued events from removed categories and controlled updates
@@ -45,7 +45,7 @@ const countLabel = $derived(
   }}
 >
   <summary
-    class={`flex cursor-pointer list-none items-center gap-2 rounded-[inherit] px-3 py-2.5 hover:bg-panel group-open/section:bg-panel @min-[36rem]:gap-4 @min-[36rem]:px-5 [&::-webkit-details-marker]:hidden ${focusClass}`}
+    class={`flex cursor-pointer list-none items-center gap-2 px-1 py-1.5 hover:bg-panel group-open/section:bg-panel @min-[36rem]:gap-3 @min-[36rem]:pr-4 [&::-webkit-details-marker]:hidden ${focusClass}`}
   >
     <span class="flex size-10 shrink-0 items-center justify-center text-muted">
       <OptionCategoryIcon category={section.category} />
@@ -56,12 +56,12 @@ const countLabel = $derived(
         {section.description}
       </span>
     </h3>
-    <data class="text-right text-[13px]/5 text-muted tabular-nums" value={section.optionCount}>
-      {countLabel} <span class="@max-[28rem]:sr-only">options</span>
+    <data class="text-right font-mono text-xs/5 text-muted tabular-nums" value={section.optionCount}>
+      {countLabel} <span class="sr-only">options</span>
     </data>
     <ChevronRight
       size={17}
-      class="shrink-0 text-muted transition-transform group-open/section:rotate-90 motion-reduce:transition-none"
+      class="shrink-0 text-accent transition-transform group-open/section:rotate-90 motion-reduce:transition-none"
       aria-hidden="true"
     />
   </summary>

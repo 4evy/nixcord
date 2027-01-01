@@ -3,6 +3,7 @@ import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import Link from '@lucide/svelte/icons/link';
 import type { Snippet } from 'svelte';
 import { focusClass, linkClass, literalCodeClass } from '../../classes';
+import { guideForOption } from '../../content';
 import { stringifyDocValue } from '../../options';
 import type { OptionEntry } from '../../types';
 import CodeBlock from '../CodeBlock.svelte';
@@ -28,6 +29,7 @@ let {
   children?: Snippet;
 } = $props();
 
+const guide = $derived(guideForOption(name));
 const plugin = $derived(!!children);
 const choices = $derived(!plugin && option?.type?.startsWith('one of '));
 const optionId = $derived(`opt-${option?.name ?? name}`);
@@ -46,7 +48,7 @@ const optionId = $derived(`opt-${option?.name ?? name}`);
   >
     <summary
       id={name !== option?.name && option ? optionId : undefined}
-      class={`grid cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 rounded-md py-3.5 hover:bg-panel @min-[30rem]:grid-cols-[auto_minmax(0,1fr)_auto] @min-[62rem]:grid-cols-[auto_minmax(0,28%)_minmax(0,1fr)_9rem] @min-[62rem]:gap-x-5 [&::-webkit-details-marker]:hidden ${focusClass}`}
+      class={`grid cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 rounded-md py-3.5 hover:bg-panel @min-[30rem]:grid-cols-[auto_minmax(0,1fr)_auto] [&::-webkit-details-marker]:hidden ${focusClass}`}
     >
       <ChevronRight
         size={16}
@@ -58,16 +60,18 @@ const optionId = $derived(`opt-${option?.name ?? name}`);
       {#if description}
         <span
           class={[
-            'col-start-2 text-sm/5 @min-[30rem]:col-end-[-1] @min-[62rem]:col-end-4 text-muted wrap-anywhere @min-[62rem]:col-start-3 @min-[80rem]:text-[15px]/6',
+            'col-start-2 text-sm/5 -col-end-1 text-muted wrap-anywhere @min-[80rem]:text-[15px]/6',
             !open && 'line-clamp-2',
           ]}
         >
-          {description}
+          {#each description.split(/`([^`]+)`/) as part, index}
+            {#if index % 2}<code class="text-[0.94em] text-ink">{part}</code>{:else}{part}{/if}
+          {/each}
         </span>
       {/if}
       {#if badge}
         <span
-          class="col-start-2 max-w-full justify-self-start rounded-md bg-panel px-2 py-0.5 text-xs/5 text-muted wrap-anywhere @min-[30rem]:col-start-3 @min-[30rem]:row-start-1 @min-[30rem]:max-w-36 @min-[30rem]:justify-self-end @min-[62rem]:col-start-4"
+          class="col-start-2 max-w-full justify-self-start rounded-md bg-panel px-2 py-0.5 text-xs/5 text-muted wrap-anywhere @min-[30rem]:col-start-3 @min-[30rem]:row-start-1 @min-[30rem]:max-w-[35cqi] @min-[30rem]:justify-self-end"
         >
           {#if option?.sunbird?.badge}<span class="sr-only">Platforms: </span>{/if}
           {choices ? 'enum' : badge}
@@ -75,12 +79,12 @@ const optionId = $derived(`opt-${option?.name ?? name}`);
       {/if}
     </summary>
     {#if open}
-      <div class="pb-4 text-sm @min-[30rem]:pl-7 @min-[62rem]:pl-9">
+      <div class="pb-4 text-sm @min-[30rem]:pl-7">
         {#if option}
           {#if plugin}
             <CodeBlock code={`${option.name} = true;`} {label} compact wrap />
             {#if option.sunbird}
-              <p class="max-w-[66ch] text-muted">{stringifyDocValue(option.description)}</p>
+              <p class="text-muted">{stringifyDocValue(option.description)}</p>
             {/if}
           {/if}
 
@@ -130,15 +134,9 @@ const optionId = $derived(`opt-${option?.name ?? name}`);
               {/if}
             </dl>
             <div class="flex flex-wrap gap-x-4 text-[13px]">
-              {#if option.sunbird}
-                <a class={`inline-flex min-h-9 items-center ${linkClass}`} href="#sec-sunbird"
-                  >Sunbird setup</a
-                >
-              {:else if option.category === 'moonlight'}
-                <a class={`inline-flex min-h-9 items-center ${linkClass}`} href="#sec-moonlight"
-                  >Moonlight setup</a
-                >
-              {/if}
+              <a class={`inline-flex min-h-9 items-center ${linkClass}`} href={guide.href}>
+                {guide.label} guide
+              </a>
               <a
                 class={`inline-flex min-h-9 items-center gap-1.5 ${linkClass}`}
                 href={`#${optionId}`}

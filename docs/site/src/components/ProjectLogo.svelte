@@ -1,11 +1,26 @@
 <script lang="ts">
 import { mode } from 'mode-watcher';
+import phoenix from '../discord-phoenix.png';
 
 // Pin the original artwork so a renamed file upstream won't break the docs
 const upstream = 'https://raw.githubusercontent.com';
 const sunbird = `${upstream}/sunbird-tools/sunbird/849c1fe6f63b9dc3dfa3c90184c3984c1c0d1640/.github/assets`;
 const vencord = `${upstream}/Vencord/vencord.dev/919ca92eb032aade886df724f9feb3358c1738ff/public/assets`;
 const logos = {
+  // The 64px hicolor app icon packaged by pkgs/discord/phoenix/linux
+  phoenix: [phoenix],
+  electron: [
+    `${upstream}/electron/electron/54b8578b4db6f629df14f2ee884235863ef710c8/default_app/icon.png`,
+  ],
+  vesktop: [
+    `${upstream}/Vencord/Vesktop/1fa14377b7ad008a27e6358fb940fb03558b5d83/build/icon.svg`,
+  ],
+  equibop: [
+    `${upstream}/Equicord/Equibop/34dadcfce0c8a8760c959f368edb50bfa74296fb/static/icon.png`,
+  ],
+  chromium: [
+    `${upstream}/chromium/chromium/a79e8762808540b9e7e6b4f326808d5259e05adc/chrome/app/theme/chromium/product_logo_64.png`,
+  ],
   sunbird: [`${sunbird}/sunbird-light.svg`, `${sunbird}/sunbird-dark.svg`],
   vencord: [`${vencord}/favicon.png`, `${vencord}/favicon-dark.png`],
   equicord: [
@@ -37,10 +52,11 @@ let failed = $state(false);
   alt=""
   class={[
     'shrink-0 object-contain',
-    project === 'equicord' && 'dark:invert',
+    failed && 'invisible',
+    (project === 'equicord' || project === 'equibop') && 'dark:invert',
+    project === 'moonlight' && 'dark:brightness-150',
     project === 'legcord' && 'dark:brightness-125 dark:contrast-50 dark:saturate-150',
   ]}
-  class:invisible={failed}
   onerror={() => (failed = true)}
   onload={() => (failed = false)}
   width={size}

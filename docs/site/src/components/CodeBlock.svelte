@@ -3,6 +3,7 @@ import Check from '@lucide/svelte/icons/check';
 import Copy from '@lucide/svelte/icons/copy';
 import FileCode from '@lucide/svelte/icons/file-code';
 import hljs from 'highlight.js/lib/core';
+import ini from 'highlight.js/lib/languages/ini';
 import json from 'highlight.js/lib/languages/json';
 import nix from 'highlight.js/lib/languages/nix';
 import shell from 'highlight.js/lib/languages/shell';
@@ -57,6 +58,7 @@ async function copyCode() {
   }
 }
 
+hljs.registerLanguage('ini', ini);
 hljs.registerLanguage('nix', nix);
 hljs.registerLanguage('json', json);
 hljs.registerLanguage('typescript', typescript);
@@ -71,19 +73,19 @@ const tokenClasses: Record<string, string> = {
   'hljs-built_in': 'text-accent',
   'hljs-comment': 'text-muted italic',
   'hljs-keyword': 'font-semibold text-accent',
-  'hljs-literal': 'text-[#167cb9] dark:text-[#75c7f0]',
+  'hljs-literal': 'text-literal',
   'hljs-meta': 'text-muted',
-  'hljs-number': 'text-[#167cb9] dark:text-[#75c7f0]',
+  'hljs-number': 'text-literal',
   'hljs-operator': 'text-ink',
   'hljs-params': 'text-ink',
   'hljs-property': 'text-accent',
   'hljs-punctuation': 'text-ink',
-  'hljs-string': 'text-[#1f7a3a] dark:text-[#8fdda3]',
+  'hljs-string': 'text-string',
   'hljs-subst': 'text-ink',
-  'hljs-symbol': 'text-[#9a4f13] dark:text-[#f0b77b]',
+  'hljs-symbol': 'text-literal',
   'hljs-title': 'text-accent',
-  'hljs-type': 'text-[#9a4f13] dark:text-[#f0b77b]',
-  'hljs-variable': 'text-[#9a4f13] dark:text-[#f0b77b]',
+  'hljs-type': 'text-literal',
+  'hljs-variable': 'text-literal',
 };
 
 function applyTokenClasses(html: string) {
@@ -100,12 +102,12 @@ function applyTokenClasses(html: string) {
 <figure
   class={[
     'min-w-0 overflow-hidden border border-line bg-panel',
-    compact ? 'grid grid-cols-[minmax(0,1fr)_auto] items-center rounded-lg' : 'my-5 rounded-xl',
+    compact ? 'grid grid-cols-[minmax(0,1fr)_auto] items-center rounded-sm' : 'my-5 rounded-md',
   ]}
 >
   <figcaption
     class={[
-      'flex items-center justify-between gap-3 py-1 pr-2 text-xs font-medium text-muted',
+      'flex items-center justify-between gap-3 py-1 pr-2 font-mono text-xs font-medium text-muted',
       compact ? 'col-start-2 row-start-1' : 'border-b border-line pl-4',
     ]}
   >

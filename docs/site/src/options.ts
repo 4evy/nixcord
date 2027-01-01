@@ -1,5 +1,5 @@
 import sunbirdCatalog from '../../../pkgs/sunbird/plugins/catalog.json';
-import { quoteAttrName } from './converter';
+import { quoteAttrName } from './nix';
 import type {
   OptionCategory,
   OptionEntry,

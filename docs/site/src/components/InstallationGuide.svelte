@@ -71,6 +71,7 @@ const stepClass = `${exampleClass} relative [counter-increment:step] before:abso
 <p class="mb-4 text-sm/6 text-muted">
   {#if withoutFlakes}
     Pin Nixcord with <code>npins</code> and import it in your configuration.
+    You can also <a class={linkClass} href="#binary-cache">enable the binary cache</a>.
   {:else}
     Choose your setup or
     <a class={linkClass} href="#without-flakes">install without flakes</a>.
@@ -97,7 +98,7 @@ const stepClass = `${exampleClass} relative [counter-increment:step] before:abso
   </div>
 </fieldset>
 
-<ol class="space-y-7 [counter-reset:step] [&_li>figure]:mb-0 [&_li>figure]:mt-2 @min-[56rem]:[&_li>figure]:mt-0">
+<ol class="space-y-7 [counter-reset:step]">
   <li class={stepClass}>
     {#if withoutFlakes}
       <div>
@@ -134,7 +135,7 @@ const stepClass = `${exampleClass} relative [counter-increment:step] before:abso
         </p>
         <p class={paragraphClass}>
           To download prebuilt mods instead of compiling them, set up the
-          <a class={linkClass} href="https://redirect.github.com/4evy/nixcord#binary-cache">binary cache</a>.
+          <a class={linkClass} href="#binary-cache">binary cache</a>.
         </p>
       </div>
       <CodeBlock code={flakeExample} label="flake.nix" wrap />
@@ -157,11 +158,11 @@ const stepClass = `${exampleClass} relative [counter-increment:step] before:abso
         <CodeBlock code={`${setup.argument} = { inherit inputs; };`} compact wrap />
       {/if}
       {#if selectedSetup === 'home-manager'}
-        <p class="my-3 max-w-[66ch] text-sm/6 text-muted">
+        <p class="my-3 text-sm/6 text-muted">
           Home Manager supplies your username and home directory.
         </p>
         {#if !withoutFlakes}
-          <details class="mt-4 max-w-[66ch] text-sm/6">
+          <details class="mt-4 text-sm/6">
             <summary class="cursor-pointer font-medium text-accent">
               Home Manager inside NixOS or nix-darwin
             </summary>
@@ -182,7 +183,9 @@ const stepClass = `${exampleClass} relative [counter-increment:step] before:abso
         <p class={paragraphClass}>
           Keep your existing Hjem import on NixOS or nix-darwin. Replace
           <code>your-username</code> with your Hjem user. Keep Hjem’s default
-          linker for writable settings files.
+          linker for writable settings files. Put client settings under
+          <code>hjem.users.your-username.programs.nixcord</code> and keep
+          the package allowlist in the host configuration.
         </p>
         <p class={paragraphClass}>
           If <code>hjemModules</code> is missing, choose a Nixcord revision
@@ -205,9 +208,12 @@ const stepClass = `${exampleClass} relative [counter-increment:step] before:abso
         <a class={linkClass} href="#sec-phoenix">Phoenix settings</a>.
         For web only, use the
         <a class={linkClass} href="#sec-browser">browser settings</a>.
-        Keep the module import in either case.
+        Keep the module import in either case. For the call timer on
+        the front page, use the
+        <a class={linkClass} href="#sec-sunbird">Sunbird example</a>
+        including its package allowlist.
       </p>
-      <details class="mt-4 max-w-[66ch] text-sm/6">
+      <details class="mt-4 text-sm/6">
         <summary class="cursor-pointer font-medium text-accent">Where to allow unfree packages</summary>
         <p class={paragraphClass}>
           Allow <code>discord</code> where you configure Nixpkgs.
@@ -233,10 +239,13 @@ const stepClass = `${exampleClass} relative [counter-increment:step] before:abso
           system manages Home Manager, rebuild the host instead.
         {/if}
         {#if !withoutFlakes}Include your usual flake path or host name.{/if}
-        Reopen Discord to load Vencord and HideMedia.
+        Quit Discord completely, including its tray icon, before rebuilding.
+        Reopen it when the switch finishes.
+        With the Electron example, hover over a message containing an image.
+        HideMedia adds a button to hide the attachment.
       </p>
     </div>
-    <div>
+    <div class="[&>figure:first-child]:mt-0">
       {#each setup.commands as { label, command } (command)}
         <CodeBlock code={command} language="shell" {label} wrap />
       {/each}
@@ -266,6 +275,17 @@ const stepClass = `${exampleClass} relative [counter-increment:step] before:abso
       Add <code>nixcord.overlays.default</code> to your Nixpkgs overlays
       to expose them under <code>pkgs.nixcord</code>.
     </p>
+  </details>
+{:else}
+  <details class="mt-6 border-y border-line py-3">
+    <summary class="cursor-pointer font-medium text-accent">Update Nixcord</summary>
+    <p class={paragraphClass}>
+      From the directory containing <code>flake.nix</code>, update the
+      Nixcord input. Use your input’s name if you renamed it. Rebuild
+      with the same switch command and restart the client. Keep the
+      updated <code>flake.lock</code> with your configuration.
+    </p>
+    <CodeBlock code="nix flake update nixcord" language="shell" compact wrap />
   </details>
 {/if}
 <div class="mt-4 flex flex-wrap gap-x-6 text-sm font-medium">

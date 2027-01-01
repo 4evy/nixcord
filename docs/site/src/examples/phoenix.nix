@@ -1,5 +1,10 @@
 {
-  nixpkgs.config.allowUnfreePackages = [ "discord-phoenix" ];
+  nixpkgs.config.allowUnfreePackages = [
+    "discord-phoenix"
+    "discord-phoenix-unwrapped"
+    "discord-phoenix-payload" # Linux
+    "discord-phoenix-icons" # Linux
+  ];
 
   programs.nixcord = {
     enable = true;

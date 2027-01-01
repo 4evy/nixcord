@@ -33,7 +33,7 @@ let {
       </h3>
     {/if}
     {#if subtitle}
-      <p class="mt-1 mb-3 max-w-[72ch] text-[1.25rem] font-normal text-muted wrap-anywhere">
+      <p class="mt-1 mb-3 text-[1.25rem] font-normal text-muted wrap-anywhere">
         {subtitle}
       </p>
     {/if}

@@ -2,6 +2,7 @@
 import { onMount, tick, untrack } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
 import { focusClass, paragraphClass } from '../../classes';
+import { searchGuides } from '../../content';
 import {
   categoryFromSectionHash,
   filterAndGroupOptions,
@@ -39,6 +40,7 @@ let referenceElement = $state<HTMLElement | null>(null);
 let loadPromise: Promise<void> | null = null;
 
 const sections = $derived(filterAndGroupOptions(options, { category, query }));
+const guides = $derived(searchGuides(query));
 const isFiltering = $derived(query.trim().length > 0);
 const totalMatches = $derived(sections.reduce((total, section) => total + section.optionCount, 0));
 const totalOptions = $derived(
@@ -264,7 +266,7 @@ function isReferenceHash(hash: string): boolean {
 }
 </script>
 
-<section bind:this={referenceElement} class="mt-8 @min-[62rem]:mt-10" aria-labelledby="sec-options">
+<section bind:this={referenceElement} class="mt-3 border-t-2 border-line pt-7" aria-labelledby="sec-options">
   <header class="flex flex-wrap items-center gap-x-3 gap-y-1">
     <h2
       id="sec-options"
@@ -273,10 +275,14 @@ function isReferenceHash(hash: string): boolean {
       Option reference
     </h2>
     {#if optionsLoaded}
+      <span class="mx-1 grow self-end border-b-2 border-dotted border-line mb-1.5"></span>
       <p
-        class="rounded-md bg-panel px-2 py-1 text-xs font-medium text-muted tabular-nums"
+        class="font-mono text-[13px] text-muted"
         role="status"
       >
+        {#if guides.length}
+          {guides.length} {guides.length === 1 ? 'guide' : 'guides'} ·
+        {/if}
         {#if isFiltering}
           {totalMatches.toLocaleString('en')} of
         {/if}
@@ -297,7 +303,7 @@ function isReferenceHash(hash: string): boolean {
 
     {#if optionsError}
       <div
-        class="my-3 max-w-[72ch] rounded-r-sm border-l-4 border-[#ff6700] bg-orange-50 px-4 py-3 text-neutral-950 dark:bg-[#2a1d18] dark:text-neutral-100"
+        class="my-3 rounded-r-sm border-l-4 border-[#ff6700] bg-orange-50 px-4 py-3 text-neutral-950 dark:bg-[#2a1d18] dark:text-neutral-100"
         role="alert"
       >
         <p class="m-0">Could not load the option reference: {optionsError}</p>
@@ -314,7 +320,19 @@ function isReferenceHash(hash: string): boolean {
     {:else}
       <OptionsToolbar bind:query bind:category />
 
-      {#if isFiltering && totalMatches === 0}
+      {#if guides.length}
+        <nav class="mb-5 text-sm" aria-label="Matching guides">
+          <h4 class="mb-1 font-mono text-xs uppercase tracking-widest text-muted">Guides</h4>
+          {#each guides as guide (guide.href)}
+            <a class="grid gap-x-4 py-2 hover:underline @min-[42rem]:grid-cols-[13rem_1fr]" href={guide.href}>
+              <span class="font-semibold text-accent">{guide.label} →</span>
+              <span class="text-muted">{guide.description}</span>
+            </a>
+          {/each}
+        </nav>
+      {/if}
+
+      {#if isFiltering && totalMatches === 0 && !guides.length}
         <div class="my-5 rounded-lg bg-panel p-6 text-sm">
           <p role="status">
             {#if category === 'sunbird'}
@@ -336,9 +354,9 @@ function isReferenceHash(hash: string): boolean {
             {category === 'sunbird' ? 'Show all Sunbird plugins' : 'Clear search and filters'}
           </button>
         </div>
-      {:else}
+      {:else if totalMatches > 0}
         <div
-          class="divide-y divide-line overflow-clip rounded-xl border border-line [&>details>summary]:focus-visible:-outline-offset-3"
+          class="divide-y divide-line overflow-clip border-y border-line [&>details>summary]:focus-visible:-outline-offset-3"
         >
           {#each sections as section (section.id)}
             {#if !isFiltering || section.optionCount > 0}

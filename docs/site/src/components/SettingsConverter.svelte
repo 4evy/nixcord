@@ -2,7 +2,7 @@
 import ArrowRight from '@lucide/svelte/icons/arrow-right';
 import Copy from '@lucide/svelte/icons/copy';
 import { focusClass, linkClass, paragraphClass, topSectionClass } from '../classes';
-import { type ConverterResult, convertSettingsJsonToNix } from '../converter';
+import type { ConverterResult } from '../converter';
 import TitlePage from './TitlePage.svelte';
 
 let selectedMod = $state('Vencord');
@@ -32,15 +32,21 @@ $effect(() => {
   copyState = 'idle';
 });
 
-function convert() {
+let converting = $state(false);
+
+async function convert() {
+  converting = true;
   error = '';
   copyState = 'idle';
 
   try {
+    const { convertSettingsJsonToNix } = await import('../converter');
     result = convertSettingsJsonToNix(input);
   } catch (conversionError) {
     result = undefined;
     error = conversionError instanceof Error ? conversionError.message : 'Could not convert JSON.';
+  } finally {
+    converting = false;
   }
 }
 
@@ -58,7 +64,7 @@ async function copyOutput() {
 
 <section class={topSectionClass} aria-labelledby="sec-converter">
   <TitlePage id="sec-converter" title="Convert settings" level={2} />
-  <p class="max-w-[66ch] text-pretty text-muted">
+  <p class="text-muted">
     Paste a Moonlight branch file or a Vencord or Equicord backup,
     settings file, or plugins object.
     On Phoenix, use Equicord’s <code>settings.json</code> or Sunbird’s
@@ -66,13 +72,13 @@ async function copyOutput() {
   </p>
   <details class="mt-1 text-sm/6">
     <summary class="cursor-pointer py-2 font-medium text-accent">Find your settings file</summary>
-    <div class="my-2 rounded-xl border border-line p-4 @min-[40rem]:p-6">
+    <div class="my-2 rounded-md border border-line p-4 @min-[40rem]:p-6">
       <fieldset>
         <legend class="sr-only">Mod</legend>
         <div class="flex flex-wrap gap-2">
           {#each ['Vencord', 'Equicord', 'Moonlight', 'Equicord (Phoenix)', 'Sunbird'] as mod}
             <label
-              class="cursor-pointer rounded-lg border border-line px-3 py-2 font-medium hover:border-accent has-checked:bg-selected has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-accent"
+              class="cursor-pointer rounded-sm border border-line px-3 py-2 font-medium hover:border-accent has-checked:bg-selected has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-accent"
             >
               <input class="sr-only" type="radio" name="settings-mod" value={mod} bind:group={selectedMod}>
               {mod}
@@ -167,10 +173,11 @@ async function copyOutput() {
           >Settings JSON</span
         >
         <textarea
-          class="h-32 min-h-24 @min-[42rem]:h-52 w-full resize-y rounded-xl border border-line bg-panel p-4 font-mono text-[13px]/6 text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          class="h-32 min-h-24 @min-[42rem]:h-52 w-full resize-y rounded-md border border-line bg-panel p-4 font-mono text-[13px]/6 text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? 'converter-error' : undefined}
           required
+          readonly={converting}
           bind:value={input}
           spellcheck="false"
           {placeholder}
@@ -180,7 +187,7 @@ async function copyOutput() {
       <label class="block">
         <span class="mb-2 block text-[0.95rem] font-semibold text-ink">Nix configuration</span>
         <textarea
-          class="h-32 min-h-24 @min-[42rem]:h-52 w-full resize-y rounded-xl border border-line bg-panel p-4 font-mono text-[13px]/6 text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          class="h-32 min-h-24 @min-[42rem]:h-52 w-full resize-y rounded-md border border-line bg-panel p-4 font-mono text-[13px]/6 text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           value={output}
           readonly
           spellcheck="false"
@@ -188,21 +195,28 @@ async function copyOutput() {
       </label>
     </div>
 
+    {#if !input}
+      <button
+        type="button"
+        class={`mt-2 cursor-pointer text-sm ${linkClass}`}
+        onclick={() => (input = placeholder)}
+      >Try the {selectedMod} example</button>
+    {/if}
     <p class="mt-2 text-sm/6 text-muted">
       Conversion runs in your browser. Remove secrets before saving the
       Nix configuration. Enable the client and select its mod separately.
     </p>
     <div class="mt-4 flex flex-wrap items-center gap-3">
       <button
-        class={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${focusClass}`}
+        class={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-sm bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${focusClass}`}
         type="submit"
-        disabled={!input.trim()}
+        disabled={converting || !input.trim()}
       >
         <ArrowRight size={16} aria-hidden="true" />
-        Convert
+        {converting ? 'Converting…' : 'Convert'}
       </button>
       <button
-        class={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line bg-page px-4 py-2 text-sm font-semibold hover:bg-panel disabled:cursor-not-allowed disabled:opacity-50 ${focusClass}`}
+        class={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-sm border border-line bg-page px-4 py-2 text-sm font-semibold hover:bg-panel disabled:cursor-not-allowed disabled:opacity-50 ${focusClass}`}
         type="button"
         disabled={!output}
         onclick={copyOutput}

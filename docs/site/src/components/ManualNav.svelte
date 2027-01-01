@@ -7,11 +7,11 @@ import X from '@lucide/svelte/icons/x';
 import { onMount } from 'svelte';
 import { focusClass } from '../classes';
 import { mainToc, revision } from '../content';
-import ProjectLogo from './ProjectLogo.svelte';
+import GuideIcon from './GuideIcon.svelte';
 import ModeToggle from './ModeToggle.svelte';
 
 const sections = mainToc.flatMap((item) => [item, ...(item.children ?? [])]);
-const linkClass = `flex items-center gap-3 rounded-lg px-3 py-2 text-sm 2xl:text-[15px] [@media(min-height:950px)]:py-2.5 font-medium text-muted hover:bg-panel hover:text-ink aria-[current=location]:bg-selected aria-[current=location]:text-accent ${focusClass}`;
+const linkClass = `flex min-h-10 items-center gap-3 border-l-2 border-transparent px-3 py-1 text-[14px]/5 text-muted hover:text-ink aria-[current=location]:border-accent aria-[current=location]:bg-selected aria-[current=location]:font-semibold aria-[current=location]:text-accent lg:min-h-8 [@media(min-height:950px)]:min-h-9 ${focusClass}`;
 
 let activeHref = $state('#nixcord-manual');
 let menu: HTMLDialogElement;
@@ -22,11 +22,17 @@ onMount(() => {
     const atBottom =
       window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
     const offset = window.innerWidth < 1024 ? 104 : 56;
-    const current = sections.findLast((item) => {
+    // A link to a short final section can reach the bottom before its heading
+    // reaches the reading position. Keep a direct jump to that section active
+    const target = atBottom ? document.getElementById(location.hash.slice(1)) : null;
+    const anchored = target && target.getBoundingClientRect().top > offset
+      ? sections.find((item) => item.href === location.hash)
+      : undefined;
+    const current = anchored ?? sections.findLast((item) => {
       const section = document.getElementById(item.href.slice(1));
       if (!section) return false;
       const top = section.getBoundingClientRect().top;
-      return top <= offset || (atBottom && item.href === location.hash && top < window.innerHeight);
+      return atBottom ? top < window.innerHeight : top <= offset;
     });
     if (!current || activeHref === current.href) return;
     activeHref = current.href;
@@ -56,42 +62,31 @@ onMount(() => {
 
 {#snippet brand()}
   <a
-    class={`inline-flex items-center gap-2 text-[21px] font-bold tracking-tight ${focusClass}`}
+    class={`inline-flex items-center gap-2 font-serif text-[23px] font-bold tracking-tighter italic ${focusClass}`}
     href="#nixcord-manual"
     onclick={() => menu.close()}
   >
-    <img src={`${import.meta.env.BASE_URL}nixcord-logo.svg`} alt="" width="34" height="34">
+    <img src={`${import.meta.env.BASE_URL}nixcord-logo.svg`} alt="" width="30" height="30">
     Nixcord
-    <span
-      class="rounded-md border border-line bg-page px-1.5 py-0.5 text-xs font-medium tracking-normal text-muted"
-      >Docs</span
-    >
+    <span class="font-mono text-[11px] font-medium tracking-widest text-muted uppercase not-italic">Manual</span>
   </a>
 {/snippet}
 
 {#snippet navigation()}
-  <nav aria-label="Manual sections" class="space-y-0.5 px-4 py-2">
+  <nav aria-label="Manual sections" class="px-3 py-2">
     {#each sections as item (item.href)}
       <a
         class={item.icon
           ? linkClass
-          : `mt-6 mb-2 block px-3 text-[11px] font-semibold tracking-widest text-muted uppercase hover:text-ink aria-[current=location]:text-accent ${focusClass}`}
+          : `mt-4 mb-1 flex items-center gap-3 px-3 py-1 font-mono text-[11px] font-semibold tracking-widest text-accent after:h-px after:grow after:bg-line uppercase hover:text-ink aria-[current=location]:text-accent ${focusClass}`}
         href={item.href}
         aria-current={activeHref === item.href ? 'location' : undefined}
         onclick={() => menu.close()}
       >
-        {#if typeof item.icon === 'string'}
-          <ProjectLogo project={item.icon} />
-        {:else if item.icon}
-          <item.icon class="shrink-0" size={18} aria-hidden="true" />
+        {#if item.icon}
+          <GuideIcon icon={item.icon} compact />
         {/if}
         {item.label}
-        {#if item.href === '#sec-sunbird'}
-          <span
-            class="ml-auto rounded-md bg-orange-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-orange-800 dark:text-orange-300"
-            >New</span
-          >
-        {/if}
       </a>
     {/each}
   </nav>
@@ -117,7 +112,7 @@ onMount(() => {
 {/snippet}
 
 <aside class="sticky top-0 hidden h-dvh flex-col border-r border-line bg-sidebar lg:flex">
-  <div class="flex items-center justify-between pt-5 pr-4 pb-4 pl-6">
+  <div class="flex items-center justify-between border-b border-line py-3 pr-3 pl-5">
     {@render brand()}
     <ModeToggle />
   </div>
@@ -129,7 +124,7 @@ onMount(() => {
 
 <header
   data-manual-nav
-  class="sticky top-0 z-40 flex h-16 items-center gap-1 border-b border-line bg-page px-3 lg:hidden"
+  class="sticky top-0 z-40 flex h-15 items-center gap-1 border-b border-line bg-sidebar px-3 lg:hidden"
 >
   <button
     type="button"
@@ -141,7 +136,13 @@ onMount(() => {
     <Menu size={21} aria-hidden="true" />
   </button>
   {@render brand()}
-  <div class="ml-auto"><ModeToggle /></div>
+  <nav aria-label="Shortcuts" class="ml-auto hidden items-center gap-5 pr-3 text-sm font-medium text-muted sm:flex">
+    <a class="hover:text-accent" href="#sec-options">Options</a>
+    <a class="hover:text-accent" href="#getting-started">Install</a>
+    <a class="hover:text-accent" href="#binary-cache">Binary cache</a>
+    <a class="hover:text-accent" href="#sec-clients">Clients</a>
+  </nav>
+  <div class="max-sm:ml-auto"><ModeToggle /></div>
 </header>
 
 <dialog

@@ -14,7 +14,7 @@ import TitlePage from './TitlePage.svelte';
       <a class={linkClass} href="https://redirect.github.com/4evy/nixcord/issues">issue tracker</a>
       for your error or client. For a new issue, include the following.
     </p>
-    <ul class="max-w-[66ch] list-disc space-y-1 pl-5 marker:text-muted">
+    <ul class="list-disc space-y-1 pl-5 marker:text-muted">
       <li>The smallest configuration that reproduces the problem</li>
       <li>Your operating system, architecture, and Nixcord revision</li>
       <li>What you expected and what happened</li>

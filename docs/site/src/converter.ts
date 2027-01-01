@@ -5,6 +5,7 @@ import generatedMetadata from '../../../modules/plugins/schema/converter.json';
 import phoenixMetadata from '../../../modules/plugins/schema/phoenix.json';
 import moonlightCatalog from '../../../pkgs/moonlight/catalog.json';
 import sunbirdCatalog from '../../../pkgs/sunbird/plugins/catalog.json';
+import { quoteAttrName } from './nix';
 
 type JsonObject = Record<string, unknown>;
 type Assignment = [path: string, value: unknown];
@@ -631,11 +632,6 @@ function printNixList(value: unknown[], level: number): string {
   const indent = '  '.repeat(level);
   const childIndent = '  '.repeat(level + 1);
   return `[\n${value.map((item) => `${childIndent}${printNixValue(item, level + 1)}`).join('\n')}\n${indent}]`;
-}
-
-export function quoteAttrName(name: string): string {
-  if (/^(assert|else|if|in|inherit|let|or|rec|then|with)$/.test(name)) return quoteNixString(name);
-  return /^[A-Za-z_][A-Za-z0-9_'-]*$/.test(name) ? name : quoteNixString(name);
 }
 
 function isEnableOnlyObject(value: unknown): value is { enable: unknown } {

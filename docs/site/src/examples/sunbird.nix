@@ -1,6 +1,9 @@
 {
   nixpkgs.config.allowUnfreePackages = [
     "discord-phoenix"
+    "discord-phoenix-unwrapped"
+    "discord-phoenix-payload" # Linux
+    "discord-phoenix-icons" # Linux
     # "insert-dylib" # Uncomment on macOS
   ];
 
