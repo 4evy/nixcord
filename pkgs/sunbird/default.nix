@@ -79,19 +79,7 @@ buildLoader (finalAttrs: {
     phoenixSource = phoenixSources.${system};
     pluginCatalog = callPackage ./plugins/catalog.nix { };
     inherit (finalAttrs.passthru.pluginCatalog) pluginInfo plugins;
-    withPlugins =
-      selection:
-      let
-        selected =
-          if lib.trivial.isFunction selection then selection finalAttrs.passthru.plugins else selection;
-      in
-      if selected == { } then
-        finalAttrs.finalPackage
-      else
-        callPackage ./plugins/bundle.nix {
-          sunbird = finalAttrs.finalPackage;
-          plugins = selected;
-        };
+    withPlugins = callPackage ./plugins/bundle.nix { sunbird = finalAttrs.finalPackage; };
     updateScript = lib.meta.getExe (
       callPackage ./update.nix {
         updateSource = nix-update-script {

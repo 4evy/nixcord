@@ -22,18 +22,19 @@ let
     hasNonDefaultDefinition
     ;
   validateNames =
-    entries:
+    kind: entries:
     let
-      invalid = builtins.filter (name: builtins.match "[A-Za-z0-9_-]+" name == null) (
-        builtins.attrNames entries
-      );
+      pattern = if kind == "plugin" then "[A-Za-z0-9_-]{1,64}" else "[A-Za-z0-9_-]+";
+      invalid = builtins.filter (name: builtins.match pattern name == null) (builtins.attrNames entries);
+      limit = lib.strings.optionalString (kind == "plugin") "up to 64 ";
     in
     if invalid == [ ] then
       entries
     else
-      throw "Invalid Sunbird names (use letters, digits, hyphens, and underscores): ${builtins.toJSON invalid}";
+      throw "Invalid Sunbird ${kind} names (use ${limit}letters, digits, hyphens, and underscores): ${builtins.toJSON invalid}";
 
   mkSunbirdEntriesOption =
+    kind:
     {
       elemType,
       example,
@@ -43,7 +44,7 @@ let
       inherit example description;
       type = lib.types.attrsOf elemType;
       default = { };
-      apply = validateNames;
+      apply = validateNames kind;
     };
   sunbirdFile =
     suffixes:
@@ -78,7 +79,8 @@ in
     };
 
     config.plugins.sunbird = import ../plugins/options/sunbird.nix {
-      inherit lib validateNames;
+      inherit lib;
+      validateNames = validateNames "plugin";
       option = pluginOptions.sunbird;
     };
     config.plugins.equicordPhoenix = lib.options.mkOption {
@@ -208,8 +210,12 @@ in
           description = ''
             Sunbird runtime library to load into Phoenix. The default package
             exposes supported plugin IDs and descriptions in `pluginInfo`.
-            To bundle plugins outside the module, use
-            `sunbird.withPlugins (p: { inherit (p) call-timer; })`.
+            Bundle catalog IDs and local files with
+            `sunbird.withPlugins [ "call-timer" ./my-plugin.js ]`.
+            Files use their filename without `.js` or `.wasm` as the plugin ID.
+            Use `sunbird.withPlugins { custom = ./my-plugin.js; }` to choose
+            an ID, or `sunbird.withPlugins (p: { inherit (p) call-timer; })`
+            to select from the available plugins.
           '';
         };
         configDir = lib.options.mkOption {
@@ -228,7 +234,7 @@ in
               ".theme.json"
             ];
           in
-          mkSunbirdEntriesOption {
+          mkSunbirdEntriesOption "theme" {
             elemType =
               lib.types.coercedTo pathType
                 (file: {
@@ -269,7 +275,7 @@ in
               If `discord.phoenix.sunbird.themes.<name>.settings` is set, Sunbird's `themes.json` will be replaced on activation.
             '';
           };
-        userPlugins = mkSunbirdEntriesOption {
+        userPlugins = mkSunbirdEntriesOption "plugin" {
           elemType = lib.types.path;
           example = lib.options.literalExpression "{ my-plugin = ./my-plugin.wasm; }";
           description = ''

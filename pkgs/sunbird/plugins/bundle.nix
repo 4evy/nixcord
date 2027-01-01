@@ -1,55 +1,90 @@
 {
   lib,
+  callPackage,
   python314,
   quickjs-ng,
   runCommandLocal,
   stdenvNoCC,
   sunbird,
-  plugins,
   wasm-tools,
 }:
 let
   library = "libphoenix${stdenvNoCC.hostPlatform.extensions.sharedLibrary}";
-  available = (sunbird.plugins or { }) // plugins;
-in
-runCommandLocal "${sunbird.name}-with-plugins"
-  {
-    meta = sunbird.meta or { };
-    passthru =
-      builtins.intersectAttrs {
-        phoenixSource = null;
-        pluginInfo = null;
-        pluginCatalog = null;
-      } sunbird
-      // {
-        plugins = available;
-        bundledPlugins = plugins;
-      }
-      // lib.attrsets.optionalAttrs (sunbird ? withPlugins) {
-        withPlugins =
-          selection:
-          sunbird.withPlugins (
-            plugins // (if lib.trivial.isFunction selection then selection available else selection)
+  catalog = sunbird.plugins or (callPackage ./catalog.nix { }).plugins;
+
+  plugin =
+    available: src:
+    if builtins.isString src && !lib.strings.hasPrefix "/" src then
+      lib.attrsets.nameValuePair src (
+        available.${src}
+          or (throw "sunbird: plugin '${src}' is unavailable on ${stdenvNoCC.hostPlatform.system}")
+      )
+    else
+      let
+        file = if lib.attrsets.isDerivation src then src.name else baseNameOf src;
+        stem = builtins.match "(.*)\\.(js|wasm)" file;
+        name = if stem == null then file else builtins.head stem;
+      in
+      lib.attrsets.nameValuePair (builtins.unsafeDiscardStringContext name) src;
+
+  bundle =
+    previous: selection:
+    let
+      available = catalog // previous;
+      selected = if lib.trivial.isFunction selection then selection available else selection;
+      added =
+        if builtins.isList selected then
+          let
+            files = builtins.listToAttrs (map (plugin available) selected);
+          in
+          assert lib.asserts.assertMsg (
+            builtins.length selected == builtins.length (builtins.attrNames files)
+          ) "sunbird: duplicate plugin names; use an attribute set to assign explicit names";
+          files
+        else
+          selected;
+      # Rebuild from the original loader so later selections can replace files
+      bundledPlugins = previous // added;
+    in
+    if bundledPlugins == { } then
+      sunbird
+    else
+      runCommandLocal "${sunbird.name}-with-plugins"
+        {
+          meta = sunbird.meta or { };
+          passthru =
+            builtins.intersectAttrs {
+              phoenixSource = null;
+              pluginInfo = null;
+              pluginCatalog = null;
+              version = null;
+            } sunbird
+            // {
+              inherit bundledPlugins;
+              plugins = catalog // bundledPlugins;
+              unwrapped = sunbird;
+              withPlugins = bundle bundledPlugins;
+            };
+          __structuredAttrs = true;
+          pluginFiles = builtins.toJSON (
+            lib.attrsets.mapAttrs (
+              name: src:
+              assert lib.asserts.assertMsg (
+                builtins.match "[A-Za-z0-9_-]{1,64}" name != null
+              ) "sunbird: invalid plugin name '${name}'";
+              "${src}"
+            ) bundledPlugins
           );
-      };
-    __structuredAttrs = true;
-    pluginFiles = builtins.toJSON (
-      lib.attrsets.mapAttrs (
-        name: src:
-        assert lib.asserts.assertMsg (
-          builtins.match "[A-Za-z0-9_-]+" name != null
-        ) "sunbird: invalid plugin name '${name}'";
-        "${src}"
-      ) plugins
-    );
-    nativeBuildInputs = [
-      quickjs-ng
-      wasm-tools
-    ];
-  }
-  ''
-    mkdir -p "$out/lib"
-    # Sunbird locates the bundle next to its loaded library, not a symlink
-    cp --reflink=auto ${sunbird}/lib/${library} "$out/lib/${library}"
-    ${python314.interpreter} ${./bundle-plugins.py} <<< "$pluginFiles" > "$out/lib/libplm.plugins.so"
-  ''
+          nativeBuildInputs = [
+            quickjs-ng
+            wasm-tools
+          ];
+        }
+        ''
+          mkdir -p "$out/lib"
+          # Sunbird locates the bundle next to its loaded library, not a symlink
+          cp --reflink=auto ${sunbird}/lib/${library} "$out/lib/${library}"
+          ${python314.interpreter} ${./bundle-plugins.py} <<< "$pluginFiles" > "$out/lib/libplm.plugins.so"
+        '';
+in
+bundle { }

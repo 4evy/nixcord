@@ -20,6 +20,11 @@ let
     (lib.attrsets.filterAttrs (_: prefs: prefs != { }))
   ];
 
+  withPlugins =
+    sunbird.package.withPlugins or (pkgs.callPackage ../../../pkgs/sunbird/plugins/bundle.nix {
+      sunbird = sunbird.package;
+    });
+
   # User bundles override catalog entries without forcing the catalog lookup
   selectPlugins =
     catalog:
@@ -60,22 +65,7 @@ let
   equicordSettings = typedSettings // equicord.settings;
 in
 {
-  sunbirdRuntime =
-    if sunbird.package ? withPlugins then
-      sunbird.package.withPlugins selectPlugins
-    else
-      let
-        bundles = selectPlugins (
-          sunbird.package.plugins or (pkgs.callPackage ../../../pkgs/sunbird/plugins/catalog.nix { }).plugins
-        );
-      in
-      if bundles == { } then
-        sunbird.package
-      else
-        pkgs.callPackage ../../../pkgs/sunbird/plugins/bundle.nix {
-          plugins = bundles;
-          sunbird = sunbird.package;
-        };
+  sunbirdRuntime = withPlugins selectPlugins;
 
   files = {
     inherit sunbirdThemes;

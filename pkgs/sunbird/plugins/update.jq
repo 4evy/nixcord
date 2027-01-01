@@ -8,7 +8,7 @@ def desktop:
 def site_plugins:
   if type == "array" then
     map(
-      select(.name | test("\\A[A-Za-z0-9_-]+\\z"))
+      select(.name | test("\\A[A-Za-z0-9_-]{1,64}\\z"))
       | select(.format == null or .format == "js" or .format == "wasm")
       | {key: .name, value: desktop}
     )
