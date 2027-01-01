@@ -1,7 +1,6 @@
 {
   callPackage,
   lib,
-  git,
 }:
 let
   buildClientMod = lib.customisation.extendMkDerivation {
@@ -30,20 +29,25 @@ let
       let
         envPrefix = lib.strings.toUpper pname;
         displayName = lib.strings.toSentenceCase pname;
-        postPatch = ''
+        prepareDeps = ''
           cp ${bunLock} bun.lock
           bun ${./prepare-package.ts}
-          substituteInPlace package.json \
-            --replace-fail 'node ' 'bun ' \
-            --replace-fail 'pnpm ' 'bun run --bun '
+        '';
+      in
+      {
+        inherit patches;
+        postPatch = prepareDeps + ''
           # Extension assembly and browser consumers copy bundles without sidecars
           # Keep dependency notices in the distributed JavaScript instead
           substituteInPlace scripts/build/common.mjs \
             --replace-fail 'legalComments: "linked"' 'legalComments: "eof"'
+          ${lib.strings.optionalString (pname == "vencord") ''
+            # Unlike Equicord, Vencord passes seconds to JavaScript's Date APIs
+            substituteInPlace scripts/build/common.mjs \
+              --replace-fail 'Number(process.env.SOURCE_DATE_EPOCH) ||' \
+                'Number(process.env.SOURCE_DATE_EPOCH) * 1000 ||'
+          ''}
         '';
-      in
-      {
-        inherit patches postPatch;
         env = {
           "${envPrefix}_REMOTE" = "${finalAttrs.src.owner}/${finalAttrs.src.repo}";
           "${envPrefix}_HASH" = finalAttrs.src.rev;
@@ -52,11 +56,15 @@ let
         bunDeps = (callPackage ../bun/fetch-deps.nix { }) {
           name = "${finalAttrs.pname}-bun-deps";
           inherit (finalAttrs) src;
-          # Build-only customizations (e.g. user plugins) don't prepare the cache
-          inherit patches postPatch;
+          inherit patches;
+          postPatch = prepareDeps;
           hash = bunDepsHash;
         };
-        nativeBuildInputs = [ git ];
+        preBuild = ''
+          # Store mtimes are normalized to 1970, not the revision's date
+          SOURCE_DATE_EPOCH=$(date --utc --date="''${version##*-unstable-}" +%s)
+          export SOURCE_DATE_EPOCH
+        '';
         buildFlags = [
           "--standalone"
           "--disable-updater"
@@ -77,7 +85,7 @@ let
         meta = {
           description =
             if buildWebExtension then "${displayName} web extension" else "${displayName} Discord client mod";
-          license = lib.licenses.gpl3Only;
+          license = lib.licenses.gpl3Plus;
           platforms = lib.platforms.unix;
         }
         // meta;
@@ -94,7 +102,6 @@ let
             '';
             postUpdate = ''
               dependency=$(nix eval --raw ${lib.strings.escapeShellArg ".#${pname}.src.urls"} --apply builtins.head)
-              source=$(nix build --no-link --print-out-paths ${lib.strings.escapeShellArg ".#${pname}.src"})
               bun ${./prepare-package.ts} "$source" package.json
               bun add --dev --lockfile-only --ignore-scripts "${pname}@$dependency"
               bun ${./normalize-lockfile.ts} ${lib.strings.escapeShellArg pname}

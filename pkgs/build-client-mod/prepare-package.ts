@@ -62,6 +62,22 @@ if (consumer) {
   await Bun.write(consumerFile, `${JSON.stringify(project, null, 2)}\n`);
 } else {
   manifest.devDependencies ??= {};
+  // Neither bundle runs linters, browser tests or declaration generation
+  // The portable Bun cache would fetch their binaries for every platform
+  for (const tool of [
+    '@stylistic/eslint-plugin',
+    'eslint-plugin-simple-header',
+    'eslint-plugin-simple-import-sort',
+    'oxfmt',
+    'oxlint',
+    'oxlint-tsgolint',
+    'puppeteer-core',
+    'ts-patch',
+    'tsx',
+    'typescript-transform-paths',
+  ]) {
+    delete manifest.devDependencies[tool];
+  }
   manifest.devDependencies['@vencord/discord-types'] = 'file:packages/discord-types';
   await Bun.write(file, `${JSON.stringify(manifest, null, 2)}\n`);
   // The linked types package shares the root catalog during lockfile updates

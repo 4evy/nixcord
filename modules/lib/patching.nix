@@ -39,7 +39,7 @@ let
         runHook preBuild
         flagsArray=()
         concatTo flagsArray buildFlags
-        bun run --bun buildWeb "''${flagsArray[@]}"
+        bun run --bun buildWeb --skip-extension "''${flagsArray[@]}"
         runHook postBuild
       '';
       installPhase = ''
