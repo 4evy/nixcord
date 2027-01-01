@@ -10,27 +10,32 @@ import argparse
 import json
 import os
 import subprocess
+from collections.abc import Iterable
+from itertools import product
 from pathlib import Path
-from typing import Annotated, Literal, TypedDict
+from typing import Annotated, Final, Literal, TypedDict
 
 import msgspec
 
-LEGACY = "pkgs/discord/sources/sources.json"
-TOOLS = "pkgs/discord/patching/default.nix"
-PHOENIX = "pkgs/discord/phoenix/sources.json"
-PATCHED = "pkgs/discord/phoenix/patched-sources.json"
-PATCHER = "pkgs/discord/phoenix/patcher.json"
-UPDATE_PATHS = {
+type Kind = Literal["discord", "phoenix-patched"]
+type Pins = dict[str, object]
+
+LEGACY: Final = "pkgs/discord/sources/sources.json"
+TOOLS: Final = "pkgs/discord/patching/default.nix"
+PHOENIX: Final = "pkgs/discord/phoenix/sources.json"
+PATCHED: Final = "pkgs/discord/phoenix/patched-sources.json"
+PATCHER: Final = "pkgs/discord/phoenix/patcher.json"
+UPDATE_PATHS: Final[dict[Kind, tuple[str, ...]]] = {
     "discord": (LEGACY, TOOLS, PHOENIX),
     "phoenix-patched": (PATCHED, PATCHER),
 }
-CHANNELS = ("stable", "ptb", "canary", "development")
-RUNNERS = {
+CHANNELS: Final = ("stable", "ptb", "canary", "development")
+RUNNERS: Final = {
     "x86_64-linux": "ubuntu-26.04",
     "aarch64-linux": "ubuntu-26.04-arm",
     "aarch64-darwin": "macos-15",
 }
-LEGACY_PLATFORM = {"x86_64-linux": "linux", "aarch64-darwin": "osx"}
+LEGACY_PLATFORM: Final = {"x86_64-linux": "linux", "aarch64-darwin": "osx"}
 
 type Hash = Annotated[
     str, msgspec.Meta(pattern=r"^sha256(?:-[A-Za-z0-9+/]{43}=|:[0-9a-fA-F]{64})\z")
@@ -63,23 +68,38 @@ class Patcher(TypedDict):
     hash: Hash
 
 
-def previous(path):
+class Build(TypedDict):
+    system: str
+    runner: str
+    packages: str
+
+
+class Matrix(TypedDict):
+    include: list[Build]
+
+
+def previous(path: str) -> str:
     return subprocess.check_output(["git", "show", f"HEAD:{path}"], text=True)
 
 
-def sources(path, schema):
-    pins = json.loads(Path(path).read_bytes())
-    # Compare the complete records, including fields outside the required schema
+def sources[T](path: str, schema: type[T]) -> tuple[Pins, Pins]:
+    # TypedDict conversion drops unknown fields. Compare the original records
+    # so a change outside the required schema still triggers a rebuild
     try:
+        pins = msgspec.json.decode(Path(path).read_bytes(), type=Pins)
         msgspec.convert(pins, type=schema)
-    except msgspec.ValidationError as error:
+        return msgspec.json.decode(previous(path), type=Pins), pins
+    except msgspec.DecodeError as error:
         raise ValueError(f"{path}: {error}") from error
-    return json.loads(previous(path)), pins
 
 
-def changed_sources(path, schema, platforms, *, rebuild):
+def changed_sources[T](
+    path: str, schema: type[dict[str, T]], platforms: Iterable[str], *, rebuild: bool
+) -> set[str]:
     old, new = sources(path, schema)
-    allowed = {f"{platform}-{branch}" for platform in platforms for branch in CHANNELS}
+    allowed = {
+        f"{platform}-{branch}" for platform, branch in product(platforms, CHANNELS)
+    }
     # Phoenix can gain channels independently on each platform
     required = allowed if path == LEGACY else old.keys()
     if missing := required - new.keys():
@@ -89,9 +109,9 @@ def changed_sources(path, schema, platforms, *, rebuild):
     return {key for key in new if rebuild or old.get(key) != new[key]}
 
 
-def build_matrix(kind):
+def build_matrix(kind: Kind) -> Matrix:
     patched = kind == "phoenix-patched"
-    legacy = set()
+    legacy: set[str] = set()
     patcher_changed = False
     if patched:
         old_patcher, patcher = sources(PATCHER, Patcher)
@@ -111,9 +131,9 @@ def build_matrix(kind):
     )
 
     suffix = "-patched" if patched else ""
-    include = []
+    include: list[Build] = []
     for system, runner in RUNNERS.items():
-        targets = []
+        targets: list[str] = []
         if platform := LEGACY_PLATFORM.get(system):
             targets.extend(
                 "discord" if branch == "stable" else f"discord-{branch}"
@@ -135,7 +155,7 @@ def build_matrix(kind):
     return {"include": include}
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, suggest_on_error=True)
     parser.add_argument("kind", choices=UPDATE_PATHS)
     parser.add_argument(
