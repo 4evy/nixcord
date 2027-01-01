@@ -1,3 +1,4 @@
+import { isBooleanLiteral, isNumericOrStringLikeLiteral } from '@typescript/native/ast';
 import { type BinaryExpression, type Node, SyntaxKind } from '../ast.js';
 import { unwrapExpression } from '../nodes.js';
 import { invokeCallable } from './execution.js';
@@ -30,7 +31,7 @@ export function evaluateArray(
       continue;
     }
     const target = element.isKind(SyntaxKind.SpreadElement) ? element.getExpression() : element;
-    const result = context.evaluate(unwrapExpression(target), environment, depth + 1, state);
+    const result = context.evaluate(target, environment, depth + 1, state);
     if (!result.known) return result;
     if (element.isKind(SyntaxKind.SpreadElement)) {
       if (!Array.isArray(result.value)) return unknown('array spread is not iterable', element);
@@ -45,11 +46,8 @@ export function evaluateArray(
 function isConstantGetterExpression(node: Node): boolean {
   node = unwrapExpression(node);
   if (
-    node.isKind(SyntaxKind.StringLiteral) ||
-    node.isKind(SyntaxKind.NoSubstitutionTemplateLiteral) ||
-    node.isKind(SyntaxKind.NumericLiteral) ||
-    node.isKind(SyntaxKind.TrueKeyword) ||
-    node.isKind(SyntaxKind.FalseKeyword) ||
+    isNumericOrStringLikeLiteral(node.native) ||
+    isBooleanLiteral(node.native) ||
     node.isKind(SyntaxKind.NullKeyword)
   )
     return true;
@@ -119,7 +117,7 @@ export function evaluateObject(
           ? initializerOf(declaration)
           : undefined;
       const item = initializer
-        ? context.evaluate(unwrapExpression(initializer), environment, depth + 1, state)
+        ? context.evaluate(initializer, environment, depth + 1, state)
         : evaluateIdentifier(context, nameNode, environment, depth + 1, state);
       if (!item.known) return item;
       defineObjectValue(value, property.getName(), cloneRuntime(item.value));
@@ -157,12 +155,7 @@ export function evaluateObject(
       return unknown('unsupported object member', property as Node);
     const name = evaluatePropertyName(context, property.getNameNode(), environment, depth, state);
     if (!name.known) return name;
-    const item = context.evaluate(
-      unwrapExpression(property.getInitializerOrThrow()),
-      environment,
-      depth + 1,
-      state
-    );
+    const item = context.evaluate(property.getInitializerOrThrow(), environment, depth + 1, state);
     if (!item.known) return item;
     defineObjectValue(value, name.value, cloneRuntime(item.value));
   }

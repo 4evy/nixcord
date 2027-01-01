@@ -1,5 +1,6 @@
+import { findAncestor, isFunctionLikeDeclaration } from '@typescript/native/ast';
 import { Node, SyntaxKind } from '../ast.js';
-import { resolvedDeclaration, unwrapExpression } from '../nodes.js';
+import { resolvedDeclaration } from '../nodes.js';
 import type { StaticValue } from './runtime.js';
 import {
   cloneRuntime,
@@ -24,8 +25,7 @@ const literalPropertyName = (node: Node): string | undefined => {
 export const initializerOf = (declaration: Node): Node | undefined => {
   if (declaration.isKind(SyntaxKind.ExportAssignment)) return declaration.getExpression();
   if (Node.isExpression(declaration)) return declaration;
-  if (Node.isInitializerExpressionGetable(declaration)) return declaration.getInitializer();
-  return undefined;
+  return declaration.getInitializer();
 };
 
 export function evaluatePropertyName(
@@ -85,7 +85,10 @@ export function evaluateIdentifier(
     }
     // Module declarations cannot capture a caller's local bindings. An empty
     // environment also lets the evaluator reuse imported constant initializers
-    const declarationEnvironment = declaration.getFirstAncestor(Node.isFunctionLikeDeclaration)
+    const declarationEnvironment = findAncestor(
+      declaration.native.parent,
+      isFunctionLikeDeclaration
+    )
       ? environment
       : new Map<string, RuntimeValue>();
     if (declaration.isKind(SyntaxKind.FunctionDeclaration))
@@ -94,13 +97,7 @@ export function evaluateIdentifier(
         node
       );
     const initializer = initializerOf(declaration);
-    if (initializer)
-      return context.evaluate(
-        unwrapExpression(initializer),
-        declarationEnvironment,
-        depth + 1,
-        state
-      );
+    if (initializer) return context.evaluate(initializer, declarationEnvironment, depth + 1, state);
   }
   return unknown(
     declaration ? `identifier ${name} has no value initializer` : `unresolved identifier ${name}`,

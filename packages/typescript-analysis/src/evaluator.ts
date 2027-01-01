@@ -1,3 +1,4 @@
+import { isBigIntLiteral, isBooleanLiteral, isLiteralExpression } from '@typescript/native/ast';
 import { type Node, SyntaxKind, type TypeChecker } from './ast.js';
 import { evaluateCall } from './evaluation/calls.js';
 import {
@@ -55,7 +56,7 @@ export class StaticEvaluator {
   }
 
   evaluate(node: Node, environment: Environment = new Map()): EvaluationResult<RuntimeValue> {
-    return this.#evaluate(unwrapExpression(node), environment, 0, {
+    return this.#evaluate(node, environment, 0, {
       operations: 0,
       active: new Set(),
     });
@@ -103,15 +104,9 @@ export class StaticEvaluator {
     depth: number,
     state: EvaluationState
   ): EvaluationResult<RuntimeValue> {
-    if (node.isKind(SyntaxKind.StringLiteral)) return known(node.getLiteralValue(), node);
-    if (node.isKind(SyntaxKind.NoSubstitutionTemplateLiteral))
-      return known(node.getLiteralValue(), node);
-    if (node.isKind(SyntaxKind.NumericLiteral)) return known(node.getLiteralValue(), node);
-    if (node.isKind(SyntaxKind.BigIntLiteral)) return known(node.getText().replace(/n$/, ''), node);
-    if (node.isKind(SyntaxKind.RegularExpressionLiteral))
-      return known(node.getLiteralValue(), node);
-    if (node.isKind(SyntaxKind.TrueKeyword)) return known(true, node);
-    if (node.isKind(SyntaxKind.FalseKeyword)) return known(false, node);
+    if (isBigIntLiteral(node.native)) return known(node.getText().replace(/n$/, ''), node);
+    if (isLiteralExpression(node.native)) return known(node.getLiteralValue(), node);
+    if (isBooleanLiteral(node.native)) return known(node.isKind(SyntaxKind.TrueKeyword), node);
     if (node.isKind(SyntaxKind.NullKeyword)) return known(null, node);
     if (node.isKind(SyntaxKind.UndefinedKeyword)) return known(undefined, node);
 

@@ -1,12 +1,8 @@
 // fallow-ignore-file unused-class-member
 // Consumers use these snapshot views through inferred types across workspaces
-import {
-  type Type as NativeType,
-  SignatureKind,
-  SymbolFlags,
-  TypeFlags,
-} from '@typescript/native/async';
-import { type Node, type Symbol, type TypeChecker } from './ast.js';
+import { type Type as NativeType, SymbolFlags, TypeFlags } from '@typescript/native/async';
+import type { Node, Symbol, TypeChecker } from './ast.js';
+import { resolveDeclarations } from './nodes.js';
 
 // Type queries remain asynchronous; identity is scoped to one native snapshot
 export class Type {
@@ -30,10 +26,10 @@ export class Type {
     return this.has(TypeFlags.Undefined);
   }
   isUnion(): boolean {
-    return this.has(TypeFlags.Union);
+    return this.native.isUnionType();
   }
   isObject(): boolean {
-    return this.has(TypeFlags.Object);
+    return this.native.isObjectType();
   }
   isBoolean(): boolean {
     return this.has(TypeFlags.Boolean);
@@ -51,19 +47,14 @@ export class Type {
     return this.native.isLiteralType() ? this.native.value : undefined;
   }
   async getUnionTypes(): Promise<Type[]> {
-    return (this.native.isUnionType() ? await this.native.getTypes() : []).map((t) =>
-      this.checker.wrapType(t)
-    );
+    if (!this.native.isUnionType()) return [];
+    return (await this.native.getTypes()).map((t) => this.checker.wrapType(t));
   }
   async getNonNullableType(): Promise<Type> {
-    return this.checker.wrapType(
-      (await this.checker.native.getNonNullableType(this.native)) ?? this.native
-    );
+    return this.checker.wrapType(await this.native.getNonNullableType());
   }
   async getBaseTypeOfLiteralType(): Promise<Type> {
-    return this.checker.wrapType(
-      (await this.checker.native.getBaseTypeOfLiteralType(this.native)) ?? this.native
-    );
+    return this.checker.wrapType(await this.checker.native.getBaseTypeOfLiteralType(this.native));
   }
   isArray(): Promise<boolean> {
     return this.checker.native.isArrayType(this.native);
@@ -80,18 +71,17 @@ export class Type {
     return element && this.checker.wrapType(element);
   }
   async getArrayElementType(): Promise<Type | undefined> {
-    return (await this.isArray()) || (await this.isTuple()) ? this.getNumberIndexType() : undefined;
+    if (this.native.isTupleType() || (await this.isArray())) return this.getNumberIndexType();
+    return undefined;
   }
   getCallSignatures() {
-    return this.checker.native.getSignaturesOfType(this.native, SignatureKind.Call);
+    return this.native.getCallSignatures();
   }
   getConstructSignatures() {
-    return this.checker.native.getSignaturesOfType(this.native, SignatureKind.Construct);
+    return this.native.getConstructSignatures();
   }
   async getProperties(): Promise<TypeSymbol[]> {
-    return (await this.checker.native.getPropertiesOfType(this.native)).map(
-      (s) => new TypeSymbol(s, this.checker)
-    );
+    return (await this.native.getProperties()).map((s) => new TypeSymbol(s, this.checker));
   }
   async getSymbol(): Promise<TypeSymbol | undefined> {
     const s = await this.native.getSymbol();
@@ -114,9 +104,8 @@ class TypeSymbol {
   isOptional(): boolean {
     return Boolean(this.native.flags & SymbolFlags.Optional);
   }
-  async resolveDeclarations(): Promise<Node[]> {
-    const nodes = await Promise.all(this.native.declarations.map((handle) => handle.resolve()));
-    return nodes.flatMap((node) => (node ? [this.checker.view.wrap(node)!] : []));
+  resolveDeclarations(): Promise<Node[]> {
+    return resolveDeclarations(this.native, (node) => this.checker.view.wrap(node));
   }
   async getTypeAtLocation(node: Node): Promise<Type> {
     return this.checker.wrapType(

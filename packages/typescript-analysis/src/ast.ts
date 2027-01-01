@@ -4,6 +4,7 @@ import * as ast from '@typescript/native/ast';
 import type { Checker, Symbol as NativeSymbol, Type as NativeType } from '@typescript/native/async';
 import { SymbolFlags } from '@typescript/native/async';
 
+import { forEachDescendant } from './nodes.js';
 import { Type } from './types.js';
 
 export const SyntaxKind = ast.SyntaxKind;
@@ -76,7 +77,7 @@ export class Node<N extends ast.Node = ast.Node> {
   }
   private children<K extends ChildrenKey>(name: K): Node<ChildrenOf<N, K>>[] {
     const native = this.native as ast.Node & Partial<Record<ChildrenKey, readonly ast.Node[]>>;
-    return (native[name] ?? []).map((n) => this.view.wrap(n as ChildrenOf<N, K>));
+    return native[name]?.map((n) => this.view.wrap(n as ChildrenOf<N, K>)) ?? [];
   }
   getText(): string {
     return this.native.getText();
@@ -105,36 +106,30 @@ export class Node<N extends ast.Node = ast.Node> {
     return nodes;
   }
   getFirstAncestor(predicate: (node: Node) => boolean): Node | undefined {
-    for (let parent = this.getParent(); parent; parent = parent.getParent())
-      if (predicate(parent)) return parent;
-    return undefined;
+    return this.view.wrap(
+      ast.findAncestor(this.native.parent, (parent) => predicate(this.view.wrap(parent)))
+    );
   }
   getFirstAncestorByKind<K extends SyntaxKind>(kind: K): Node<NativeNodeOfKind<K>> | undefined {
-    for (let parent = this.native.parent; parent; parent = parent.parent) {
-      if (parent.kind === kind) return this.view.wrap(parent as NativeNodeOfKind<K>);
-    }
-    return undefined;
+    return this.view.wrap(
+      ast.findAncestor(
+        this.native.parent,
+        (parent): parent is NativeNodeOfKind<K> => parent.kind === kind
+      )
+    );
   }
   getDescendants(): Node[] {
     const nodes: Node[] = [];
-    const visit = (node: ast.Node): void => {
-      node.forEachChild((child) => {
-        nodes.push(this.view.wrap(child)!);
-        visit(child);
-      });
-    };
-    visit(this.native);
+    forEachDescendant(this.native, (node) => {
+      nodes.push(this.view.wrap(node));
+    });
     return nodes;
   }
   getDescendantsOfKind<K extends SyntaxKind>(kind: K): Node<NativeNodeOfKind<K>>[] {
     const nodes: Node<NativeNodeOfKind<K>>[] = [];
-    const visit = (node: ast.Node): void => {
-      node.forEachChild((child) => {
-        if (child.kind === kind) nodes.push(this.view.wrap(child as NativeNodeOfKind<K>));
-        visit(child);
-      });
-    };
-    visit(this.native);
+    forEachDescendant(this.native, (node) => {
+      if (node.kind === kind) nodes.push(this.view.wrap(node as NativeNodeOfKind<K>));
+    });
     return nodes;
   }
   getSourceFile(): Node<ast.SourceFile> {
@@ -144,7 +139,7 @@ export class Node<N extends ast.Node = ast.Node> {
     return ast.cast(this.native, ast.isSourceFile).fileName;
   }
   isDeclarationFile(): boolean {
-    return Boolean(ast.cast(this.native, ast.isSourceFile).isDeclarationFile);
+    return ast.cast(this.native, ast.isSourceFile).isDeclarationFile;
   }
   getLineAndColumnAtPos(position: number): { line: number; column: number } {
     const { line, character } = ast
@@ -305,9 +300,12 @@ export class Node<N extends ast.Node = ast.Node> {
     return this.getFirstAncestorByKind(SyntaxKind.VariableStatement);
   }
   getVariableDeclarationOrThrow(name: string): Node {
-    return this.required(
-      this.getDescendantsOfKind(SyntaxKind.VariableDeclaration).find((n) => n.getName() === name)
-    );
+    const declaration = forEachDescendant(this.native, (node) => {
+      if (!ast.isVariableDeclaration(node)) return undefined;
+      const wrapped = this.view.wrap(node);
+      return wrapped.getName() === name ? wrapped : undefined;
+    });
+    return this.required(declaration);
   }
   getImportDeclarations(): ImportDeclaration[] {
     return this.getStatements().filter((n) => n.isKind(SyntaxKind.ImportDeclaration));
@@ -402,28 +400,18 @@ export class AstView {
   readonly modules = new WeakMap<ast.Node, SourceFile>();
   readonly defaultLibraries = new Set<string>();
   readonly exports = new WeakMap<ast.Node, Map<string, Node[]>>();
+  private readonly createNode = (node: ast.Node) => new Node(node, this);
   wrap<N extends ast.Node>(node: N): Node<N>;
   wrap<N extends ast.Node>(node: N | undefined): Node<N> | undefined;
   wrap(node: ast.Node | undefined): Node | undefined {
-    if (!node) return undefined;
-    let wrapped = this.nodes.get(node);
-    if (!wrapped) {
-      wrapped = new Node(node, this);
-      this.nodes.set(node, wrapped);
-    }
-    return wrapped;
+    return node && this.nodes.getOrInsertComputed(node, this.createNode);
   }
 }
 
 export class TypeChecker {
   readonly types = new Map<number, Type>();
   wrapType(native: NativeType): Type {
-    let type = this.types.get(native.id);
-    if (!type) {
-      type = new Type(native, this);
-      this.types.set(native.id, type);
-    }
-    return type;
+    return this.types.getOrInsertComputed(native.id, () => new Type(native, this));
   }
   constructor(
     readonly native: Checker,

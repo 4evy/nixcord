@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "ES2024",
     "module": "ESNext",
-    "lib": ["ES2024", "ESNext.Disposable"],
+    "lib": ["ES2024", "ES2025.Iterator", "ES2026.Collection", "ESNext.Disposable"],
     "types": ["node", "bun"],
     "moduleResolution": "bundler",
     "strict": true,

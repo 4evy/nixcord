@@ -33,7 +33,8 @@ export function evaluateCall(
   depth: number,
   state: EvaluationState
 ): EvaluationResult<RuntimeValue> {
-  const propertyCall = node.getExpression().asKind(SyntaxKind.PropertyAccessExpression);
+  const callee = node.getExpression();
+  const propertyCall = callee.asKind(SyntaxKind.PropertyAccessExpression);
   if (propertyCall) {
     try {
       const intrinsic = evaluateIntrinsic(context, node, propertyCall, environment, depth, state);
@@ -42,7 +43,7 @@ export function evaluateCall(
       return unknown(error instanceof Error ? error.message : String(error), node);
     }
   }
-  const expression = context.evaluate(node.getExpression(), environment, depth + 1, state);
+  const expression = context.evaluate(callee, environment, depth + 1, state);
   if (!expression.known) return expression;
   if (!isCallable(expression.value)) return unknown('call target is not statically callable', node);
   const args = evaluateArguments({ context, call: node, environment, depth, state });
@@ -91,9 +92,9 @@ function evaluateIntrinsic(
   depth: number,
   state: EvaluationState
 ): EvaluationResult<RuntimeValue> | undefined {
-  const ownerText = property.getExpression().getText();
-  const method = property.getName();
   const owner = property.getExpression();
+  const ownerText = owner.getText();
+  const method = property.getName();
   const declaration = resolvedDeclaration(owner, context.checker);
   const globalOwner =
     !environment.has(ownerText) &&
@@ -117,7 +118,7 @@ function evaluateIntrinsic(
     return evaluateNative(scope, Reflect.get(Object, method), Object);
   if (globalName === 'Array.from') return evaluateArrayFrom(scope);
 
-  const receiver = context.evaluate(property.getExpression(), environment, depth + 1, state);
+  const receiver = context.evaluate(owner, environment, depth + 1, state);
   if (!receiver.known || isCallable(receiver.value)) return receiver.known ? undefined : receiver;
   if (Array.isArray(receiver.value) && ['map', 'filter', 'reduce'].includes(method))
     return evaluateArrayMethod(scope, receiver.value, method);
@@ -167,26 +168,17 @@ function evaluateArrayFrom(scope: IntrinsicScope): EvaluationResult<RuntimeValue
         : 0;
   const charged = context.chargeOperations(length, state, call);
   if (!charged.known) return charged;
-  let output = Array.from(input as Iterable<StaticValue>);
-  if (args.value[1] !== undefined) {
-    const callback = args.value[1];
+  const output: RuntimeValue[] = Array.from(input as Iterable<StaticValue>);
+  const callback = args.value[1];
+  if (callback !== undefined) {
     if (!isCallable(callback)) return unknown('Array.from mapper is not callable', call);
-    const mapped: RuntimeValue[] = [];
-    for (let index = 0; index < output.length; index++) {
-      const result = invokeCallable(
-        context,
-        callback,
-        [output[index], index],
-        depth + 1,
-        state,
-        call
-      );
+    for (const [index, item] of output.entries()) {
+      const result = invokeCallable(context, callback, [item, index], depth + 1, state, call);
       if (!result.known) return result;
-      mapped.push(result.value);
+      output[index] = result.value;
     }
-    output = mapped as StaticValue[];
   }
-  return known(output, call);
+  return known(output as StaticValue[], call);
 }
 
 function evaluateArrayMethod(

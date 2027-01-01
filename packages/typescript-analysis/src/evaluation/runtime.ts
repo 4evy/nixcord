@@ -92,13 +92,9 @@ export const unknown = (reason: string, node: Node): EvaluationResult<never> => 
 });
 
 const evidenceFor = (node: Node): EvaluationEvidence => {
-  const position = node.getSourceFile().getLineAndColumnAtPos(node.getStart());
-  return {
-    file: node.getSourceFile().getFilePath(),
-    line: position.line,
-    column: position.column,
-    kind: node.getKindName(),
-  };
+  const source = node.getSourceFile();
+  const { line, column } = source.getLineAndColumnAtPos(node.getStart());
+  return { file: source.getFilePath(), line, column, kind: node.getKindName() };
 };
 
 export const cloneRuntime = (value: RuntimeValue): RuntimeValue => {

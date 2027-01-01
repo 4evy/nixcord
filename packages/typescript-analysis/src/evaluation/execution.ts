@@ -1,7 +1,7 @@
+import { isAccessExpression } from '@typescript/native/ast';
 import {
   type BindingName,
   type Block,
-  type Expression,
   type Node,
   type ParameterDeclaration,
   type Statement,
@@ -232,11 +232,8 @@ function assign(
     environment.set(target.getText(), value);
     return known(true, target);
   }
-  const property = target.asKind(SyntaxKind.PropertyAccessExpression);
-  const element = target.asKind(SyntaxKind.ElementAccessExpression);
-  const baseNode = property?.getExpression() ?? element?.getExpression();
-  if (!baseNode) return unknown('unsupported assignment target', target);
-  const base = context.evaluate(baseNode, environment, depth + 1, state);
+  if (!isAccessExpression(target.native)) return unknown('unsupported assignment target', target);
+  const base = context.evaluate(target.getExpression(), environment, depth + 1, state);
   if (
     !base.known ||
     base.value === null ||
@@ -244,14 +241,9 @@ function assign(
     isCallable(base.value)
   )
     return base.known ? unknown('invalid assignment target', target) : base;
-  const keyResult = property
-    ? known(property.getName(), property)
-    : context.evaluate(
-        element?.getArgumentExpressionOrThrow() as Expression,
-        environment,
-        depth + 1,
-        state
-      );
+  const keyResult = target.isKind(SyntaxKind.PropertyAccessExpression)
+    ? known(target.getName(), target)
+    : context.evaluate(target.getArgumentExpressionOrThrow(), environment, depth + 1, state);
   if (!keyResult.known || !['string', 'number'].includes(typeof keyResult.value))
     return keyResult.known ? unknown('invalid assignment key', target) : keyResult;
   if (Object.getOwnPropertyDescriptor(base.value, String(keyResult.value))?.get)

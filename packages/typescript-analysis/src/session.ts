@@ -1,10 +1,11 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { type Node as NativeNode, SyntaxKind } from '@typescript/native/ast';
+import * as ast from '@typescript/native/ast';
 import { API, type Symbol as NativeSymbol, type Project } from '@typescript/native/async';
 import { createFileSystemLayer } from '@typescript/native/fs';
 import { Effect } from 'effect';
 import { AstView, Symbol as BoundSymbol, type Node, type SourceFile, TypeChecker } from './ast.js';
+import { forEachDescendant, resolveDeclarations } from './nodes.js';
 
 export interface AnalysisSessionOptions {
   readonly rootPath: string;
@@ -27,7 +28,7 @@ export interface AnalysisSession extends AsyncDisposable {
 }
 
 const forEachConcurrent = <T>(
-  items: readonly T[],
+  items: Iterable<T>,
   action: (item: T, index: number) => Promise<void>
 ): Promise<void> =>
   Effect.runPromise(
@@ -48,67 +49,55 @@ const prepareBindings = async (
 ): Promise<void> => {
   // Cache interned symbol objects because native symbol IDs are file-scoped
   const symbols = new WeakMap<NativeSymbol, Promise<BoundSymbol>>();
-  const seen = new Set<string>();
-  const pending: SourceFile[] = [...files.values()];
-  const remember = (native: NativeNode): Node => {
+  const pending = [...files.values()];
+  const remember = (native: ast.Node): Node => {
     const source = native.getSourceFile();
-    const file = view.wrap(source)!;
     if (!files.has(source.fileName)) {
+      const file = view.wrap(source);
       files.set(source.fileName, file);
       if (!source.isDeclarationFile) pending.push(file);
     }
-    return view.wrap(native)!;
+    return view.wrap(native);
   };
-  const bind = (native: NativeSymbol): Promise<BoundSymbol> => {
-    let promise = symbols.get(native);
-    if (promise) return promise;
+  const bind = (native: NativeSymbol): Promise<BoundSymbol> =>
+    symbols.getOrInsertComputed(native, bindSymbol);
+  async function bindSymbol(native: NativeSymbol): Promise<BoundSymbol> {
     const symbol = new BoundSymbol(native);
-    promise = (async () => {
-      const declarations = await Promise.all(native.declarations.map((handle) => handle.resolve()));
-      symbol.declarations = declarations.filter((node) => node !== undefined).map(remember);
-      const value = await native.valueDeclaration?.resolve();
-      if (value) symbol.valueDeclaration = remember(value);
-      if (symbol.isAlias()) {
-        const alias = await project.checker.getAliasedSymbol(native);
-        if (alias !== native) symbol.alias = await bind(alias);
-      }
-      return symbol;
-    })();
-    symbols.set(native, promise);
-    return promise;
-  };
-  while (pending.length > 0) {
-    const file = pending.shift()!;
-    if (seen.has(file.getFilePath())) continue;
-    seen.add(file.getFilePath());
-    if (await project.program.isSourceFileDefaultLibrary(file.native))
-      view.defaultLibraries.add(file.getFilePath());
-    const nodes = [file, ...file.getDescendants()];
-    const references = nodes.filter((node) =>
-      [SyntaxKind.Identifier, SyntaxKind.PropertyAccessExpression].includes(node.getKind())
-    );
+    symbol.declarations = await resolveDeclarations(native, remember);
+    const value = await native.valueDeclaration?.resolve();
+    if (value) symbol.valueDeclaration = remember(value);
+    if (symbol.isAlias()) {
+      const alias = await project.checker.getAliasedSymbol(native);
+      if (alias !== native) symbol.alias = await bind(alias);
+    }
+    return symbol;
+  }
+  // Iteration includes files appended by remember, once per source path
+  for (const file of pending) {
+    const references: ast.Node[] = [];
+    const shorthands: ast.ShorthandPropertyAssignment[] = [];
+    const members: ast.EnumMember[] = [];
+    forEachDescendant(file.native, (node) => {
+      if (ast.isIdentifier(node) || ast.isPropertyAccessExpression(node)) references.push(node);
+      else if (ast.isShorthandPropertyAssignment(node)) shorthands.push(node);
+      else if (ast.isEnumMember(node)) members.push(node);
+    });
     for (let offset = 0; offset < references.length; offset += 512) {
       const batch = references.slice(offset, offset + 512);
-      const found = await project.checker.getSymbolAtLocation(batch.map((n) => n.native));
+      const found = await project.checker.getSymbolAtLocation(batch);
       await forEachConcurrent(batch, async (node, index) => {
         const symbol = found[index];
-        if (symbol) view.symbols.set(node.native, await bind(symbol));
+        if (symbol) view.symbols.set(node, await bind(symbol));
       });
     }
-    await forEachConcurrent(
-      nodes.filter((n) => n.isKind(SyntaxKind.ShorthandPropertyAssignment)),
-      async (node) => {
-        const symbol = await project.checker.getShorthandAssignmentValueSymbol(node.native);
-        if (symbol) view.shorthands.set(node.native, await bind(symbol));
-      }
-    );
-    await forEachConcurrent(
-      nodes.filter((n) => n.isKind(SyntaxKind.EnumMember)),
-      async (node) => {
-        const value = await project.checker.getConstantValue(node.native);
-        if (value !== undefined) view.constants.set(node.native, value);
-      }
-    );
+    await forEachConcurrent(shorthands, async (node) => {
+      const symbol = await project.checker.getShorthandAssignmentValueSymbol(node);
+      if (symbol) view.shorthands.set(node, await bind(symbol));
+    });
+    await forEachConcurrent(members, async (node) => {
+      const value = await project.checker.getConstantValue(node);
+      if (value !== undefined) view.constants.set(node, value);
+    });
     const imports = file.getImportDeclarations();
     for (let offset = 0; offset < imports.length; offset += 512) {
       const batch = imports.slice(offset, offset + 512);
@@ -119,7 +108,7 @@ const prepareBindings = async (
         const module = modules[index];
         if (!module) return;
         const bound = await bind(module);
-        const source = bound.declarations.find((n) => n.isKind(SyntaxKind.SourceFile));
+        const source = bound.declarations.find((n) => n.isKind(ast.SyntaxKind.SourceFile));
         if (source) view.modules.set(node.native, source);
       });
     }
@@ -143,9 +132,8 @@ export async function createAnalysisSession(
   const filePaths = [...new Set(options.filePaths.map((path) => resolve(path)))].sort();
   const config = resolve(rootPath, '.nixcord-analysis.json');
   const tsConfig = options.tsConfigPath && resolve(options.tsConfigPath);
-  const sources = Object.fromEntries(
-    Object.entries(options.sources ?? {}).map(([path, text]) => [resolve(path), text])
-  );
+  const sources: Record<string, string> = {};
+  for (const [path, text] of Object.entries(options.sources ?? {})) sources[resolve(path)] = text;
   const symlinks = Object.fromEntries(
     Object.entries(options.workspacePackages ?? {}).flatMap(([name, directory]) => {
       const target = resolve(rootPath, directory);
@@ -155,32 +143,25 @@ export async function createAnalysisSession(
     })
   );
   // TypeScript 7.1 layers virtual sources over the host filesystem per snapshot
-  const virtual = createFileSystemLayer(
-    Object.entries({
-      ...sources,
-      [config]: JSON.stringify({
-        ...(tsConfig && existsSync(tsConfig) ? { extends: tsConfig } : {}),
-        compilerOptions: {
-          target: 'ES2022',
-          module: 'ESNext',
-          moduleResolution: 'Bundler',
-          jsx: 'react',
-          allowJs: true,
-          skipLibCheck: true,
-          noEmit: true,
-        },
-        files: filePaths,
-        include: [],
-      }),
-    }),
-    { symlinks }
-  );
-  const api = new API({ cwd: rootPath });
+  sources[config] = JSON.stringify({
+    ...(tsConfig && existsSync(tsConfig) ? { extends: tsConfig } : {}),
+    compilerOptions: {
+      target: 'ES2022',
+      module: 'ESNext',
+      moduleResolution: 'Bundler',
+      jsx: 'react',
+      allowJs: true,
+      skipLibCheck: true,
+      noEmit: true,
+    },
+    files: filePaths,
+    include: [],
+  });
+  const virtual = createFileSystemLayer(Object.entries(sources), { symlinks });
   await using resources = new AsyncDisposableStack();
-  resources.defer(() => api.close());
-  const snapshot = resources.adopt(
-    await api.createSnapshot({ openProjects: [config], fileSystem: virtual }),
-    (snapshot) => snapshot.dispose()
+  const api = resources.use(new API({ cwd: rootPath }));
+  const snapshot = resources.use(
+    await api.createSnapshot({ openProjects: [config], fileSystem: virtual })
   );
   const project = snapshot.getConfiguredProject(config);
   if (!project) throw new Error(`Native TypeScript did not open ${config}`);
@@ -189,10 +170,10 @@ export async function createAnalysisSession(
   const files = new Map<string, SourceFile>();
   await forEachConcurrent(filePaths, async (path) => {
     const file = await project.program.getSourceFile(path);
-    if (file) files.set(file.fileName, view.wrap(file)!);
+    if (file) files.set(file.fileName, view.wrap(file));
   });
   if (options.resolveBindings !== false) await prepareBindings(project, view, files);
-  await forEachConcurrent([...files.values()], async (file) => {
+  await forEachConcurrent(files.values(), async (file) => {
     if (await project.program.isSourceFileDefaultLibrary(file.native))
       view.defaultLibraries.add(file.getFilePath());
   });
@@ -203,8 +184,10 @@ export async function createAnalysisSession(
     project,
     checker: new TypeChecker(project.checker, view),
     sourceFiles: Object.freeze(
-      [...files.values()]
+      files
+        .values()
         .filter((file) => !file.isDeclarationFile())
+        .toArray()
         .sort((a, b) => a.getFilePath().localeCompare(b.getFilePath()))
     ),
     getSourceFile: (path: string) => files.get(resolve(path)),
