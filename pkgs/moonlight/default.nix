@@ -7,40 +7,49 @@
   callPackage,
   gh,
   writeShellApplication,
+  pluginCatalog ? lib.trivial.importJSON ./catalog.json,
+  pluginArchives ? { },
+  extraPlugins ? { },
+  extraPatches ? [ ],
+  patcherPath ? "injector.js",
 }:
 let
-  catalog = lib.trivial.importJSON ./catalog.json;
-  pluginInfo = catalog.plugins;
-  published = lib.attrsets.filterAttrs (_: plugin: plugin ? hash) pluginInfo;
-  plugins = lib.attrsets.mapAttrs (
+  published = lib.attrsets.filterAttrs (_: plugin: plugin ? hash) pluginCatalog.plugins;
+  fetchArchive =
     id: plugin:
-    let
-      archive = fetchurl {
-        url = "https://raw.githubusercontent.com/moonlight-mod/extensions-dist/${catalog.revision}/exts/${id}.asar";
-        inherit (plugin) hash;
-      };
-    in
-    assert lib.asserts.assertMsg (plugin.apiLevel == catalog.apiLevel)
-      "Moonlight extension '${id}' does not target API ${toString catalog.apiLevel} and cannot be loaded";
+    fetchurl {
+      url = "https://raw.githubusercontent.com/moonlight-mod/extensions-dist/${pluginCatalog.revision}/exts/${id}.asar";
+      inherit (plugin) hash;
+    };
+  unpack =
+    id: archive:
+    assert lib.asserts.assertMsg (pluginCatalog.plugins.${id}.apiLevel == pluginCatalog.apiLevel)
+      "Moonlight extension '${id}' does not target API ${toString pluginCatalog.apiLevel} and cannot be loaded";
     runCommandLocal "moonlight-extension-${id}" { } ''
       ${lib.meta.getExe asar} extract ${archive} "$out"
-    ''
-  ) published;
+    '';
 in
 # Keep the Nixpkgs runtime's disabled self-updater and bundled core extensions
-moonlight.overrideAttrs (old: {
-  passthru = old.passthru // {
-    inherit pluginInfo plugins;
-    # Core manifests follow the packaged runtime; registry releases move independently
-    updateScript = lib.meta.getExe (writeShellApplication {
-      name = "update-moonlight";
-      runtimeInputs = [
-        (callPackage ../../nix/bun/bun.nix { })
-        gh
-      ];
-      text = ''
-        exec bun pkgs/moonlight/update.ts ${moonlight.src}
-      '';
-    });
-  };
-})
+moonlight.overrideAttrs (
+  finalAttrs: old: {
+    patches = (old.patches or [ ]) ++ extraPatches;
+    passthru = (old.passthru or { }) // {
+      inherit pluginCatalog patcherPath;
+      pluginInfo = pluginCatalog.plugins;
+      # Archives follow the catalog API check. Local plugins are already unpacked
+      pluginArchives = lib.attrsets.mapAttrs fetchArchive published // pluginArchives;
+      plugins = lib.attrsets.mapAttrs unpack finalAttrs.passthru.pluginArchives // extraPlugins;
+      # Core manifests follow the runtime. Registry releases move independently
+      updateScript = lib.meta.getExe (writeShellApplication {
+        name = "update-moonlight";
+        runtimeInputs = [
+          (callPackage ../../nix/bun/bun.nix { })
+          gh
+        ];
+        text = ''
+          exec bun pkgs/moonlight/update.ts ${finalAttrs.src}
+        '';
+      });
+    };
+  }
+)
