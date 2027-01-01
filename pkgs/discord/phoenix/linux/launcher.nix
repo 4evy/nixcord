@@ -36,6 +36,7 @@ finalAttrs: {
       ${
         lib.strings.optionalString withSunbird ''
           --set SUNBIRD "$out/bin/${finalAttrs.pname}" \
+          --set SUNBIRD_DISCORD_VERSION ${lib.strings.escapeShellArg finalAttrs.version} \
           --set SUNBIRD_TRAY_PYTHON ${trayPython}/bin/python3 \
         ''
         + lib.strings.optionalString (runtimeLibrary != null) ''

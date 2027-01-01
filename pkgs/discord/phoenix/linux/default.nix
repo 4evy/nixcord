@@ -139,6 +139,7 @@ in
             ${lib.strings.optionalString withSunbird ''
               # Keep the restart waiter inside the FHS namespace
               export SUNBIRD="$0"
+              export SUNBIRD_DISCORD_VERSION=${lib.strings.escapeShellArg finalAttrs.version}
               export SUNBIRD_TRAY_PYTHON=${trayPython}/bin/python3
             ''}
             export LD_PRELOAD="${runtimeLibrary}''${LD_PRELOAD:+:$LD_PRELOAD}"
