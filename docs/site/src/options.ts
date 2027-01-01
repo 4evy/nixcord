@@ -144,12 +144,13 @@ export function filterAndGroupOptions(
   state: OptionReferenceSearchState
 ): OptionSection[] {
   const matches = optionMatcher(state.query);
+  const byCategory = Object.groupBy(options, (option) => option.category);
 
   return optionCategoryOrder
     .filter((category) => state.category === 'all' || category === state.category)
     .map((category) => {
       const section = optionCategoryMetadata[category];
-      const categoryOptions = options.filter((option) => option.category === category);
+      const categoryOptions = byCategory[category] ?? [];
       const matchingOptions = matches ? categoryOptions.filter(matches) : categoryOptions;
 
       return {
@@ -278,7 +279,10 @@ function groupSectionOptions(
   totalOptions: OptionEntry[]
 ): OptionSectionItem[] {
   const pluginGroups = Map.groupBy(options, (option) => getPluginRoot(option.name));
-  const totalPluginGroups = Map.groupBy(totalOptions, (option) => getPluginRoot(option.name));
+  const totalPluginGroups =
+    options === totalOptions
+      ? pluginGroups
+      : Map.groupBy(totalOptions, (option) => getPluginRoot(option.name));
   const coreOptions: OptionSectionItem[] = (pluginGroups.get(null) ?? []).map((option) => ({
     kind: 'option',
     option,
@@ -287,7 +291,7 @@ function groupSectionOptions(
   const groupedPlugins: OptionSectionItem[] = Array.from(pluginGroups).flatMap<OptionSectionItem>(
     ([name, groupOptions]) => {
       if (name === null) return [];
-      const sortedOptions = groupOptions.toSorted((left, right) =>
+      const sortedOptions = groupOptions.sort((left, right) =>
         comparePluginOptions(name, left, right)
       );
 

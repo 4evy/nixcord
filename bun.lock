@@ -21,6 +21,7 @@
       "name": "nixcord-docs",
       "dependencies": {
         "@lucide/svelte": "^1.98.0",
+        "@nixcord/domain": "workspace:*",
         "@nixcord/nix-generator": "workspace:*",
         "@sveltejs/vite-plugin-svelte": "^7.4.0",
         "@tailwindcss/vite": "^4.3.5",

@@ -25,6 +25,7 @@
     "svelte": "^5.64.0",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.6",
+    "@nixcord/domain": "workspace:*",
     "@nixcord/nix-generator": "workspace:*"
   },
   "devDependencies": {

@@ -38,3 +38,13 @@ export type NixSettingType =
 
 // Regex for detecting integer-only strings in setting analysis and Nix generation
 export const INTEGER_STRING_PATTERN = /^[0-9]+$/;
+
+export function quoteNixString(value: string): string {
+  return `"${value
+    .replaceAll('\\', '\\\\')
+    .replaceAll('"', '\\"')
+    .replaceAll('\n', '\\n')
+    .replaceAll('\r', '\\r')
+    .replaceAll('\t', '\\t')
+    .replaceAll('${', '\\${')}"`;
+}

@@ -1,3 +1,4 @@
+import { quoteNixString } from '@nixcord/domain';
 import { toNixIdentifier } from '@nixcord/nix-generator/identifier';
 import parseRules from '../../../modules/plugins/parse-rules.json';
 import generatedMetadata from '../../../modules/plugins/schema/converter.json';
@@ -571,11 +572,11 @@ function isJsonEqual(left: unknown, right: unknown): boolean {
   if (isObject(left) || isObject(right)) {
     if (!isObject(left) || !isObject(right)) return false;
 
-    const leftKeys = Object.keys(left).sort();
-    const rightKeys = Object.keys(right).sort();
-    if (!isJsonEqual(leftKeys, rightKeys)) return false;
-
-    return leftKeys.every((key) => isJsonEqual(left[key], right[key]));
+    const keys = Object.keys(left);
+    return (
+      keys.length === Object.keys(right).length &&
+      keys.every((key) => Object.hasOwn(right, key) && isJsonEqual(left[key], right[key]))
+    );
   }
 
   return false;
@@ -639,14 +640,4 @@ export function quoteAttrName(name: string): string {
 
 function isEnableOnlyObject(value: unknown): value is { enable: unknown } {
   return isObject(value) && Object.keys(value).length === 1 && 'enable' in value;
-}
-
-function quoteNixString(value: string): string {
-  return `"${value
-    .replace(/\\/g, '\\\\')
-    .replace(/"/g, '\\"')
-    .replace(/\$\{/g, '\\${')
-    .replace(/\n/g, '\\n')
-    .replace(/\r/g, '\\r')
-    .replace(/\t/g, '\\t')}"`;
 }

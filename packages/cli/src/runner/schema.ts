@@ -1,18 +1,13 @@
-import type { NixSettingType } from '@nixcord/domain';
+import { type NixSettingType, quoteNixString } from '@nixcord/domain';
 import type { PluginJson, PluginSettingJson } from '@nixcord/nix-generator';
+import { Record as Records } from 'effect';
 
 type Settings = PluginJson['settings'];
 type Schemas = Readonly<Record<string, PluginJson>>;
 
 const nixString = (value: string): string => {
   if (value.includes('\0')) throw new TypeError('Nix strings cannot contain null bytes');
-  return `"${value
-    .replaceAll('\\', '\\\\')
-    .replaceAll('"', '\\"')
-    .replaceAll('\n', '\\n')
-    .replaceAll('\r', '\\r')
-    .replaceAll('\t', '\\t')
-    .replaceAll('${', '\\${')}"`;
+  return quoteNixString(value);
 };
 
 export const nixValue = (value: unknown): string => {
@@ -34,16 +29,18 @@ export const nixValue = (value: unknown): string => {
 
 const mergeSettings = (left: Settings, right: Settings): Settings =>
   Object.fromEntries(
-    [...new Set([...Object.keys(left), ...Object.keys(right)])].sort().map((name) => {
-      const previous = left[name];
-      const next = right[name];
-      // Replace leaf descriptors as a whole to avoid inheriting stale defaults
-      const value =
-        previous && next && 'settings' in previous && 'settings' in next
-          ? { ...previous, ...next, settings: mergeSettings(previous.settings, next.settings) }
-          : (next ?? previous);
-      return [name, value];
-    })
+    Object.keys({ ...left, ...right })
+      .sort()
+      .map((name) => {
+        const previous = left[name];
+        const next = right[name];
+        // Replace leaf descriptors as a whole to avoid inheriting stale defaults
+        const value =
+          previous && next && 'settings' in previous && 'settings' in next
+            ? { ...previous, ...next, settings: mergeSettings(previous.settings, next.settings) }
+            : (next ?? previous);
+        return [name, value];
+      })
   );
 
 const SETTING_TYPES = {
@@ -90,24 +87,22 @@ const defaultValue = (setting: PluginSettingJson): string => {
 };
 
 const settingOptions = (settings: Settings): string =>
-  Object.entries(settings)
-    .map(([name, setting]) => {
-      if ('settings' in setting) return `${nixString(name)} = ${pluginOptions(setting)};`;
-      const fields = [
-        `type = ${settingType(setting)};`,
-        `description = ${nixString(setting.description ?? '')};`,
-      ];
-      if (Object.hasOwn(setting, 'default')) fields.push(`default = ${defaultValue(setting)};`);
-      if (Object.hasOwn(setting, 'example')) fields.push(`example = ${nixValue(setting.example)};`);
-      return `${nixString(name)} = lib.options.mkOption { ${fields.join(' ')} };`;
-    })
-    .join('\n');
+  Records.collect(settings, (name, setting) => {
+    if ('settings' in setting) return `${nixString(name)} = ${pluginOptions(setting)};`;
+    const fields = [
+      `type = ${settingType(setting)};`,
+      `description = ${nixString(setting.description ?? '')};`,
+    ];
+    if (Object.hasOwn(setting, 'default')) fields.push(`default = ${defaultValue(setting)};`);
+    if (Object.hasOwn(setting, 'example')) fields.push(`example = ${nixValue(setting.example)};`);
+    return `${nixString(name)} = lib.options.mkOption { ${fields.join(' ')} };`;
+  }).join('\n');
 
 const pluginOptions = (plugin: PluginJson): string =>
   `{ enable = lib.options.mkEnableOption ${nixString(plugin.description ?? '')};\n${settingOptions(plugin.settings)}\n}`;
 
 const hasJsonAttrs = (settings: Settings): boolean =>
-  Object.values(settings).some((setting) =>
+  Records.some(settings, (setting) =>
     'settings' in setting ? hasJsonAttrs(setting.settings) : setting.type.includes('types.attrs')
   );
 
@@ -140,13 +135,10 @@ export const compilePluginOptions = (categories: readonly Schemas[]): string => 
 };
 
 const settingPaths = (settings: Settings, includeDefaults = false): Record<string, unknown> =>
-  Object.fromEntries(
-    Object.entries(settings).map(([name, setting]) => [
-      name,
-      'settings' in setting
-        ? { settings: settingPaths(setting.settings, includeDefaults) }
-        : { type: setting.type, ...(includeDefaults && { default: setting.default }) },
-    ])
+  Records.map(settings, (setting) =>
+    'settings' in setting
+      ? { settings: settingPaths(setting.settings, includeDefaults) }
+      : { type: setting.type, ...(includeDefaults && { default: setting.default }) }
   );
 
 export const compileConverterMetadata = (categories: readonly Schemas[]): string => {
@@ -160,18 +152,10 @@ export const compileConverterMetadata = (categories: readonly Schemas[]): string
 
 export const compilePluginPaths = (categories: Readonly<Record<string, Schemas>>): string =>
   `# Generated plugin settings and UI element paths used by modules\n${nixValue(
-    Object.fromEntries(
-      Object.entries(categories).map(([category, plugins]) => [
-        category,
-        Object.fromEntries(
-          Object.entries(plugins).map(([name, plugin]) => [
-            name,
-            {
-              settings: settingPaths(plugin.settings),
-              ...(plugin.uiElements ? { uiElements: plugin.uiElements } : {}),
-            },
-          ])
-        ),
-      ])
+    Records.map(categories, (plugins) =>
+      Records.map(plugins, (plugin) => ({
+        settings: settingPaths(plugin.settings),
+        ...(plugin.uiElements ? { uiElements: plugin.uiElements } : {}),
+      }))
     )
   )}\n`;
