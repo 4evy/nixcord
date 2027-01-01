@@ -10,6 +10,7 @@
     "pkgs/discord/phoenix/patch/patch.ts",
     "pkgs/discord/platforms/darwin/modules/redirect.cjs",
     "modules/lib/legcord/build.ts",
+    "modules/lib/packages/dorion-merge.js",
     "packages/slice-executor/src/runner.ts",
     "pkgs/discord/patching/krisp/main.ts"
   ],
