@@ -67,7 +67,7 @@ let
     && builtins.isList dorionSettings.client_mods
     && builtins.elem "Vencord" dorionSettings.client_mods;
   patchDorion = dorionVencord && cfg.dorion.package ? cargoDeps && cfg.dorion.package ? overrideAttrs;
-  # Separately installed and prebuilt clients still need the WebKit fallback
+  # Prebuilt and separately installed clients may lack the startup patch
   dorionNeedsActivation = dorionVencord && (!cfg.dorion.installPackage || !patchDorion);
   dorionAttrs =
     dorionSettings
@@ -265,6 +265,8 @@ let
     setupDorionVencordSettings = import ../activation.nix {
       inherit lib pkgs;
       inherit (cfg) homeDirectory;
+      dorionConfigDir = cfg.dorion.configDir;
+      dorionClientType = dorionSettings.client_type;
       # Only search within one profile, including when extraSettings overrides it
       dorionProfile =
         let

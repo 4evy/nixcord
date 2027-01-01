@@ -499,13 +499,13 @@ config.plugins.equicordPhoenix.callTimer = {
       <p class={noteClass}>
         If you install Dorion separately, use
         <code>programs.nixcord.finalPackage.dorion</code> for the same
-        startup behavior. With an unpatched package, sign in once, quit
-        Dorion and reapply your configuration. Hjem users with an unpatched
-        package also need to run <code>nixcord-setup-dorion</code> after
-        applying changes.
+        startup behavior. With an unpatched package, open your profile once,
+        quit Dorion and reapply your configuration. On Hjem, also run
+        <code>nixcord-setup-dorion</code> after applying changes. On Linux,
+        Dorion 7 uses a one-time plugin and reloads if settings changed.
       </p>
       <aside class={noteClass} aria-label="Dorion compatibility">
-        Linux calls depend on WebKitGTK and may fail. Check
+        Linux releases before Dorion 7 use WebKitGTK and calls may fail. Check
         <a class={linkClass} href="https://redirect.github.com/SpikeHD/Dorion">Dorion’s compatibility notes</a>
         before relying on voice or video.
       </aside>

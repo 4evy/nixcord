@@ -26,7 +26,7 @@
        tray_icon_enabled: other.tray_icon_enabled.or(self.tray_icon_enabled),
 --- a/src-tauri/src/injection/client_mod.rs
 +++ b/src-tauri/src/injection/client_mod.rs
-@@ -50,6 +50,36 @@
+@@ -50,6 +50,30 @@
    }
  
    let mut exec = String::new();
@@ -36,15 +36,9 @@
 +  {
 +    let origin = serde_json::to_string(&crate::util::url::get_client_url()).unwrap();
 +    let payload = serde_json::to_string(&settings.to_string()).unwrap();
-+    let apply = r#"(origin, payload) => {
++    let merge = include_str!("dorion-merge.js");
++    let apply = r#"(origin, payload, merge) => {
 +      if (window !== window.top || location.origin !== origin) return;
-+      const merge = (current, managed) => {
-+        if (!managed || typeof managed !== "object" || Array.isArray(managed)) return managed;
-+        const base = current && typeof current === "object" && !Array.isArray(current) ? current : {};
-+        return { ...base, ...Object.fromEntries(
-+          Object.entries(managed).map(([key, value]) => [key, merge(base[key], value)])
-+        ) };
-+      };
 +      try {
 +        let current;
 +        try {
@@ -58,7 +52,7 @@
 +        console.error("Could not apply Nixcord settings", error);
 +      }
 +    }"#;
-+    exec = format!(";({apply})({origin}, {payload});");
++    exec = format!(";({apply})({origin}, {payload}, {merge});");
 +  }
    let mut tasks = Vec::new();
  

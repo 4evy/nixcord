@@ -155,6 +155,9 @@ let
         if patchDorion then
           cfg.dorion.package.overrideAttrs (old: {
             patches = (old.patches or [ ]) ++ [ ./dorion.patch ];
+            postPatch = (old.postPatch or "") + ''
+              cp ${./dorion-merge.js} src-tauri/src/injection/dorion-merge.js
+            '';
           })
         else
           cfg.dorion.package;
