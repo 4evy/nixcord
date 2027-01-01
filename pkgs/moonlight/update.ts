@@ -18,14 +18,30 @@ type Plugin = {
   hash?: string;
 };
 
+const EXTENSION_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
 // Read the same manifest as the official repo.json publisher, but from the
 // pinned archive so the metadata and the hashed bytes cannot drift apart
 function readManifest(asar: Buffer): Manifest {
+  if (asar.length < 16 || asar.readUInt32LE(0) !== 4) {
+    throw new Error('Invalid ASAR header');
+  }
   // ASAR stores a length-prefixed JSON header followed by the packed files
-  const header = JSON.parse(asar.toString('utf8', 16, 16 + asar.readUInt32LE(12)));
-  const { offset, size } = header.files['manifest.json'];
-  const start = 8 + asar.readUInt32LE(4) + Number(offset);
-  return JSON.parse(asar.toString('utf8', start, start + size));
+  const headerSize = asar.readUInt32LE(4);
+  const headerLen = asar.readUInt32LE(12);
+  if (16 + headerLen > asar.length) {
+    throw new Error('Truncated ASAR header');
+  }
+  const header = JSON.parse(asar.toString('utf8', 16, 16 + headerLen));
+  const entry = header?.files?.['manifest.json'];
+  if (!entry || entry.unpacked || typeof entry.size !== 'number' || entry.offset === undefined) {
+    throw new Error('Missing packed manifest.json in ASAR');
+  }
+  const start = 8 + headerSize + Number(entry.offset);
+  if (!Number.isSafeInteger(start) || start < 16 + headerLen || start + entry.size > asar.length) {
+    throw new Error('ASAR manifest.json entry out of bounds');
+  }
+  return JSON.parse(asar.toString('utf8', start, start + entry.size));
 }
 
 const catalog = Bun.file(`${import.meta.dir}/catalog.json`);
@@ -40,8 +56,10 @@ const apiLevel = Number(level[1]);
 
 const plugins = new Map<string, Plugin>();
 function add({ id, meta, settings, dependencies, apiLevel }: Manifest, hash?: string) {
+  if (!EXTENSION_ID.test(id)) throw new Error(`Invalid Moonlight extension ID: ${id}`);
   if (plugins.has(id)) throw new Error(`Duplicate Moonlight extension: ${id}`);
-  if (settings?.enable) throw new Error(`Reserved Moonlight setting: ${id}.enable`);
+  if (settings && Object.hasOwn(settings, 'enable'))
+    throw new Error(`Reserved Moonlight setting: ${id}.enable`);
   plugins.set(id, {
     name: meta?.name ?? id,
     description: meta?.tagline ?? meta?.description ?? '',

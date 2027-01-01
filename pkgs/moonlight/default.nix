@@ -23,7 +23,8 @@ let
     };
   unpack =
     id: archive:
-    assert lib.asserts.assertMsg (pluginCatalog.plugins.${id}.apiLevel == pluginCatalog.apiLevel)
+    assert lib.asserts.assertMsg
+      (!(pluginCatalog.plugins ? ${id}) || pluginCatalog.plugins.${id}.apiLevel == pluginCatalog.apiLevel)
       "Moonlight extension '${id}' does not target API ${toString pluginCatalog.apiLevel} and cannot be loaded";
     runCommandLocal "moonlight-extension-${id}" { } ''
       ${lib.meta.getExe asar} extract ${archive} "$out"
@@ -36,7 +37,7 @@ moonlight.overrideAttrs (
     passthru = (old.passthru or { }) // {
       inherit pluginCatalog patcherPath;
       pluginInfo = pluginCatalog.plugins;
-      # Archives follow the catalog API check. Local plugins are already unpacked
+      # Catalog entries follow the API check; custom archives unpack directly
       pluginArchives = lib.attrsets.mapAttrs fetchArchive published // pluginArchives;
       plugins = lib.attrsets.mapAttrs unpack finalAttrs.passthru.pluginArchives // extraPlugins;
       # Core manifests follow the runtime. Registry releases move independently
@@ -47,9 +48,28 @@ moonlight.overrideAttrs (
           gh
         ];
         text = ''
-          exec bun pkgs/moonlight/update.ts ${finalAttrs.src}
+          exec bun pkgs/moonlight/update.ts "${finalAttrs.src}" "$@"
         '';
       });
+      tests = (old.passthru.tests or { }) // {
+        catalog-sync =
+          assert lib.asserts.assertMsg (finalAttrs.version == pluginCatalog.version)
+            "Moonlight catalog version (${pluginCatalog.version}) does not match runtime (${finalAttrs.version})";
+          let
+            sampleArchive = runCommandLocal "moonlight-custom-ext.asar" { } ''
+              mkdir src
+              printf '{"id":"customExt","apiLevel":2}\n' > src/manifest.json
+              ${lib.meta.getExe asar} pack src "$out"
+            '';
+            custom = callPackage ./. {
+              pluginArchives.customExt = sampleArchive;
+            };
+          in
+          runCommandLocal "moonlight-test-catalog" { } ''
+            test -f "${custom.plugins.customExt}/manifest.json"
+            touch "$out"
+          '';
+      };
     };
   }
 )
