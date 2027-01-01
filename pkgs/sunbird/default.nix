@@ -1,3 +1,16 @@
+let
+  pins = {
+    version = "0.9.0-unstable-2027-01-01";
+
+    source = {
+      owner = "sunbird-tools";
+      repo = "sunbird";
+      rev = "71b30a9881a88d373fae54615b5c05c5b21d4e3c";
+      hash = "sha256-zIuujDWOy6whAuTCupAtW7aKfgw7X2iTFwy39xxO9yA=";
+    };
+    cargoHash = "sha256-/hIQioVjqkhvvCldEbIxmdcXUQf5ireJpKfQc5UAMME=";
+  };
+in
 {
   lib,
   callPackage,
@@ -14,27 +27,38 @@
   libxcb,
   wayland,
   darwinMinVersionHook,
+  version ? pins.version,
+  source ? fetchFromGitHub pins.source,
+  cargoHash ? pins.cargoHash,
+  cargoDeps ? null,
+  cargoArtifacts ? null,
+  extraPatches ? [ ],
+  phoenixSources ? lib.trivial.importJSON ./phoenix-sources.json,
+  phoenixSource ? phoenixSources.${stdenv.hostPlatform.system},
+  runtimeVersion ? lib.strings.fileContents ./runtime-version,
+  pluginCatalog ? callPackage ./plugins/catalog.nix { },
 }:
 let
-  inherit (stdenv.hostPlatform) isDarwin isLinux system;
-  phoenixSources = lib.trivial.importJSON ./phoenix-sources.json;
+  inherit (stdenv.hostPlatform) isDarwin isLinux;
   buildLoader = callPackage ../discord/phoenix/build-loader.nix { };
 in
 buildLoader (finalAttrs: {
   pname = "sunbird";
-  version = "0.9.0-unstable-2027-01-01";
-
-  src = fetchFromGitHub {
-    owner = "sunbird-tools";
-    repo = "sunbird";
-    rev = "71b30a9881a88d373fae54615b5c05c5b21d4e3c";
-    hash = "sha256-zIuujDWOy6whAuTCupAtW7aKfgw7X2iTFwy39xxO9yA=";
-  };
-  cargoHash = "sha256-/hIQioVjqkhvvCldEbIxmdcXUQf5ireJpKfQc5UAMME=";
+  inherit
+    version
+    cargoHash
+    cargoDeps
+    cargoArtifacts
+    ;
+  src = source;
   loaderCrate = "phoenix-loader";
   library = "libphoenix";
 
-  patches = [ ./external-launcher.patch ] ++ lib.lists.optional isDarwin ./darwin-pulley.patch;
+  patches = [
+    ./external-launcher.patch
+  ]
+  ++ lib.lists.optional isDarwin ./darwin-pulley.patch
+  ++ extraPatches;
   patchFlags = [
     "-p1"
     "--fuzz=0"
@@ -42,7 +66,7 @@ buildLoader (finalAttrs: {
 
   nativeBuildInputs = lib.lists.optional isLinux clang;
   buildInputs = [ sqlite ] ++ lib.lists.optional isDarwin (darwinMinVersionHook "13.0");
-  env.SUNBIRD_VERSION = lib.strings.fileContents ./runtime-version;
+  env.SUNBIRD_VERSION = runtimeVersion;
 
   postFixup = lib.strings.optionalString isLinux ''
     # Sunbird calls dlopen from libphoenix, so the host's RUNPATH is not enough
@@ -76,8 +100,7 @@ buildLoader (finalAttrs: {
       buildFeatures = [ "file" ];
       doCheck = false;
     };
-    phoenixSource = phoenixSources.${system};
-    pluginCatalog = callPackage ./plugins/catalog.nix { };
+    inherit phoenixSource pluginCatalog;
     inherit (finalAttrs.passthru.pluginCatalog) pluginInfo plugins;
     withPlugins = callPackage ./plugins/bundle.nix { sunbird = finalAttrs.finalPackage; };
     updateScript = lib.meta.getExe (
@@ -108,7 +131,9 @@ buildLoader (finalAttrs: {
   meta = {
     description = "Plugin runtime for Discord Phoenix";
     homepage = "https://github.com/sunbird-tools/sunbird";
-    changelog = "https://github.com/sunbird-tools/sunbird/commit/${finalAttrs.src.rev}";
+    changelog = "https://github.com/sunbird-tools/sunbird/commit/${
+      finalAttrs.src.rev or finalAttrs.version
+    }";
     license = lib.licenses.eupl12;
     maintainers = [ lib.maintainers._4evy ];
     platforms = builtins.attrNames phoenixSources;

@@ -6,9 +6,9 @@
   runCommandLocal,
   linkFarm,
   stdenvNoCC,
+  catalog ? lib.trivial.importJSON ./catalog.json,
 }:
 let
-  catalog = lib.trivial.importJSON ./catalog.json;
   origins = import ./origins.nix catalog.registryRev;
   archive = fetchurl {
     url = "https://github.com/sunbird-tools/sunbird/releases/download/v${catalog.version}/site.tar.gz";
@@ -72,5 +72,12 @@ let
   ) pluginInfo;
 in
 (linkFarm "sunbird-plugin-catalog-${catalog.version}" entries).overrideAttrs {
-  passthru = { inherit pluginInfo plugins; };
+  passthru = {
+    inherit
+      archive
+      site
+      pluginInfo
+      plugins
+      ;
+  };
 }

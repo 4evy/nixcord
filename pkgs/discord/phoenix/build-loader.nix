@@ -17,6 +17,8 @@ lib.customisation.extendMkDerivation {
     {
       loaderCrate,
       library,
+      cargoArtifacts ? null,
+      passthru ? { },
       nativeBuildInputs ? [ ],
       env ? { },
       preBuild ? "",
@@ -55,7 +57,13 @@ lib.customisation.extendMkDerivation {
         ln -s "$cargoDeps" "$sourceRoot/$cargoVendorDir"
       '';
 
-      cargoArtifacts = rustPlatform.buildRustPackage {
+      passthru = passthru // {
+        inherit loaderCrate;
+        libraryPath = "lib/${filename}";
+      };
+
+      # Custom vendor trees without workspace manifests need matching artifacts
+      cargoArtifacts = lib.trivial.defaultTo (rustPlatform.buildRustPackage {
         name = "${finalAttrs.pname}-dependencies";
         inherit (finalAttrs)
           cargoDeps
@@ -81,7 +89,7 @@ lib.customisation.extendMkDerivation {
           runHook postInstall
         '';
         dontFixup = true;
-      };
+      }) cargoArtifacts;
 
       nativeBuildInputs =
         loaderInputs

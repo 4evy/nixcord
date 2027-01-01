@@ -36,6 +36,7 @@ on:
       - "pkgs/bun/**"
       - "pkgs/equicord/default.nix"
       - "pkgs/equicord/phoenix.nix"
+      - "pkgs/equicord/phoenix-plugins.nix"
       - "pkgs/equicord/*.patch"
       - "pkgs/vencord/default.nix"
       - "pkgs/goofcord/**"

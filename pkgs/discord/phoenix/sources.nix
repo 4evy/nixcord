@@ -29,7 +29,7 @@ let
   hostPlatforms =
     if source != null then
       [ system ]
-    else if pin != null then
+    else if sunbird != null && sunbird ? phoenixSource then
       sunbird.meta.platforms
     else if channel == null then
       lib.lists.unique (sourceSystems "canary" ++ sourceSystems "development")

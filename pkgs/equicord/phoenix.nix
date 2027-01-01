@@ -1,12 +1,22 @@
+let
+  pins = {
+    version = "devbuild-unstable-2026-12-22";
+
+    source = {
+      owner = "Equicord";
+      repo = "Equicord-2";
+      rev = "49b9d616d3b7629313bcf70dcaa2d998e3be6c2c";
+      hash = "sha256-YWJ0TtMpKSGw8BryP2c1lRsk8N/dUeqdHPYmROm6cfM=";
+    };
+    cargoHash = "sha256-zbKi4FWTgTFY3pkmNqO2cRh06YSTjgRfuxQOOFTI8kw=";
+  };
+in
 {
   lib,
   stdenv,
-  stdenvNoCC,
   fetchFromGitHub,
   fetchPnpmDeps,
   pnpm_10,
-  pnpmConfigHook,
-  nodejs,
   callPackage,
   aws-lc,
   curl,
@@ -14,6 +24,14 @@
   gst_all_1,
   darwinMinVersionHook,
   nix-update-script,
+  version ? pins.version,
+  source ? fetchFromGitHub pins.source,
+  cargoHash ? pins.cargoHash,
+  cargoDeps ? null,
+  cargoArtifacts ? null,
+  extraPatches ? [ ],
+  pnpmDeps ? null,
+  pluginBundles ? null,
 }:
 let
   inherit (stdenv.hostPlatform) isDarwin isLinux;
@@ -21,71 +39,29 @@ let
 in
 buildLoader (finalAttrs: {
   pname = "equicord-phoenix";
-  version = "devbuild-unstable-2026-12-22";
-
-  src = fetchFromGitHub {
-    owner = "Equicord";
-    repo = "Equicord-2";
-    rev = "49b9d616d3b7629313bcf70dcaa2d998e3be6c2c";
-    hash = "sha256-YWJ0TtMpKSGw8BryP2c1lRsk8N/dUeqdHPYmROm6cfM=";
-  };
-  cargoHash = "sha256-zbKi4FWTgTFY3pkmNqO2cRh06YSTjgRfuxQOOFTI8kw=";
+  inherit
+    version
+    cargoHash
+    cargoDeps
+    cargoArtifacts
+    ;
+  src = source;
   loaderCrate = "equicord-loader";
   library = "libequicord";
-  passthru.pnpmDeps = fetchPnpmDeps {
+  patches = extraPatches;
+  passthru.pnpmDeps = lib.trivial.defaultTo (fetchPnpmDeps {
     inherit (finalAttrs) pname src;
     sourceRoot = "source/plugins";
     pnpm = pnpm_10;
     fetcherVersion = 5;
     hash = "sha256-T9dQFxh7DY+HAunMvTDiGGBcj4ki89ThGoTkQQWfzuY=";
-  };
+  }) pnpmDeps;
 
-  # Capture the definitions evaluated by the bundler, including dynamic settings
-  # and choices. Generating options should not require compiling the Rust loader
-  passthru.pluginBundles = stdenvNoCC.mkDerivation {
-    pname = "equicord-phoenix-plugins";
+  passthru.pluginBundles = lib.trivial.defaultTo (callPackage ./phoenix-plugins.nix {
     inherit (finalAttrs) src version;
     inherit (finalAttrs.passthru) pnpmDeps;
-    pnpmRoot = "plugins";
-    nativeBuildInputs = [
-      nodejs
-      pnpm_10
-      pnpmConfigHook
-    ];
-    postPatch = ''
-      substituteInPlace plugins/bundle.ts \
-        --replace-fail 'const bundles = await' 'const catalog = [];
-      const bundles = await' \
-        --replace-fail 'const plugin = metadata(dir, code);' 'const plugin = metadata(dir, code);
-          const { name, description, required, enabledByDefault, settings } = plugin;
-          // Keep the shape but not volatile data such as TextReplace rule IDs
-          const definitions = Object.fromEntries(Object.entries(settings?.def ?? {}).map(([key, def]) => {
-              // Phoenix supplies soundpack IDs at runtime, outside the build sandbox
-              if (name === "CustomSounds" && key === "soundpack" && Object.getOwnPropertyDescriptor(def, "options")?.get) {
-                  return [key, { type: "string", description: def.description, default: "" }];
-              }
-              if (def.type === "custom" && def.default && typeof def.default === "object") {
-                  return [key, { ...def, type: Array.isArray(def.default) ? "list" : "object", default: undefined }];
-              }
-              return [key, def];
-          }));
-          catalog.push({ name, description, required, enabledByDefault, settings: definitions });' \
-        --replace-fail 'await bundleQuickCss(root);' 'await bundleQuickCss(root);
-      catalog.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
-      await writeFile(join(out, "../catalog.json"), JSON.stringify(catalog,
-          (_, value) => typeof value === "bigint" ? String(value) : value));'
-    '';
-    buildPhase = ''
-      runHook preBuild
-      pnpm --dir plugins run bundle
-      runHook postBuild
-    '';
-    installPhase = ''
-      runHook preInstall
-      mv dist "$out"
-      runHook postInstall
-    '';
-  };
+    inherit pnpm_10;
+  }) pluginBundles;
 
   buildInputs = [
     aws-lc
@@ -99,7 +75,9 @@ buildLoader (finalAttrs: {
   postPatch = ''
     # The source archive has no .git and Nix owns updates to the library
     substituteInPlace crates/equicord-loader/build.rs \
-      --replace-fail '.unwrap_or_default();' '.unwrap_or_else(|| "${finalAttrs.src.rev}".to_owned());'
+      --replace-fail '.unwrap_or_default();' '.unwrap_or_else(|| "${
+        finalAttrs.src.rev or finalAttrs.version
+      }".to_owned());'
     substituteInPlace crates/equicord-loader/src/lib.rs \
       --replace-fail 'components::settings::tabs::updater::start();' ""
   '';
