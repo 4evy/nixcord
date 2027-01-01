@@ -8,7 +8,7 @@
 let
   cfg = config.programs.nixcord;
   jsonFormat = pkgs.formats.json { };
-  inherit (import ../lib { inherit lib; }) mkPluginKit hasNonDefaultDefinition;
+  inherit (import ../lib { inherit lib; }) mkPluginKit hasNonDefaultDefinition mkWebExtension;
   pluginKit = mkPluginKit {
     inherit cfg;
     configOptions = options.programs.nixcord.config;
@@ -34,11 +34,7 @@ in
     };
     package = lib.options.mkOption {
       type = lib.types.package;
-      default =
-        let
-          pkg = cfg.${cfg.browser.client}.package;
-        in
-        pkg.webExtension or (pkg.override { buildWebExtension = true; });
+      default = mkWebExtension cfg.${cfg.browser.client}.package;
       defaultText = lib.options.literalExpression "programs.nixcord.<client>.package.override { buildWebExtension = true; }";
       description = "Browser extension package to configure with settings, CSS, and user plugins.";
     };

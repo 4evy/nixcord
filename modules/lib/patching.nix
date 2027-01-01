@@ -21,16 +21,31 @@ let
         }
       );
 
+  # Calling override on the configured package retains downstream overrideAttrs
+  webVariant =
+    pkg: buildWebExtension:
+    pkg.override {
+      inherit buildWebExtension;
+      buildBrowser = !buildWebExtension;
+    };
+
+  mkWebExtension =
+    pkg:
+    if packageSupportsOverride pkg "buildBrowser" then
+      webVariant pkg true
+    else
+      pkg.webExtension or (pkg.override { buildWebExtension = true; });
+
   mkBrowserBuild =
     { cfg, client }:
     let
       pkg = cfg.${client}.package;
       browserDir = pkg.browserDir or (if client == "equicord" then "dist/browser" else "dist");
     in
-    if pkg ? browser then
+    if packageSupportsOverride pkg "buildBrowser" then
       applyPostPatch {
         inherit cfg;
-        pkg = pkg.browser;
+        pkg = webVariant pkg false;
       }
     else
       (applyPostPatch { inherit cfg pkg; }).overrideAttrs (_old: {
@@ -52,5 +67,5 @@ let
 
 in
 {
-  inherit applyPostPatch mkBrowserBuild;
+  inherit applyPostPatch mkBrowserBuild mkWebExtension;
 }
