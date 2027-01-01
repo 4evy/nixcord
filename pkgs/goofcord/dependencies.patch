@@ -1,6 +1,6 @@
 --- a/package.json
 +++ b/package.json
-@@ -26,28 +26,26 @@
+@@ -26,28 +26,19 @@
  		"check": "tsc"
  	},
  	"dependencies": {
@@ -16,19 +16,16 @@
  	"devDependencies": {
 -		"@types/bun": "1.4.5",
 -		"@types/node": "26.6.11",
-+		"@types/bun": "1.5.0",
-+		"@types/node": "26.6.12",
- 		"@vencord/types": "1.15.19",
+-		"@vencord/types": "1.15.19",
 -		"electron": "45.6.0",
 -		"electron-builder": "27.0.0-alpha.15",
-+		"electron": "45.8.2",
-+		"electron-builder": "27.0.0-alpha.18",
- 		"oxfmt": "^0.81.0",
- 		"oxlint": "^1.96.0",
- 		"oxlint-tsgolint": "^7.0.2009",
+-		"oxfmt": "^0.81.0",
+-		"oxlint": "^1.96.0",
+-		"oxlint-tsgolint": "^7.0.2009",
 -		"typescript": "7.0.2",
 -		"typescriptOld": "npm:@typescript/typescript6@^6.0.2"
-+		"typescript": "7.1.2",
++		"electron": "45.8.2",
++		"electron-builder": "27.0.0-alpha.18",
 +		"typescriptOld": "npm:@typescript/typescript6@^6.0.2",
 +		"patchcord": "https://github.com/Milkshiift/patchcord/archive/cb0d3d48f0c217e9621c48c576ec340fdfd9b9b7.tar.gz",
 +		"goofbind": "https://github.com/Milkshiift/goofbind/archive/703237071f61d1ceede8076b0015488773a7c4ae.tar.gz"

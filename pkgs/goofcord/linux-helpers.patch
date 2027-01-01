@@ -1,0 +1,22 @@
+--- a/src/modules/native/goofbind.ts
++++ b/src/modules/native/goofbind.ts
+@@ -13,7 +13,7 @@
+ 	if (goofbind || process.argv.includes("--no-goofbind")) return;
+ 
+ 	try {
+-		goofbind = new Goofbind(app.isPackaged ? path.join(process.resourcesPath, "goofbind") : path.join(app.getAppPath(), "..", "node_modules", "goofbind", "dist", `goofbind-${process.platform}-${process.arch}`), "io.github.milkshiift.GoofCord");
++		goofbind = new Goofbind(path.join(app.getAppPath(), "..", "goofbind"), "io.github.milkshiift.GoofCord");
+ 		console.log(pc.green("[Goofbind]"), "Loaded goofbind");
+ 
+ 		goofbind.on("error", (err) => console.error("Goofbind", err));
+--- a/src/modules/native/patchcord.ts
++++ b/src/modules/native/patchcord.ts
+@@ -41,7 +41,7 @@
+ 
+ 	try {
+ 		patchbay = new AudioSharePatchbay({
+-			command: app.isPackaged ? path.join(process.resourcesPath, "patchcord") : path.join(app.getAppPath(), "..", "node_modules", "patchcord", "dist", `patchcord-linux-${process.arch}`),
++			command: path.join(app.getAppPath(), "..", "patchcord"),
+ 			sinkPrefix: "goofcord-share",
+ 			sinkDescription: "GoofCord Screen Share",
+ 			virtualMic: true,

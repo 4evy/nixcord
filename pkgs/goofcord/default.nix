@@ -7,6 +7,8 @@
   autoPatchelfHook,
   libx11,
   libxtst,
+  pipewire,
+  pulseaudio,
   callPackage,
   makeBinaryWrapper,
   makeShellWrapper,
@@ -24,6 +26,7 @@ goofcordWithBun.overrideAttrs (
   let
     inherit (stdenv.hostPlatform) isDarwin isLinux;
     entitlements = "${finalAttrs.src}/build/entitlements.mac.plist";
+    # The generators use typescriptOld, not the type checker or lint tools
     dependencyPatches = [ ./dependencies.patch ];
   in
   {
@@ -43,7 +46,7 @@ goofcordWithBun.overrideAttrs (
       bunDeps = (callPackage ../bun/fetch-deps.nix { }) {
         name = "${finalAttrs.pname}-bun-deps";
         inherit (modules) src patches postPatch;
-        hash = "sha256-6SmeN7yXe30OH48oYYVmBt4F8cYOL3j39TtjQ96peNc=";
+        hash = "sha256-UISgM5LHiwxUkIzP3CFptVgc75gtgT5kRM+g0YBKVSc=";
       };
       buildInputs = lib.lists.optionals isLinux [
         libx11
@@ -52,12 +55,17 @@ goofcordWithBun.overrideAttrs (
       dontBuild = true;
       installPhase = ''
         runHook preInstall
-        cp --recursive node_modules "$out"
+        mv node_modules "$out"
         runHook postInstall
       '';
     });
-    # Bun 1.5 rejects Sass-style suffixes in plain CSS nesting
-    patches = (old.patches or [ ]) ++ dependencyPatches ++ [ ./scrollbar-css.patch ];
+    patches =
+      (old.patches or [ ])
+      ++ dependencyPatches
+      # Bun 1.5 rejects Sass-style suffixes in plain CSS nesting
+      ++ [ ./scrollbar-css.patch ]
+      # System Electron's resourcesPath isn't the directory containing app.asar
+      ++ lib.lists.optional isLinux ./linux-helpers.patch;
     env =
       builtins.removeAttrs (old.env or { }) [
         "GOOFCORD_PATCHCORD_PATH"
@@ -80,18 +88,16 @@ goofcordWithBun.overrideAttrs (
       runHook preConfigure
       cp --recursive ${finalAttrs.node-modules} node_modules
       chmod --recursive u+w node_modules
-      patchShebangs --build node_modules
       runHook postConfigure
     '';
     # electron-builder 27 rejects Nix's external library symlinks on Linux
     buildPhase = ''
       runHook preBuild
 
-      bun run --bun build --skipTypecheck
-
       cp -r${lib.strings.optionalString isLinux "L"} ${electron.dist} electron-dist
       chmod -R u+w electron-dist
 
+      # GoofCord's beforePack hook already compiles the app and renderer assets
       bun --bun node_modules/electron-builder/cli.js \
         --dir \
         -c.electronDist=electron-dist \
@@ -102,12 +108,28 @@ goofcordWithBun.overrideAttrs (
     '';
     # Make the compiled renderer scripts available without rebuilding Electron
     # for each Nixcord configuration
-    postInstall = (old.postInstall or "") + ''
-      mkdir -p "$out/libexec/goofcord"
-      cp assets/{pre,post}Vencord.js "$out/libexec/goofcord/"
-    '';
+    postInstall =
+      (old.postInstall or "")
+      + ''
+        mkdir -p "$out/libexec/goofcord"
+        cp assets/{pre,post}Vencord.js "$out/libexec/goofcord/"
+      ''
+      + lib.strings.optionalString isLinux ''
+        # Patchcord runs pactl, pw-dump, pw-link and pw-mon for audio sharing
+        wrapProgramShell "$out/share/lib/goofcord/resources/patchcord" \
+          --prefix PATH : "${
+            lib.strings.makeBinPath [
+              pipewire
+              pulseaudio
+            ]
+          }"
+      '';
     meta = (old.meta or { }) // {
-      platforms = lib.platforms.linux ++ [ "aarch64-darwin" ];
+      platforms = [
+        "x86_64-linux"
+        "aarch64-linux"
+        "aarch64-darwin"
+      ];
     };
 
     passthru = (old.passthru or { }) // {
