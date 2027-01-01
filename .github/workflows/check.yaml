@@ -24,6 +24,7 @@ jobs:
     timeout-minutes: 360
     permissions:
       contents: read
+      actions: read # Detect evicted Nix cache packs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -102,6 +103,7 @@ jobs:
     needs: prepare-bun-deps
     permissions:
       contents: read
+      actions: read # Let native jobs detect evicted Nix cache packs
     uses: $/.github/workflows/nix-check.yaml
 
   required:
@@ -113,9 +115,6 @@ jobs:
     permissions: {}
     cache-mode: none
     steps:
-      - name: Require every check to pass
-        env:
-          RESULTS: ${{ toJSON(needs) }}
-        run: |
-          jq --raw-output 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
-          jq --exit-status 'all(.[]; .result == "success")' <<< "$RESULTS"
+      - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
+        with:
+          jobs: ${{ toJSON(needs) }}

@@ -1,0 +1,33 @@
+name: Collect unused Nix cache packs
+
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Report unused packs without modifying the cache
+        type: boolean
+        default: true
+
+concurrency:
+  group: nix-cache-gc
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  gc:
+    name: Repack live Nix outputs and remove expired packs
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    cache-mode: write
+    permissions:
+      actions: write # Repack and remove unreachable Hestia cache entries
+      contents: read
+    steps:
+      - uses: Mic92/hestia/gc@3810628b712e04690a9b526954d6036ed3240410 # v3.2.0
+        with:
+          version: v3.2.0
+          dry-run: ${{ inputs.dry-run || false }}

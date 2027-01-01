@@ -29,6 +29,7 @@ jobs:
       matrix: ${{ steps.sources.outputs.matrix }}
     permissions:
       contents: read
+      actions: read # Detect evicted Nix cache packs
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,6 +79,7 @@ jobs:
       aarch64-darwin: ${{ steps.build.outputs.aarch64-darwin }}
     permissions:
       contents: read
+      actions: read # Detect evicted Nix cache packs
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -90,6 +92,8 @@ jobs:
           kind: ${{ inputs.kind }}
 
       - uses: $/.github/actions/install-nix
+        with:
+          expected-system: ${{ matrix.system }}
 
       - name: Build affected packages and checks
         id: build
@@ -99,26 +103,17 @@ jobs:
           DISCORD_PACKAGES: ${{ matrix.packages }}
         run: |
           set -o errexit -o nounset -o pipefail
-          system=$(nix eval --impure --raw --expr builtins.currentSystem)
-          if [[ "$system" != "$EXPECTED_SYSTEM" ]]; then
-            echo "::error::Expected $EXPECTED_SYSTEM, got $system"
-            exit 1
-          fi
           read -r -a packages <<< "$DISCORD_PACKAGES"
-          nix_args=()
-          if [[ "$RUNNER_OS" == "macOS" ]]; then
-            nix_args+=(--max-jobs 1 --cores 2)
-          fi
           log="$RUNNER_TEMP/discord-build.log"
-          if bash .github/scripts/run-nix-build.sh build "${nix_args[@]}" \
+          if bash .github/scripts/run-nix-build.sh build \
             --no-link --print-build-logs "${packages[@]}" 2>&1 | tee "$log"; then
-            echo "$system=verified" >> "$GITHUB_OUTPUT"
+            echo "$EXPECTED_SYSTEM=verified" >> "$GITHUB_OUTPUT"
           # Only defer a known incompatibility reported by the failed builder
           elif [[ "$UPDATE_KIND" == phoenix-patched && "${PIPESTATUS[*]}" == "1 0" ]] &&
             [[ $(grep -c 'Reason: builder failed' "$log") == 1 ]] &&
             grep -Eq '^ +> error: No Phoenix host function references ' "$log"; then
-            echo "::warning::Phoenix candidate incompatible on $system. Keeping the last verified pins."
-            echo "$system=incompatible" >> "$GITHUB_OUTPUT"
+            echo "::warning::Phoenix candidate incompatible on $EXPECTED_SYSTEM. Keeping the last verified pins."
+            echo "$EXPECTED_SYSTEM=incompatible" >> "$GITHUB_OUTPUT"
           else
             exit 1
           fi

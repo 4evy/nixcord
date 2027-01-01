@@ -2,8 +2,8 @@ name: Install Nix
 description: Install Nix consistently across the repository workflows
 
 inputs:
-  extra-conf:
-    description: Additional nix.conf settings required by the job
+  expected-system:
+    description: Native Nix system required by a platform job
     required: false
     default: ""
 
@@ -12,12 +12,24 @@ runs:
   steps:
     - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
       with:
-        extra-conf: ${{ inputs.extra-conf }}
         github-token: ${{ github.token }}
 
-    # Use GitHub's branch-scoped binary cache, not a separate FlakeHub service
-    - uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
+    - name: Verify native runner
+      if: inputs.expected-system != ''
+      shell: bash
+      env:
+        EXPECTED_SYSTEM: ${{ inputs.expected-system }}
+      run: |
+        system=$(nix eval --impure --raw --expr builtins.currentSystem)
+        if [[ "$system" != "$EXPECTED_SYSTEM" ]]; then
+          echo "::error::Expected $EXPECTED_SYSTEM, got $system"
+          exit 1
+        fi
+
+    # Batch local outputs, including portable Bun stores, not nixpkgs closures
+    - uses: Mic92/hestia@3810628b712e04690a9b526954d6036ed3240410 # v3.2.0
       with:
-        use-gha-cache: enabled
-        use-flakehub: disabled
-        diagnostic-endpoint: ""
+        version: v3.2.0
+        no-closure: true
+        read-only: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
+        drain-timeout: 120

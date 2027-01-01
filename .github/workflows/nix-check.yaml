@@ -32,12 +32,15 @@ jobs:
     timeout-minutes: 360
     permissions:
       contents: read
+      actions: read # Detect evicted Nix cache packs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - uses: $/.github/actions/install-nix
+        with:
+          expected-system: ${{ matrix.system }}
 
       # Both partitions transitively depend on the client Bun stores
       - uses: $/.github/actions/import-bun-deps

@@ -15,4 +15,4 @@ runs:
         path: ${{ runner.temp }}/source-update
 
     - shell: bash
-      run: git apply --allow-empty --index "$RUNNER_TEMP/source-update/changes.patch"
+      run: git apply --index "$RUNNER_TEMP/source-update/changes.patch"

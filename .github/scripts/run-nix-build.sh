@@ -4,9 +4,11 @@
 
 set -o errexit -o nounset -o pipefail
 
-if [[ ${EXPECTED_SYSTEM:-} != aarch64-linux ]]; then
-  exec nix "$@"
-fi
+case "${EXPECTED_SYSTEM:-}" in
+*-darwin) exec nix --max-jobs 1 --cores 2 "$@" ;;
+aarch64-linux) ;;
+*) exec nix "$@" ;;
+esac
 
 # Without KVM the guest can miss the driver's fixed shell handshake deadline
 log=$(mktemp)

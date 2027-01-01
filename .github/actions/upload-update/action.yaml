@@ -10,6 +10,9 @@ inputs:
     required: true
 
 outputs:
+  changed:
+    description: Whether the candidate contains any changes
+    value: ${{ steps.patch.outputs.changed }}
   base-sha:
     description: Revision to check out before applying the patch
     value: ${{ steps.patch.outputs.base-sha }}
@@ -28,8 +31,15 @@ runs:
         git diff --cached --binary --full-index --no-ext-diff --no-textconv \
           HEAD -- "${paths[@]}" > "$RUNNER_TEMP/changes.patch"
         echo "base-sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        if [[ -s "$RUNNER_TEMP/changes.patch" ]]; then
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+          echo "::notice::No changes to publish"
+        fi
 
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: steps.patch.outputs.changed == 'true'
       with:
         name: ${{ inputs.kind }}-source-update
         path: ${{ runner.temp }}/changes.patch
