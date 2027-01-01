@@ -14,18 +14,20 @@ import re
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any, NamedTuple
+from typing import Final, NamedTuple
 
 import yaml
 from macholib.mach_o import LC_SEGMENT_64
 from macholib.MachO import MachO
 
-USABLE_PREFIXES = (
+type Entitlements = dict[str, object]
+
+USABLE_PREFIXES: Final = (
     "com.apple.security.cs.",
     "com.apple.security.device.",
     "com.apple.security.network.",
 )
-IDENTITY_ENTITLEMENTS = {
+IDENTITY_ENTITLEMENTS: Final = {
     "com.apple.application-identifier",
     "com.apple.developer.associated-domains",
     "com.apple.developer.team-identifier",
@@ -35,7 +37,7 @@ IDENTITY_ENTITLEMENTS = {
 }
 # rcodesign prints the CodeSignatureFlags constants it reads but accepts only
 # these spellings, one --code-signature-flags argument per flag
-FLAG_ARGUMENTS = {
+FLAG_ARGUMENTS: Final = {
     "HOST": "host",
     "FORCE_HARD": "hard",
     "FORCE_KILL": "kill",
@@ -44,7 +46,7 @@ FLAG_ARGUMENTS = {
     "RUNTIME": "runtime",
     "LINKER_SIGNED": "linker-signed",
 }
-FLAGS_PATTERN = re.compile(r"CodeSignatureFlags\(([^)]*)\)")
+FLAGS_PATTERN: Final = re.compile(r"CodeSignatureFlags\(([^)]*)\)")
 KRISP_JOURNAL = b"discord-krisp-host-check-"
 # Rust stores these adjacent literals without NUL terminators. The diagnostic
 # and length-prefixed journal name bound the requirement, not its certificate
@@ -59,7 +61,7 @@ KRISP_REQUIREMENT = re.compile(
 
 
 class SignatureSettings(NamedTuple):
-    entitlements: dict[str, Any]
+    entitlements: Entitlements
     flags: tuple[str, ...]
 
 
@@ -82,34 +84,33 @@ def flag_arguments(flags_text: str, executable: Path) -> tuple[str, ...]:
 def signature_settings(rcodesign: str, executable: Path) -> SignatureSettings:
     """Read the settings every architecture of `executable` is signed with"""
     output = subprocess.check_output(
-        [rcodesign, "print-signature-info", "--config-file", "/dev/null", executable],
-        text=True,
+        [rcodesign, "print-signature-info", "--config-file", "/dev/null", executable]
     )
-    settings = []
+    settings: SignatureSettings | None = None
     for entity in yaml.safe_load(output):
         macho = entity.get("entity", {}).get("mach_o")
         if macho is None:
             continue
         signature = macho["signature"]
         entitlements_xml = "\n".join(signature["entitlements_plist"])
-        settings.append(
-            SignatureSettings(
-                plistlib.loads(entitlements_xml),
-                flag_arguments(signature["code_directory"]["flags"], executable),
+        entitlements = plistlib.loads(entitlements_xml, fmt=plistlib.FMT_XML)
+        if not isinstance(entitlements, dict):
+            raise SystemExit(f"expected a dictionary of entitlements on {executable}")
+        current = SignatureSettings(
+            entitlements,
+            flag_arguments(signature["code_directory"]["flags"], executable),
+        )
+        if settings is not None and current != settings:
+            raise SystemExit(
+                f"upstream signing settings differ by architecture: {executable}"
             )
-        )
-    if not settings:
+        settings = current
+    if settings is None:
         raise SystemExit(f"no architectures in {executable}")
-    if any(other != settings[0] for other in settings[1:]):
-        raise SystemExit(
-            f"upstream signing settings differ by architecture: {executable}"
-        )
-    return settings[0]
+    return settings
 
 
-def carry_entitlements(
-    entitlements: dict[str, Any], executable: Path
-) -> dict[str, Any]:
+def carry_entitlements(entitlements: Entitlements, executable: Path) -> Entitlements:
     usable = {
         key: value
         for key, value in entitlements.items()
@@ -209,7 +210,9 @@ def main() -> None:
         "executable", type=Path, help="host executable inside the bundle"
     )
     parser.add_argument(
-        "--allow-jit", action="store_true", help="allow native plugin runtime JIT mappings"
+        "--allow-jit",
+        action="store_true",
+        help="allow native plugin runtime JIT mappings",
     )
     arguments = parser.parse_args()
 
