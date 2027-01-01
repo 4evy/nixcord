@@ -1,0 +1,26 @@
+name: Export native packages
+description: Stage uncached runtime paths for signing after all checks pass
+
+inputs:
+  system:
+    description: Native Nix system that built the packages
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: $/.github/actions/setup-uv
+
+    - name: Export redistributable native packages
+      shell: bash
+      env:
+        NIX_SYSTEM: ${{ inputs.system }}
+      run: uv run --script .github/scripts/package-cache.py build "$NIX_SYSTEM"
+
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: nix-packages-${{ inputs.system }}
+        path: ${{ runner.temp }}/nix-packages-${{ inputs.system }}
+        compression-level: 0
+        if-no-files-found: error
+        retention-days: 1

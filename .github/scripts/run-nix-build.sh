@@ -5,7 +5,8 @@
 set -o errexit -o nounset -o pipefail
 
 case "${EXPECTED_SYSTEM:-}" in
-*-darwin) exec nix --max-jobs 1 --cores 2 "$@" ;;
+# Overlap independent signing and launcher builds within the two-core budget
+*-darwin) exec nix --max-jobs 2 --cores 1 "$@" ;;
 aarch64-linux)
   # Only the flake checks run competing emulated Phoenix guests
   if [[ $1 == flake && $2 == check ]]; then

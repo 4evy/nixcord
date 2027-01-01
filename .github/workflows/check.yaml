@@ -106,7 +106,8 @@ jobs:
 
   nix:
     name: Nix
-    needs: prepare-deps
+    # Run the inexpensive checks alongside preparation before reserving builders
+    needs: [quality, javascript, renovate-config, prepare-deps]
     permissions:
       contents: read
       actions: read # Let native jobs detect evicted Nix cache packs
