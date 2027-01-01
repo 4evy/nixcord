@@ -10,6 +10,7 @@
 }:
 let
   library = "libphoenix${stdenvNoCC.hostPlatform.extensions.sharedLibrary}";
+  python = python314.withPackages (ps: [ ps.msgspec ]);
   catalog = sunbird.plugins or (callPackage ./catalog.nix { }).plugins;
 
   plugin =
@@ -84,7 +85,7 @@ let
           mkdir -p "$out/lib"
           # Sunbird locates the bundle next to its loaded library, not a symlink
           cp --reflink=auto ${sunbird}/lib/${library} "$out/lib/${library}"
-          ${python314.interpreter} ${./bundle-plugins.py} <<< "$pluginFiles" > "$out/lib/libplm.plugins.so"
+          ${python.interpreter} ${./bundle-plugins.py} <<< "$pluginFiles" > "$out/lib/libplm.plugins.so"
         '';
 in
 bundle { }
