@@ -28,6 +28,7 @@ let
       envPrefix = lib.strings.toUpper pname;
       displayName = lib.strings.toSentenceCase pname;
       web = buildBrowser || buildWebExtension;
+      bunPkg = callPackage ../../nix/bun/bun.nix { };
       buildBunPackage = callPackage ../bun/build-package.nix { };
       variant = overrides: callPackage buildClientMod (args // overrides);
       prepareDeps = ''
@@ -122,7 +123,7 @@ let
           else
             "${displayName} Discord client mod";
         license = lib.licenses.gpl3Plus;
-        platforms = lib.platforms.unix;
+        platforms = bunPkg.meta.platforms;
       }
       // base.meta;
       passthru = {

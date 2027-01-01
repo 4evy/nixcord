@@ -8,10 +8,11 @@
   vencordSource ? "node_modules/vencord",
   equicordSource ? "node_modules/equicord",
   skipGitMigrations ? true,
+  pluginBundles ? (callPackage ../equicord/phoenix.nix { }).pluginBundles,
 }:
 let
-  bun = lib.meta.getExe (callPackage ../../nix/bun/bun.nix { });
-  inherit (callPackage ../equicord/phoenix.nix { }) pluginBundles;
+  bunPkg = callPackage ../../nix/bun/bun.nix { };
+  bun = lib.meta.getExe bunPkg;
 in
 (callPackage ../bun/build-package.nix { }) (finalAttrs: {
   pname = "plugin-options";
@@ -84,8 +85,8 @@ in
     cp modules/plugins/migrations.nix "$out/plugins/migrations.nix"
 
     ${lib.strings.optionalString (!skipGitMigrations) ''
-      git config --global --add safe.directory "$vencordSource"
-      git config --global --add safe.directory "$equicordSource"
+      git config --global --add safe.directory "$(realpath "$vencordSource")"
+      git config --global --add safe.directory "$(realpath "$equicordSource")"
     ''}
 
     ${bun} packages/cli/dist/index.js \
@@ -116,11 +117,12 @@ in
       nix-instantiate --parse "$nixFile" > /dev/null
     done < <(find "$out/plugins" -type f -name '*.nix' -print0)
 
-    while IFS= read -r -d "" jsonFile; do
+    mapfile -d "" -t jsonFiles < <(find "$out/plugins" -type f -name '*.json' -print0)
+    if (( ''${#jsonFiles[@]} > 0 )); then
       ${bun} --eval \
-        'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' \
-        "$jsonFile"
-    done < <(find "$out/plugins" -type f -name '*.json' -print0)
+        'const fs = require("node:fs"); for (const file of process.argv.slice(1)) JSON.parse(fs.readFileSync(file, "utf8"));' \
+        -- "''${jsonFiles[@]}"
+    fi
 
     runHook postInstallCheck
   '';
@@ -129,6 +131,6 @@ in
     description = "Generate Vencord, Equicord and Equicord Phoenix plugin option files";
     homepage = "https://github.com/4evy/nixcord";
     license = lib.licenses.mit;
-    platforms = lib.platforms.unix;
+    platforms = bunPkg.meta.platforms;
   };
 })
