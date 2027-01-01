@@ -137,6 +137,12 @@ class FunctionStarts:
             raise SystemExit(f"Error: no function contains address 0x{addr:x}")
         return fn
 
+    def bounds(self, func_addr: int, section_end: int) -> int:
+        idx = bisect_right(self.addrs, func_addr)
+        if idx < len(self.addrs):
+            return min(self.addrs[idx], section_end)
+        return section_end
+
 
 def _apply_patch(mm: mmap.mmap, off: int, patch: bytes, label: str) -> None:
     state = (
@@ -199,7 +205,7 @@ def _macho_import_stub(binary, section, name: str) -> int:
             section.virtual_address + i * stub_size
             for i in range(n_stubs)
             if section.reserved1 + i < len(indirect)
-            and name in indirect[section.reserved1 + i].name
+            and indirect[section.reserved1 + i].name == name
         ),
         f"Error: {name} stub not found",
     )
@@ -212,8 +218,13 @@ def _walk_unique_callers(
 ) -> int:
     """Follow the single-caller chain and return the last unique caller."""
     hop, previous = 0, target
+    visited: set[int] = {target}
     while len(callers := xrefs.get(target, ())) == 1:
-        previous, target, hop = target, next(iter(callers)), hop + 1
+        caller = next(iter(callers))
+        if caller in visited:
+            raise SystemExit(f"Error: cycle detected in {label} caller chain")
+        visited.add(caller)
+        previous, target, hop = target, caller, hop + 1
         print(f"[krisp-patcher] {label}: hop {hop} -> 0x{target:x}")
     if hop < 2:
         raise SystemExit("Error: call chain too short (expected >= 2 hops)")
@@ -224,31 +235,42 @@ def patch_elf(mm: mmap.mmap, path: str) -> None:
     binary = lief.ELF.parse(path)
     if binary is None:
         raise SystemExit(f"Error: could not parse ELF binary {path}")
+    if binary.header.machine_type != lief.ELF.ARCH.X86_64:
+        raise SystemExit(
+            f"Error: unsupported ELF architecture {binary.header.machine_type}"
+        )
     text = binary.get_section(".text")
     if text is None:
         raise SystemExit("Error: .text not found")
-    text_off, text_sz = text.file_offset, text.size
+    text_vm, text_off, text_sz = text.virtual_address, text.file_offset, text.size
     # Offset between file offset and vaddr within .text (constant across the section)
-    text_delta = text.virtual_address - text_off
+    text_delta = text_vm - text_off
 
     idx = _unique_match(mm, ELF_SIG, text_off, text_off + text_sz, "signature")
 
     # binary.functions is populated from .eh_frame unwind info, which is
     # present even in stripped binaries. Bisect picks the containing function
-    functions = FunctionStarts.from_lief(binary)
+    functions = FunctionStarts.from_lief(binary, text_vm, text_vm + text_sz)
     func_vaddr = functions.require_containing(idx + text_delta)
     func_off = func_vaddr - text_delta
+    patch = ARCHS[_X86_64].return_true
+    if functions.bounds(func_vaddr, text_vm + text_sz) - func_vaddr < len(patch):
+        raise SystemExit("Error: ELF target function too small for patch")
 
     print(
         f"[krisp-patcher] ELF: signature at 0x{idx:x}, function at 0x{func_off:x}"
     )
-    _apply_patch(mm, func_off, ARCHS[_X86_64].return_true, "ELF")
+    _apply_patch(mm, func_off, patch, "ELF")
 
 
 def patch_macho_slice(mm: mmap.mmap, binary: lief.MachO.Binary) -> None:
     """Trace _SecStaticCodeCreateWithPath up the call chain and patch the last
     uniquely-reachable function."""
-    arch = ARCHS[binary.header.cpu_type]
+    arch = ARCHS.get(binary.header.cpu_type)
+    if arch is None:
+        raise SystemExit(
+            f"Error: unsupported Mach-O architecture {binary.header.cpu_type}"
+        )
     base = binary.fat_offset
 
     text = binary.get_section("__text")
@@ -274,26 +296,36 @@ def patch_macho_slice(mm: mmap.mmap, binary: lief.MachO.Binary) -> None:
     )
 
     patch_addr = _walk_unique_callers(xrefs, target, f"Mach-O {arch.name}")
+    if functions.bounds(patch_addr, text_vm + text_sz) - patch_addr < len(
+        arch.return_true
+    ):
+        raise SystemExit(
+            f"Error: Mach-O {arch.name} target function too small for patch"
+        )
     _apply_patch(
         mm, fstart + (patch_addr - text_vm), arch.return_true, arch.name
     )
 
 
 def main() -> None:
-    if len(sys.argv) < 2:
+    if len(sys.argv) != 2:
         raise SystemExit(f"Usage: {sys.argv[0]} <discord_krisp.node>")
     path = sys.argv[1]
-    with open(path, "r+b") as f, mmap.mmap(f.fileno(), 0) as mm:
-        if mm[:4] == b"\x7fELF":
-            patch_elf(mm, path)
-        else:
-            fat = lief.MachO.parse(path)
-            if fat is None:
-                raise SystemExit(f"Error: could not parse Mach-O binary {path}")
-            for binary in fat:
-                if binary is None:
-                    raise SystemExit("Error: could not parse Mach-O slice")
-                patch_macho_slice(mm, binary)
+    with open(path, "r+b") as f:
+        if f.seek(0, 2) < 4:
+            raise SystemExit(f"Error: binary too small: {path}")
+        f.seek(0)
+        with mmap.mmap(f.fileno(), 0) as mm:
+            if mm[:4] == b"\x7fELF":
+                patch_elf(mm, path)
+            else:
+                fat = lief.MachO.parse(path)
+                if fat is None:
+                    raise SystemExit(f"Error: could not parse Mach-O binary {path}")
+                for binary in fat:
+                    if binary is None:
+                        raise SystemExit("Error: could not parse Mach-O slice")
+                    patch_macho_slice(mm, binary)
 
 
 if __name__ == "__main__":
