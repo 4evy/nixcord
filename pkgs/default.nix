@@ -11,6 +11,13 @@ let
     vencord = callPackage ./vencord { };
     equicord = callPackage ./equicord { };
     moonlight = callPackage ./moonlight { };
+    openasar = pkgs.openasar.overrideAttrs (
+      finalAttrs: old: {
+        passthru = (old.passthru or { }) // {
+          patched = callPackage ./discord/patching/openasar { openasar = finalAttrs.finalPackage; };
+        };
+      }
+    );
   };
   discord = callPackage ./discord (mods // { inherit patchTools; });
   phoenix = callPackage ./discord/phoenix { sunbird = null; };
@@ -27,7 +34,6 @@ let
 in
 mods
 // {
-  inherit (pkgs) openasar;
   inherit generate;
 
   discord-patch-tools = patchTools;

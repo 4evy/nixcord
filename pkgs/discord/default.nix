@@ -33,7 +33,10 @@
   # Prepared inputs can be shared by several launchers
   patchTools ? callPackage ./patching { },
   patchedOpenasar ?
-    if openasar == null then null else callPackage ./patching/openasar { inherit openasar; },
+    if openasar == null then
+      null
+    else
+      openasar.patched or (callPackage ./patching/openasar { inherit openasar; }),
   krispModule ? null,
   moduleStager ? null,
   payload ? null,

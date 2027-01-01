@@ -3,6 +3,9 @@
   extraPatches ? [ ],
 }:
 openasar.overrideAttrs (old: {
+  passthru = builtins.removeAttrs (old.passthru or { }) [ "patched" ] // {
+    unpatched = openasar;
+  };
   patches =
     (old.patches or [ ])
     ++ [
