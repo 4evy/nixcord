@@ -8,11 +8,17 @@
   sunbird ? null,
   equicordPhoenix ? null,
   channel ? null,
+  source ? null,
+  patcher ? fetchFromGitHub (lib.trivial.importJSON ./patcher.json),
+  expiryPatcher ? (callPackage ../../sunbird { }).expiryPatcher,
+  payload ? null,
+  unwrapped ? null,
+  linuxRuntime ? import ./linux/runtime.nix { withSunbird = sunbird != null; },
   withPatches ? false,
   commandLineArgs ? [ ],
   # Linux compatibility mode for software expecting conventional library paths
   useFHSEnv ? false,
-}:
+}@args:
 let
   inherit (stdenvNoCC.hostPlatform)
     isAarch64
@@ -23,44 +29,29 @@ let
   withSunbird = sunbird != null;
   withRuntime = withSunbird || equicordPhoenix != null;
   runtimeName = if withSunbird then "Sunbird" else "Equicord";
+  runtime = if withSunbird then sunbird else equicordPhoenix;
   runtimeLibrary =
-    if withSunbird then
-      "${sunbird}/lib/libphoenix${stdenvNoCC.hostPlatform.extensions.sharedLibrary}"
-    else if equicordPhoenix != null then
-      "${equicordPhoenix}/lib/libequicord${stdenvNoCC.hostPlatform.extensions.sharedLibrary}"
+    if !withRuntime then
+      null
     else
-      null;
-  patchHost = withPatches && !withSunbird;
-  sources = lib.trivial.importJSON (if patchHost then ./patched-sources.json else ./sources.json);
-  useSunbirdSource = withSunbird && sunbird ? phoenixSource;
-  selectedChannel =
-    if useSunbirdSource then
       let
-        # Sunbird pins its own host independently of the requested channel
-        match = builtins.match "https://[^/]+/distro/phoenix/([^/]+)/.*" sunbird.phoenixSource.url;
+        library = if withSunbird then "libphoenix" else "libequicord";
+        path = runtime.libraryPath or "lib/${library}${stdenvNoCC.hostPlatform.extensions.sharedLibrary}";
       in
-      if match == null then null else builtins.head match
-    else
-      lib.trivial.defaultTo (if sources ? "${system}-canary" then "canary" else "development") channel;
-  sourceSystems =
-    release:
-    lib.trivial.pipe sources [
-      builtins.attrNames
-      (builtins.filter (lib.strings.hasSuffix "-${release}"))
-      (map (lib.strings.removeSuffix "-${release}"))
-    ];
-  hostPlatforms =
-    if useSunbirdSource then
-      sunbird.meta.platforms
-    else if channel == null then
-      lib.lists.unique (sourceSystems "canary" ++ sourceSystems "development")
-    else
-      sourceSystems channel;
-  platforms =
-    if equicordPhoenix != null then
-      lib.lists.intersectLists hostPlatforms (equicordPhoenix.meta.platforms or hostPlatforms)
-    else
-      hostPlatforms;
+      "${runtime}/${path}";
+  patchHost = withPatches && !withSunbird;
+  host = import ./sources.nix {
+    inherit
+      lib
+      system
+      patchHost
+      sunbird
+      runtime
+      channel
+      source
+      ;
+  };
+  inherit (host) platforms;
   mkPackage = if useFHSEnv then buildFHSEnv else stdenvNoCC.mkDerivation;
   wrapperArgs = lib.trivial.pipe commandLineArgs [
     (lib.lists.concatMap (arg: [
@@ -80,23 +71,10 @@ let
         withSunbird
         useFHSEnv
         ;
+      runtimeFor = linuxRuntime;
     }
   );
-  withArgs =
-    extraArgs:
-    callPackage ./. (
-      {
-        inherit
-          sunbird
-          equicordPhoenix
-          channel
-          withPatches
-          commandLineArgs
-          useFHSEnv
-          ;
-      }
-      // extraArgs
-    );
+  withArgs = extraArgs: callPackage ./. (args // extraArgs);
 in
 assert lib.asserts.assertMsg (
   !withSunbird || equicordPhoenix == null
@@ -143,26 +121,29 @@ mkPackage (
     passthru =
       platformAttrs.passthru
       // {
+        inherit (host) selectedChannel source;
+        inherit
+          runtime
+          runtimeLibrary
+          patchHost
+          patcher
+          expiryPatcher
+          ;
         # Keep launcher options out of the expensive binary preparation
-        payload = callPackage (if isDarwin then ./darwin/bundle.nix else ./linux/payload.nix) (
-          {
-            inherit (finalAttrs) src version;
-            meta = finalAttrs.meta // {
-              mainProgram = "discord-phoenix";
-            };
-            inherit patchHost;
-            patcher = fetchFromGitHub (lib.trivial.importJSON ./patcher.json);
-            inherit (callPackage ../../sunbird { }) expiryPatcher;
-          }
-          // lib.attrsets.optionalAttrs isDarwin { inherit runtimeLibrary withSunbird; }
-        );
-        inherit selectedChannel;
-        source =
-          if useSunbirdSource then
-            sunbird.phoenixSource
-          else
-            sources."${system}-${selectedChannel}"
-              or (throw "Discord Phoenix ${selectedChannel} is unavailable on ${system}");
+        payload = lib.trivial.defaultTo (callPackage
+          (if isDarwin then ./darwin/bundle.nix else ./linux/payload.nix)
+          (
+            {
+              inherit (finalAttrs) src version;
+              meta = finalAttrs.meta // {
+                mainProgram = "discord-phoenix";
+              };
+              inherit (finalAttrs.passthru) patchHost patcher expiryPatcher;
+            }
+            // lib.attrsets.optionalAttrs isDarwin { inherit runtimeLibrary withSunbird; }
+          )
+        ) payload;
+        unwrapped = lib.trivial.defaultTo platformAttrs.passthru.unwrapped unwrapped;
         channels = lib.attrsets.genAttrs [
           "canary"
           "development"
@@ -199,7 +180,7 @@ mkPackage (
           }
         );
       }
-      // lib.attrsets.optionalAttrs (channel == null && !withRuntime) {
+      // lib.attrsets.optionalAttrs (source == null && channel == null && !withRuntime) {
         updateScript = lib.meta.getExe (
           callPackage (if patchHost then ./update/patched.nix else ./update/stock.nix) { }
         );
