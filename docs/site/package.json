@@ -17,12 +17,12 @@
     "build:dependencies": "bun run --cwd ../.. build:packages"
   },
   "dependencies": {
-    "@lucide/svelte": "^1.96.0",
+    "@lucide/svelte": "^1.98.0",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@tailwindcss/vite": "^4.3.5",
     "highlight.js": "^11.13.0",
     "mode-watcher": "^1.1.0",
-    "svelte": "^5.63.0",
+    "svelte": "^5.64.0",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.6",
     "@nixcord/nix-generator": "workspace:*"

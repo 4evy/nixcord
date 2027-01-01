@@ -8,6 +8,14 @@
       "to": "MoreQuickReactions",
       "date": "2026-12-03"
     },
+    "editUsers": {
+      "to": "EditEverything",
+      "date": "2026-12-30"
+    },
+    "EditUsers": {
+      "to": "EditEverything",
+      "date": "2027-01-01"
+    },
     "EmoteCloner": {
       "to": "ExpressionManager",
       "date": "2026-12-03"
@@ -106,7 +114,7 @@
     },
     "TenorGifSearch": {
       "to": "GifProviderSwitcher",
-      "date": "2026-11-19"
+      "date": "2027-01-01"
     },
     "TimelessClips": {
       "to": "ClipsEnhancements",
@@ -128,9 +136,6 @@
   "removals": {
     "fixYoutubeEmbeds": {
       "date": "2026-11-21"
-    },
-    "fullUserInChatbox": {
-      "date": "2026-11-10"
     },
     "youtubeAdblock": {
       "date": "2026-11-21"
@@ -176,6 +181,124 @@
     }
   },
   "settingRemovals": {
+    "channelTabs": {
+      "animationCloseRotation": {
+        "date": "2026-12-30"
+      },
+      "animationCompactExpand": {
+        "date": "2026-12-30"
+      },
+      "animationDragDrop": {
+        "date": "2026-12-30"
+      },
+      "animationEnterExit": {
+        "date": "2026-12-30"
+      },
+      "animationHover": {
+        "date": "2026-12-30"
+      },
+      "animationIconPop": {
+        "date": "2026-12-30"
+      },
+      "animationMentionGlow": {
+        "date": "2026-12-30"
+      },
+      "animationPlusPulse": {
+        "date": "2026-12-30"
+      },
+      "animationQuestsActive": {
+        "date": "2026-12-30"
+      },
+      "animationResizeHandle": {
+        "date": "2026-12-30"
+      },
+      "animations": {
+        "date": "2026-12-30"
+      },
+      "animationSelectedBackground": {
+        "date": "2026-12-30"
+      },
+      "animationSelectedBorder": {
+        "date": "2026-12-30"
+      },
+      "animationSelection": {
+        "date": "2026-12-30"
+      },
+      "animationTabPositioning": {
+        "date": "2026-12-30"
+      },
+      "animationTabShadows": {
+        "date": "2026-12-30"
+      },
+      "bookmarkBarPosition": {
+        "date": "2026-12-30"
+      },
+      "bookmarksIndependentFromTabs": {
+        "date": "2026-12-30"
+      },
+      "bookmarksOpenInNewTab": {
+        "date": "2026-12-30"
+      },
+      "closeTabKeybind": {
+        "date": "2026-12-30"
+      },
+      "cycleTabBackwardKeybind": {
+        "date": "2026-12-30"
+      },
+      "cycleTabForwardKeybind": {
+        "date": "2026-12-30"
+      },
+      "enableCloseTabShortcut": {
+        "date": "2026-12-30"
+      },
+      "enableNewTabShortcut": {
+        "date": "2026-12-30"
+      },
+      "enableNumberKeySwitching": {
+        "date": "2026-12-30"
+      },
+      "enableTabCycleShortcut": {
+        "date": "2026-12-30"
+      },
+      "keybindsSection": {
+        "date": "2026-12-30"
+      },
+      "newTabButtonBehavior": {
+        "date": "2026-12-30"
+      },
+      "newTabKeybind": {
+        "date": "2026-12-30"
+      },
+      "numberKeySwitchCount": {
+        "date": "2026-12-30"
+      },
+      "renderAllTabs": {
+        "date": "2026-12-30"
+      },
+      "showBookmarkBar": {
+        "date": "2026-12-30"
+      },
+      "showResizeHandle": {
+        "date": "2026-12-30"
+      },
+      "tabBarPosition": {
+        "date": "2026-12-30"
+      },
+      "tabHeightScale": {
+        "date": "2026-12-30"
+      },
+      "widerBookmarks": {
+        "date": "2026-12-30"
+      },
+      "widerTabsAndBookmarks": {
+        "date": "2026-12-30"
+      }
+    },
+    "equiTweaks": {
+      "maxChannelTabs": {
+        "date": "2026-12-30"
+      }
+    },
     "globalBadges": {
       "showModStyle": {
         "date": "2026-11-15"

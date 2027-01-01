@@ -1,13 +1,6 @@
 # Generated plugin settings and UI element paths used by modules
 {
   "shared" = {
-    "accountPanelServerProfile" = {
-      "settings" = {
-        "prioritizeServerProfile" = {
-          "type" = "types.bool";
-        };
-      };
-    };
     "addAttachments" = {
       "settings" = { };
       "uiElements" = {
@@ -15,10 +8,17 @@
         "messagePopoverButtons" = [ "AddAttachments" ];
       };
     };
-    "betterGifAltText" = {
-      "settings" = { };
+    "autoDndWhilePlaying" = {
+      "settings" = {
+        "statusToSet" = {
+          "type" = "types.enum";
+        };
+        "gameRules" = {
+          "type" = "types.attrs";
+        };
+      };
     };
-    "betterGifPicker" = {
+    "betterGifAltText" = {
       "settings" = { };
     };
     "betterRoleContext" = {
@@ -70,6 +70,13 @@
     "biggerStreamPreview" = {
       "settings" = { };
     };
+    "blockPhoenix" = {
+      "settings" = {
+        "shownPhoenixNotice" = {
+          "type" = "types.bool";
+        };
+      };
+    };
     "characterCounter" = {
       "settings" = {
         "colorEffects" = {
@@ -109,9 +116,6 @@
         };
       };
     };
-    "consoleShortcuts" = {
-      "settings" = { };
-    };
     "copyEmojiMarkdown" = {
       "settings" = {
         "copyUnicode" = {
@@ -139,16 +143,6 @@
       "settings" = {
         "tagsList" = {
           "type" = "types.attrs";
-        };
-      };
-    };
-    "customIdle" = {
-      "settings" = {
-        "idleTimeout" = {
-          "type" = "types.float";
-        };
-        "remainInIdle" = {
-          "type" = "types.bool";
         };
       };
     };
@@ -259,13 +253,6 @@
     "dontRoundMyTimestamps" = {
       "settings" = { };
     };
-    "editUsers" = {
-      "settings" = {
-        "users" = {
-          "type" = "types.attrs";
-        };
-      };
-    };
     "expressionManager" = {
       "settings" = {
         "editAndDelete" = {
@@ -314,19 +301,6 @@
     };
     "friendInvites" = {
       "settings" = { };
-    };
-    "fullSearchContext" = {
-      "settings" = { };
-    };
-    "gameActivityToggle" = {
-      "settings" = {
-        "oldIcon" = {
-          "type" = "types.bool";
-        };
-        "location" = {
-          "type" = "types.enum";
-        };
-      };
     };
     "gifPaste" = {
       "settings" = { };
@@ -664,13 +638,6 @@
         };
       };
     };
-    "permissionsViewer" = {
-      "settings" = {
-        "permissionsSortOrder" = {
-          "type" = "types.enum";
-        };
-      };
-    };
     "petpet" = {
       "settings" = { };
     };
@@ -708,19 +675,6 @@
     };
     "reactErrorDecoder" = {
       "settings" = { };
-    };
-    "replaceGoogleSearch" = {
-      "settings" = {
-        "customEngineName" = {
-          "type" = "types.nullOr types.str";
-        };
-        "customEngineUrl" = {
-          "type" = "types.nullOr types.str";
-        };
-        "replacementEngine" = {
-          "type" = "types.enum";
-        };
-      };
     };
     "replyTimestamp" = {
       "settings" = { };
@@ -797,16 +751,6 @@
       "settings" = {
         "displayStyle" = {
           "type" = "types.enum";
-        };
-      };
-    };
-    "spotifyCrack" = {
-      "settings" = {
-        "noSpotifyAutoPause" = {
-          "type" = "types.bool";
-        };
-        "keepSpotifyActivityOnIdle" = {
-          "type" = "types.bool";
         };
       };
     };
@@ -899,16 +843,6 @@
     "unsuppressEmbeds" = {
       "settings" = { };
     };
-    "userMessagesPronouns" = {
-      "settings" = {
-        "pronounsFormat" = {
-          "type" = "types.enum";
-        };
-        "showSelf" = {
-          "type" = "types.bool";
-        };
-      };
-    };
     "userVoiceShow" = {
       "settings" = {
         "showInUserProfileModal" = {
@@ -980,16 +914,6 @@
     };
     "vesktopPatches" = {
       "settings" = { };
-    };
-    "viewIcons" = {
-      "settings" = {
-        "format" = {
-          "type" = "types.enum";
-        };
-        "imgSize" = {
-          "type" = "types.enum";
-        };
-      };
     };
     "viewRaw" = {
       "settings" = {
@@ -1124,6 +1048,13 @@
     };
   };
   "vencord" = {
+    "accountPanelServerProfile" = {
+      "settings" = {
+        "prioritizeServerProfile" = {
+          "type" = "types.bool";
+        };
+      };
+    };
     "alwaysAnimate" = {
       "settings" = { };
     };
@@ -1153,16 +1084,6 @@
         };
         "consistent" = {
           "type" = "types.str";
-        };
-      };
-    };
-    "autoDndWhilePlaying" = {
-      "settings" = {
-        "statusToSet" = {
-          "type" = "types.enum";
-        };
-        "gameRules" = {
-          "type" = "types.attrs";
         };
       };
     };
@@ -1197,19 +1118,15 @@
         };
       };
     };
+    "betterGifPicker" = {
+      "settings" = { };
+    };
     "betterYouTubeEmbeds" = {
       "settings" = {
         "fixBlockedEmbeds" = {
           "type" = "types.bool";
         };
         "blockAds" = {
-          "type" = "types.bool";
-        };
-      };
-    };
-    "blockPhoenix" = {
-      "settings" = {
-        "shownPhoenixNotice" = {
           "type" = "types.bool";
         };
       };
@@ -1234,6 +1151,19 @@
         };
       };
     };
+    "consoleShortcuts" = {
+      "settings" = { };
+    };
+    "customIdle" = {
+      "settings" = {
+        "idleTimeout" = {
+          "type" = "types.float";
+        };
+        "remainInIdle" = {
+          "type" = "types.bool";
+        };
+      };
+    };
     "decor" = {
       "settings" = {
         "agreedToGuidelines" = {
@@ -1245,6 +1175,13 @@
       "settings" = {
         "notifyOnAutoConnect" = {
           "type" = "types.bool";
+        };
+      };
+    };
+    "editUsers" = {
+      "settings" = {
+        "users" = {
+          "type" = "types.attrs";
         };
       };
     };
@@ -1290,6 +1227,19 @@
     };
     "favoriteEmojiFirst" = {
       "settings" = { };
+    };
+    "fullSearchContext" = {
+      "settings" = { };
+    };
+    "gameActivityToggle" = {
+      "settings" = {
+        "oldIcon" = {
+          "type" = "types.bool";
+        };
+        "location" = {
+          "type" = "types.enum";
+        };
+      };
     };
     "gifProviderSwitcher" = {
       "settings" = {
@@ -1457,6 +1407,13 @@
         };
       };
     };
+    "permissionsViewer" = {
+      "settings" = {
+        "permissionsSortOrder" = {
+          "type" = "types.enum";
+        };
+      };
+    };
     "pinDms" = {
       "settings" = {
         "pinOrder" = {
@@ -1511,6 +1468,19 @@
         };
         "groups" = {
           "type" = "types.bool";
+        };
+      };
+    };
+    "replaceGoogleSearch" = {
+      "settings" = {
+        "customEngineName" = {
+          "type" = "types.nullOr types.str";
+        };
+        "customEngineUrl" = {
+          "type" = "types.nullOr types.str";
+        };
+        "replacementEngine" = {
+          "type" = "types.enum";
         };
       };
     };
@@ -1659,6 +1629,16 @@
         };
       };
     };
+    "spotifyCrack" = {
+      "settings" = {
+        "noSpotifyAutoPause" = {
+          "type" = "types.bool";
+        };
+        "keepSpotifyActivityOnIdle" = {
+          "type" = "types.bool";
+        };
+      };
+    };
     "textReplace" = {
       "settings" = {
         "stringRules" = {
@@ -1701,10 +1681,30 @@
         };
       };
     };
+    "userMessagesPronouns" = {
+      "settings" = {
+        "pronounsFormat" = {
+          "type" = "types.enum";
+        };
+        "showSelf" = {
+          "type" = "types.bool";
+        };
+      };
+    };
     "vencordToolbox" = {
       "settings" = {
         "showPluginMenu" = {
           "type" = "types.bool";
+        };
+      };
+    };
+    "viewIcons" = {
+      "settings" = {
+        "format" = {
+          "type" = "types.enum";
+        };
+        "imgSize" = {
+          "type" = "types.enum";
         };
       };
     };
@@ -1720,6 +1720,13 @@
     };
   };
   "equicord" = {
+    "accountPanelServerProfile" = {
+      "settings" = {
+        "prioritizeServerProfile" = {
+          "type" = "types.bool";
+        };
+      };
+    };
     "advancedPermissions" = {
       "settings" = {
         "simplifiedCard" = {
@@ -1825,17 +1832,20 @@
     "atSomeone" = {
       "settings" = { };
     };
-    "autoDndWhilePlaying" = {
-      "settings" = {
-        "statusToSet" = {
-          "type" = "types.enum";
-        };
-      };
-    };
     "autoJumpToMessage" = {
       "settings" = {
         "onlyWhenUnfocused" = {
           "type" = "types.bool";
+        };
+      };
+    };
+    "autoWatchStreams" = {
+      "settings" = {
+        "whitelist" = {
+          "type" = "types.str";
+        };
+        "blacklist" = {
+          "type" = "types.str";
         };
       };
     };
@@ -2000,6 +2010,38 @@
           "type" = "types.bool";
         };
         "selfForward" = {
+          "type" = "types.bool";
+        };
+        "multiForward" = {
+          "type" = "types.bool";
+        };
+        "baseDelay" = {
+          "type" = "types.int";
+        };
+        "randomizeDelay" = {
+          "type" = "types.int";
+        };
+        "cooldownCount" = {
+          "type" = "types.int";
+        };
+        "cooldownDelay" = {
+          "type" = "types.int";
+        };
+      };
+    };
+    "betterGifLoad" = {
+      "settings" = {
+        "quality" = {
+          "type" = "types.enum";
+        };
+      };
+    };
+    "betterGifPicker" = {
+      "settings" = {
+        "openFavorites" = {
+          "type" = "types.bool";
+        };
+        "keepOpen" = {
           "type" = "types.bool";
         };
       };
@@ -2292,28 +2334,52 @@
         "bookmarks" = {
           "type" = "types.attrs";
         };
-        "showStatusIndicators" = {
-          "type" = "types.bool";
-        };
         "showBookmarkBar" = {
           "type" = "types.bool";
         };
+        "bookmarkBarKeybind" = {
+          "type" = "types.listOf types.str";
+        };
+        "bookmarkBarPosition" = {
+          "type" = "types.enum";
+        };
+        "bookmarkFolderDropdown" = {
+          "type" = "types.bool";
+        };
+        "showBookmarks" = {
+          "type" = "types.bool";
+        };
+        "bookmarkClickAction" = {
+          "type" = "types.enum";
+        };
         "bookmarkNotificationDot" = {
+          "type" = "types.bool";
+        };
+        "tabWidthScale" = {
+          "type" = "types.float";
+        };
+        "showTabNumbers" = {
+          "type" = "types.bool";
+        };
+        "tabNumberPosition" = {
+          "type" = "types.enum";
+        };
+        "showStatusIndicators" = {
           "type" = "types.bool";
         };
         "persistUnreadCountFallback" = {
           "type" = "types.bool";
         };
-        "widerTabsAndBookmarks" = {
+        "openNewTabsInCompactMode" = {
           "type" = "types.bool";
         };
-        "tabWidthScale" = {
-          "type" = "types.int";
+        "compactAutoExpandSelected" = {
+          "type" = "types.bool";
         };
-        "tabHeightScale" = {
-          "type" = "types.int";
+        "compactAutoExpandOnHover" = {
+          "type" = "types.bool";
         };
-        "renderAllTabs" = {
+        "openInNewTabAutoSwitch" = {
           "type" = "types.bool";
         };
         "switchToExistingTab" = {
@@ -2327,108 +2393,6 @@
         };
         "rapidNavigationThreshold" = {
           "type" = "types.float";
-        };
-        "tabBarPosition" = {
-          "type" = "types.enum";
-        };
-        "enableNumberKeySwitching" = {
-          "type" = "types.bool";
-        };
-        "numberKeySwitchCount" = {
-          "type" = "types.float";
-        };
-        "enableCloseTabShortcut" = {
-          "type" = "types.bool";
-        };
-        "enableNewTabShortcut" = {
-          "type" = "types.bool";
-        };
-        "enableTabCycleShortcut" = {
-          "type" = "types.bool";
-        };
-        "closeTabKeybind" = {
-          "type" = "types.str";
-        };
-        "newTabKeybind" = {
-          "type" = "types.str";
-        };
-        "cycleTabForwardKeybind" = {
-          "type" = "types.str";
-        };
-        "cycleTabBackwardKeybind" = {
-          "type" = "types.str";
-        };
-        "showTabNumbers" = {
-          "type" = "types.bool";
-        };
-        "tabNumberPosition" = {
-          "type" = "types.enum";
-        };
-        "animationHover" = {
-          "type" = "types.bool";
-        };
-        "animationSelection" = {
-          "type" = "types.bool";
-        };
-        "animationDragDrop" = {
-          "type" = "types.bool";
-        };
-        "animationEnterExit" = {
-          "type" = "types.bool";
-        };
-        "animationIconPop" = {
-          "type" = "types.bool";
-        };
-        "animationCloseRotation" = {
-          "type" = "types.bool";
-        };
-        "animationPlusPulse" = {
-          "type" = "types.bool";
-        };
-        "animationMentionGlow" = {
-          "type" = "types.bool";
-        };
-        "animationCompactExpand" = {
-          "type" = "types.bool";
-        };
-        "animationSelectedBorder" = {
-          "type" = "types.bool";
-        };
-        "animationSelectedBackground" = {
-          "type" = "types.bool";
-        };
-        "animationTabShadows" = {
-          "type" = "types.bool";
-        };
-        "animationTabPositioning" = {
-          "type" = "types.bool";
-        };
-        "animationResizeHandle" = {
-          "type" = "types.bool";
-        };
-        "animationQuestsActive" = {
-          "type" = "types.bool";
-        };
-        "compactAutoExpandSelected" = {
-          "type" = "types.bool";
-        };
-        "compactAutoExpandOnHover" = {
-          "type" = "types.bool";
-        };
-        "openInNewTabAutoSwitch" = {
-          "type" = "types.bool";
-        };
-        "bookmarksIndependentFromTabs" = {
-          "type" = "types.bool";
-        };
-        "showResizeHandle" = {
-          "type" = "types.bool";
-        };
-        "openNewTabsInCompactMode" = {
-          "type" = "types.bool";
-        };
-        "newTabButtonBehavior" = {
-          "type" = "types.bool";
         };
         "oneTabPerServer" = {
           "type" = "types.bool";
@@ -2551,6 +2515,9 @@
     "concatenatedModules" = {
       "settings" = { };
     };
+    "consoleShortcuts" = {
+      "settings" = { };
+    };
     "contentWarning" = {
       "settings" = {
         "onClick" = {
@@ -2608,6 +2575,19 @@
         };
         "folderIcons" = {
           "type" = "types.attrs";
+        };
+      };
+    };
+    "customIdle" = {
+      "settings" = {
+        "idleTimeout" = {
+          "type" = "types.float";
+        };
+        "offlineTimeout" = {
+          "type" = "types.float";
+        };
+        "remainInIdle" = {
+          "type" = "types.bool";
         };
       };
     };
@@ -2768,6 +2748,30 @@
         };
         "vibingWumpus" = {
           "type" = "types.str";
+        };
+        "message1Dm" = {
+          "type" = "types.str";
+        };
+        "message1GroupDm" = {
+          "type" = "types.str";
+        };
+        "message1Server" = {
+          "type" = "types.str";
+        };
+        "message1Reply" = {
+          "type" = "types.str";
+        };
+        "message1Mention" = {
+          "type" = "types.str";
+        };
+        "message1Role" = {
+          "type" = "types.str";
+        };
+        "message1Everyone" = {
+          "type" = "types.str";
+        };
+        "userRingtones" = {
+          "type" = "types.attrs";
         };
         "soundpack" = {
           "type" = "types.nullOr types.str";
@@ -2989,6 +2993,28 @@
     "duplicateCategory" = {
       "settings" = { };
     };
+    "editEverything" = {
+      "settings" = {
+        "users" = {
+          "type" = "types.attrs";
+        };
+        "guilds" = {
+          "type" = "types.attrs";
+        };
+        "channels" = {
+          "type" = "types.attrs";
+        };
+        "roles" = {
+          "type" = "types.attrs";
+        };
+        "names" = {
+          "type" = "types.attrs";
+        };
+        "log" = {
+          "type" = "types.listOf types.attrs";
+        };
+      };
+    };
     "elementHighlighter" = {
       "settings" = {
         "keybind" = {
@@ -3074,22 +3100,7 @@
     };
     "equiTweaks" = {
       "settings" = {
-        "noMirroredCamera" = {
-          "type" = "types.bool";
-        };
-        "removeActivitySection" = {
-          "type" = "types.bool";
-        };
-        "showYourOwnActivityButtons" = {
-          "type" = "types.bool";
-        };
-        "refreshSlashCommands" = {
-          "type" = "types.bool";
-        };
         "forceRoleIcon" = {
-          "type" = "types.bool";
-        };
-        "accountStandingButton" = {
           "type" = "types.bool";
         };
         "restoreFileDownloadButton" = {
@@ -3098,37 +3109,58 @@
         "noBulletPoints" = {
           "type" = "types.bool";
         };
-        "noModalAnimation" = {
-          "type" = "types.bool";
-        };
-        "disableAdoptTagPrompt" = {
-          "type" = "types.bool";
-        };
-        "disableHolidayNotifications" = {
-          "type" = "types.bool";
-        };
-        "jsonGateway" = {
-          "type" = "types.bool";
-        };
-        "hideVoiceIndicatorForMutedChannels" = {
-          "type" = "types.bool";
-        };
-        "noOnboarding" = {
-          "type" = "types.bool";
-        };
-        "removeChannelSuggestions" = {
-          "type" = "types.bool";
-        };
-        "showAllBadges" = {
-          "type" = "types.bool";
-        };
         "gifPickerTyping" = {
+          "type" = "types.bool";
+        };
+        "undoGifUnfavorite" = {
+          "type" = "types.bool";
+        };
+        "refreshSlashCommands" = {
           "type" = "types.bool";
         };
         "enableAutoCorrect" = {
           "type" = "types.bool";
         };
         "autoCorrect" = {
+          "type" = "types.bool";
+        };
+        "removeActivitySection" = {
+          "type" = "types.bool";
+        };
+        "hideVoiceIndicatorForMutedChannels" = {
+          "type" = "types.bool";
+        };
+        "removeChannelSuggestions" = {
+          "type" = "types.bool";
+        };
+        "noOnboarding" = {
+          "type" = "types.bool";
+        };
+        "disableAdoptTagPrompt" = {
+          "type" = "types.bool";
+        };
+        "showAllBadges" = {
+          "type" = "types.bool";
+        };
+        "showYourOwnActivityButtons" = {
+          "type" = "types.bool";
+        };
+        "accountStandingButton" = {
+          "type" = "types.bool";
+        };
+        "removeChannelTabs" = {
+          "type" = "types.bool";
+        };
+        "noMirroredCamera" = {
+          "type" = "types.bool";
+        };
+        "noModalAnimation" = {
+          "type" = "types.bool";
+        };
+        "disableHolidayNotifications" = {
+          "type" = "types.bool";
+        };
+        "jsonGateway" = {
           "type" = "types.bool";
         };
       };
@@ -3189,6 +3221,12 @@
         "enableClipsBypass" = {
           "type" = "types.bool";
         };
+        "enableFavoritesBypass" = {
+          "type" = "types.bool";
+        };
+        "localFavorites" = {
+          "type" = "types.attrs";
+        };
         "useStickerHyperLinks" = {
           "type" = "types.bool";
         };
@@ -3222,6 +3260,9 @@
     "favoriteAnything" = {
       "settings" = {
         "localThumbnails" = {
+          "type" = "types.bool";
+        };
+        "uploadMedia" = {
           "type" = "types.bool";
         };
       };
@@ -3450,8 +3491,24 @@
     "friendTags" = {
       "settings" = { };
     };
+    "fullSearchContext" = {
+      "settings" = { };
+    };
     "fullVcpfp" = {
       "settings" = { };
+    };
+    "gameActivityToggle" = {
+      "settings" = {
+        "oldIcon" = {
+          "type" = "types.bool";
+        };
+        "location" = {
+          "type" = "types.enum";
+        };
+        "resumeTimes" = {
+          "type" = "types.attrs";
+        };
+      };
     };
     "ghosted" = {
       "settings" = {
@@ -3472,6 +3529,9 @@
         };
         "maxInactiveTimeMs" = {
           "type" = "types.enum";
+        };
+        "minMessageLength" = {
+          "type" = "types.int";
         };
       };
     };
@@ -3634,6 +3694,19 @@
           "type" = "types.bool";
         };
         "open" = {
+          "type" = "types.bool";
+        };
+      };
+    };
+    "hideGroupDms" = {
+      "settings" = {
+        "unhideOnMessage" = {
+          "type" = "types.bool";
+        };
+        "hiddenGroups" = {
+          "type" = "types.listOf types.str";
+        };
+        "showHidden" = {
           "type" = "types.bool";
         };
       };
@@ -3809,6 +3882,9 @@
       };
     };
     "lastActive" = {
+      "settings" = { };
+    };
+    "lastOnline" = {
       "settings" = { };
     };
     "limitlessScreenshare" = {
@@ -3995,6 +4071,9 @@
         "inlineEdits" = {
           "type" = "types.bool";
         };
+        "collapseEdits" = {
+          "type" = "types.bool";
+        };
         "ignoreBots" = {
           "type" = "types.bool";
         };
@@ -4059,6 +4138,9 @@
         "alwaysLogDirectMessages" = {
           "type" = "types.bool";
         };
+        "alwaysLogMentions" = {
+          "type" = "types.bool";
+        };
         "alwaysLogCurrentChannel" = {
           "type" = "types.bool";
         };
@@ -4070,6 +4152,9 @@
         };
         "showLogsButton" = {
           "type" = "types.bool";
+        };
+        "logsButtonLocation" = {
+          "type" = "types.enum";
         };
         "showWhereMessageIsFrom" = {
           "type" = "types.bool";
@@ -4182,6 +4267,16 @@
         };
       };
     };
+    "mobilePush" = {
+      "settings" = {
+        "active" = {
+          "type" = "types.bool";
+        };
+        "whileFocused" = {
+          "type" = "types.bool";
+        };
+      };
+    };
     "moreCommands" = {
       "settings" = {
         "addFreakyEnding" = {
@@ -4222,6 +4317,9 @@
         "promptToUpload" = {
           "type" = "types.bool";
         };
+      };
+      "uiElements" = {
+        "chatBarButtons" = [ "MoreStickers" ];
       };
     };
     "moreUserTags" = {
@@ -4400,6 +4498,13 @@
         };
       };
     };
+    "muteBeep" = {
+      "settings" = {
+        "volume" = {
+          "type" = "types.float";
+        };
+      };
+    };
     "neverPausePreviews" = {
       "settings" = { };
     };
@@ -4493,6 +4598,13 @@
     "noRpc" = {
       "settings" = { };
     };
+    "noticeDismisser" = {
+      "settings" = {
+        "rules" = {
+          "type" = "types.listOf types.attrs";
+        };
+      };
+    };
     "notificationTitle" = {
       "settings" = { };
     };
@@ -4570,6 +4682,13 @@
     "partyMode" = {
       "settings" = {
         "superIntensePartyMode" = {
+          "type" = "types.enum";
+        };
+      };
+    };
+    "permissionsViewer" = {
+      "settings" = {
+        "permissionsSortOrder" = {
           "type" = "types.enum";
         };
       };
@@ -4903,6 +5022,13 @@
         };
       };
     };
+    "randomEntranceSounds" = {
+      "settings" = {
+        "sounds" = {
+          "type" = "types.listOf types.attrs";
+        };
+      };
+    };
     "randomVoice" = {
       "settings" = {
         "keybind" = {
@@ -4979,6 +5105,9 @@
         };
       };
     };
+    "reactionSearch" = {
+      "settings" = { };
+    };
     "reactionTimestamps" = {
       "settings" = { };
     };
@@ -5016,6 +5145,9 @@
         "notices" = {
           "type" = "types.bool";
         };
+        "openDms" = {
+          "type" = "types.bool";
+        };
         "offlineRemovals" = {
           "type" = "types.bool";
         };
@@ -5034,15 +5166,35 @@
         "roles" = {
           "type" = "types.bool";
         };
+        "addedRoles" = {
+          "type" = "types.bool";
+        };
       };
     };
     "remixRevived" = {
       "settings" = { };
     };
     "repeatMessages" = {
-      "settings" = { };
+      "settings" = {
+        "pingMentions" = {
+          "type" = "types.bool";
+        };
+      };
       "uiElements" = {
         "messagePopoverButtons" = [ "RepeatMessages" ];
+      };
+    };
+    "replaceGoogleSearch" = {
+      "settings" = {
+        "customEngineName" = {
+          "type" = "types.nullOr types.str";
+        };
+        "customEngineUrl" = {
+          "type" = "types.nullOr types.str";
+        };
+        "replacementEngine" = {
+          "type" = "types.enum";
+        };
       };
     };
     "replyPingControl" = {
@@ -5264,6 +5416,28 @@
         };
       };
     };
+    "roleColorPalette" = {
+      "settings" = {
+        "usePalette" = {
+          "type" = "types.bool";
+        };
+        "colors" = {
+          "type" = "types.listOf types.str";
+        };
+        "minSaturation" = {
+          "type" = "types.float";
+        };
+        "maxSaturation" = {
+          "type" = "types.float";
+        };
+        "minBrightness" = {
+          "type" = "types.float";
+        };
+        "maxBrightness" = {
+          "type" = "types.float";
+        };
+      };
+    };
     "rpcEditor" = {
       "settings" = { };
     };
@@ -5294,6 +5468,9 @@
       };
     };
     "screenRecorder" = {
+      "settings" = { };
+    };
+    "searchEverywhere" = {
       "settings" = { };
     };
     "searchFix" = {
@@ -5740,6 +5917,16 @@
         };
       };
     };
+    "spotifyCrack" = {
+      "settings" = {
+        "noSpotifyAutoPause" = {
+          "type" = "types.bool";
+        };
+        "keepSpotifyActivityOnIdle" = {
+          "type" = "types.bool";
+        };
+      };
+    };
     "statusPresets" = {
       "settings" = {
         "statusPresets" = {
@@ -5876,6 +6063,9 @@
         "twentyFourHourFormat" = {
           "type" = "types.bool";
         };
+        "showDayOfWeek" = {
+          "type" = "types.bool";
+        };
         "showTimezoneInfo" = {
           "type" = "types.bool";
         };
@@ -5978,6 +6168,9 @@
     "translatePlus" = {
       "settings" = {
         "target" = {
+          "type" = "types.str";
+        };
+        "autoChannels" = {
           "type" = "types.str";
         };
         "toki" = {
@@ -6119,6 +6312,22 @@
         };
       };
     };
+    "userMessagesPronouns" = {
+      "settings" = {
+        "pronounsFormat" = {
+          "type" = "types.enum";
+        };
+        "showSelf" = {
+          "type" = "types.bool";
+        };
+        "autoLoad" = {
+          "type" = "types.bool";
+        };
+        "autoLoadDelay" = {
+          "type" = "types.float";
+        };
+      };
+    };
     "userPfp" = {
       "settings" = {
         "overrideServerAvatars" = {
@@ -6179,6 +6388,16 @@
         };
         "showVideoDeviceHeader" = {
           "type" = "types.bool";
+        };
+      };
+    };
+    "viewIcons" = {
+      "settings" = {
+        "format" = {
+          "type" = "types.enum";
+        };
+        "imgSize" = {
+          "type" = "types.enum";
         };
       };
     };

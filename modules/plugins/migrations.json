@@ -849,6 +849,50 @@
     },
     {
       "from": [
+        "favouriteAnything",
+        "uploadMedia"
+      ],
+      "to": [
+        "favoriteAnything",
+        "uploadMedia"
+      ],
+      "warn": false
+    },
+    {
+      "from": [
+        "forwardAnywhere",
+        "baseDelay"
+      ],
+      "to": [
+        "betterForwards",
+        "baseDelay"
+      ],
+      "warn": false
+    },
+    {
+      "from": [
+        "forwardAnywhere",
+        "cooldownCount"
+      ],
+      "to": [
+        "betterForwards",
+        "cooldownCount"
+      ],
+      "warn": false
+    },
+    {
+      "from": [
+        "forwardAnywhere",
+        "cooldownDelay"
+      ],
+      "to": [
+        "betterForwards",
+        "cooldownDelay"
+      ],
+      "warn": false
+    },
+    {
+      "from": [
         "forwardAnywhere",
         "dontFollowForwards"
       ],
@@ -877,6 +921,28 @@
       "to": [
         "betterForwards",
         "forwardPreface"
+      ],
+      "warn": false
+    },
+    {
+      "from": [
+        "forwardAnywhere",
+        "multiForward"
+      ],
+      "to": [
+        "betterForwards",
+        "multiForward"
+      ],
+      "warn": false
+    },
+    {
+      "from": [
+        "forwardAnywhere",
+        "randomizeDelay"
+      ],
+      "to": [
+        "betterForwards",
+        "randomizeDelay"
       ],
       "warn": false
     },
@@ -2720,6 +2786,28 @@
     {
       "from": [
         "PronounDB",
+        "autoLoad"
+      ],
+      "to": [
+        "userMessagesPronouns",
+        "autoLoad"
+      ],
+      "warn": false
+    },
+    {
+      "from": [
+        "PronounDB",
+        "autoLoadDelay"
+      ],
+      "to": [
+        "userMessagesPronouns",
+        "autoLoadDelay"
+      ],
+      "warn": false
+    },
+    {
+      "from": [
+        "PronounDB",
         "enable"
       ],
       "to": [
@@ -2758,6 +2846,17 @@
       "to": [
         "repeatMessages",
         "enable"
+      ],
+      "warn": false
+    },
+    {
+      "from": [
+        "repeatMessage",
+        "pingMentions"
+      ],
+      "to": [
+        "repeatMessages",
+        "pingMentions"
       ],
       "warn": false
     },
@@ -5009,6 +5108,50 @@
     },
     {
       "from": [
+        "HideGroupDMs",
+        "enable"
+      ],
+      "to": [
+        "hideGroupDms",
+        "enable"
+      ],
+      "warn": true
+    },
+    {
+      "from": [
+        "HideGroupDMs",
+        "hiddenGroups"
+      ],
+      "to": [
+        "hideGroupDms",
+        "hiddenGroups"
+      ],
+      "warn": true
+    },
+    {
+      "from": [
+        "HideGroupDMs",
+        "showHidden"
+      ],
+      "to": [
+        "hideGroupDms",
+        "showHidden"
+      ],
+      "warn": true
+    },
+    {
+      "from": [
+        "HideGroupDMs",
+        "unhideOnMessage"
+      ],
+      "to": [
+        "hideGroupDms",
+        "unhideOnMessage"
+      ],
+      "warn": true
+    },
+    {
+      "from": [
         "husk",
         "emojiID"
       ],
@@ -5734,6 +5877,17 @@
     {
       "from": [
         "translate",
+        "autoChannels"
+      ],
+      "to": [
+        "translatePlus",
+        "autoChannels"
+      ],
+      "warn": true
+    },
+    {
+      "from": [
+        "translate",
         "shavian"
       ],
       "to": [
@@ -6306,10 +6460,153 @@
   ],
   "removals": [
     "fixYoutubeEmbeds",
-    "fullUserInChatbox",
     "youtubeAdblock"
   ],
   "settingRemovals": [
+    [
+      "channelTabs",
+      "animationCloseRotation"
+    ],
+    [
+      "channelTabs",
+      "animationCompactExpand"
+    ],
+    [
+      "channelTabs",
+      "animationDragDrop"
+    ],
+    [
+      "channelTabs",
+      "animationEnterExit"
+    ],
+    [
+      "channelTabs",
+      "animationHover"
+    ],
+    [
+      "channelTabs",
+      "animationIconPop"
+    ],
+    [
+      "channelTabs",
+      "animationMentionGlow"
+    ],
+    [
+      "channelTabs",
+      "animationPlusPulse"
+    ],
+    [
+      "channelTabs",
+      "animationQuestsActive"
+    ],
+    [
+      "channelTabs",
+      "animationResizeHandle"
+    ],
+    [
+      "channelTabs",
+      "animations"
+    ],
+    [
+      "channelTabs",
+      "animationSelectedBackground"
+    ],
+    [
+      "channelTabs",
+      "animationSelectedBorder"
+    ],
+    [
+      "channelTabs",
+      "animationSelection"
+    ],
+    [
+      "channelTabs",
+      "animationTabPositioning"
+    ],
+    [
+      "channelTabs",
+      "animationTabShadows"
+    ],
+    [
+      "channelTabs",
+      "bookmarksIndependentFromTabs"
+    ],
+    [
+      "channelTabs",
+      "bookmarksOpenInNewTab"
+    ],
+    [
+      "channelTabs",
+      "closeTabKeybind"
+    ],
+    [
+      "channelTabs",
+      "cycleTabBackwardKeybind"
+    ],
+    [
+      "channelTabs",
+      "cycleTabForwardKeybind"
+    ],
+    [
+      "channelTabs",
+      "enableCloseTabShortcut"
+    ],
+    [
+      "channelTabs",
+      "enableNewTabShortcut"
+    ],
+    [
+      "channelTabs",
+      "enableNumberKeySwitching"
+    ],
+    [
+      "channelTabs",
+      "enableTabCycleShortcut"
+    ],
+    [
+      "channelTabs",
+      "keybindsSection"
+    ],
+    [
+      "channelTabs",
+      "newTabButtonBehavior"
+    ],
+    [
+      "channelTabs",
+      "newTabKeybind"
+    ],
+    [
+      "channelTabs",
+      "numberKeySwitchCount"
+    ],
+    [
+      "channelTabs",
+      "renderAllTabs"
+    ],
+    [
+      "channelTabs",
+      "showResizeHandle"
+    ],
+    [
+      "channelTabs",
+      "tabBarPosition"
+    ],
+    [
+      "channelTabs",
+      "tabHeightScale"
+    ],
+    [
+      "channelTabs",
+      "widerBookmarks"
+    ],
+    [
+      "channelTabs",
+      "widerTabsAndBookmarks"
+    ],
+    [
+      "equiTweaks",
+      "maxChannelTabs"
+    ],
     [
       "globalBadges",
       "showModStyle"
@@ -6352,6 +6649,90 @@
     ]
   ],
   "clientRenames": [
+    {
+      "from": [
+        "editUsers",
+        "channels"
+      ],
+      "to": [
+        "editEverything",
+        "channels"
+      ],
+      "warn": false,
+      "declare": true
+    },
+    {
+      "from": [
+        "editUsers",
+        "enable"
+      ],
+      "to": [
+        "editEverything",
+        "enable"
+      ],
+      "warn": false,
+      "declare": false
+    },
+    {
+      "from": [
+        "editUsers",
+        "guilds"
+      ],
+      "to": [
+        "editEverything",
+        "guilds"
+      ],
+      "warn": false,
+      "declare": true
+    },
+    {
+      "from": [
+        "editUsers",
+        "log"
+      ],
+      "to": [
+        "editEverything",
+        "log"
+      ],
+      "warn": false,
+      "declare": true
+    },
+    {
+      "from": [
+        "editUsers",
+        "names"
+      ],
+      "to": [
+        "editEverything",
+        "names"
+      ],
+      "warn": false,
+      "declare": true
+    },
+    {
+      "from": [
+        "editUsers",
+        "roles"
+      ],
+      "to": [
+        "editEverything",
+        "roles"
+      ],
+      "warn": false,
+      "declare": true
+    },
+    {
+      "from": [
+        "editUsers",
+        "users"
+      ],
+      "to": [
+        "editEverything",
+        "users"
+      ],
+      "warn": false,
+      "declare": false
+    },
     {
       "from": [
         "oneko",

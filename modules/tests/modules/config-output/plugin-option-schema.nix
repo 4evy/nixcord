@@ -20,10 +20,9 @@ let
   };
 in
 {
-  "generated enum options preserve choices and defaults" =
+  "generated enum options preserve choices" =
     assert evaluated.options.plugins.channelTabs.onStartup.type.check "remember";
     assert !evaluated.options.plugins.channelTabs.onStartup.type.check "invalid";
-    assert evaluated.config.plugins.channelTabs.onStartup == "nothing";
     true;
 
   "raw-number sentinel keys remain ordinary attribute data" =

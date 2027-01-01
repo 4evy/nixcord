@@ -5,7 +5,7 @@ let
 in
 {
   "accountPanelServerProfile" = {
-    enable = lib.options.mkEnableOption "Right click your account panel in the bottom left to view your profile in the current server (Shared between Vencord and Equicord)";
+    enable = lib.options.mkEnableOption "Right click your account panel in the bottom left to view your profile in the current server (Equicord-only)";
     "prioritizeServerProfile" = lib.options.mkOption {
       type = lib.types.bool;
       description = "Prioritize Server Profile when left clicking your account panel";
@@ -180,12 +180,7 @@ in
 
   };
   "autoDndWhilePlaying" = {
-    enable = lib.options.mkEnableOption "Automatically updates your online status (online, idle, dnd) when launching games (Equicord-only)";
-    "gameRules" = lib.options.mkOption {
-      type = jsonAttrs;
-      description = "";
-      default = { };
-    };
+    enable = lib.options.mkEnableOption "Automatically updates your online status when launching games (Shared between Vencord and Equicord)";
     "statusToSet" = lib.options.mkOption {
       type = lib.types.enum [
         "online"
@@ -196,6 +191,11 @@ in
       description = "Status to set while playing a game";
       default = "dnd";
     };
+    "gameRules" = lib.options.mkOption {
+      type = jsonAttrs;
+      description = "";
+      default = { };
+    };
   };
   "autoJumpToMessage" = {
     enable = lib.options.mkEnableOption "Automatically opens the channel from new messages. (Equicord-only)";
@@ -203,6 +203,19 @@ in
       type = lib.types.bool;
       description = "Only automatically jump to messages when Discord's window is unfocused.";
       default = true;
+    };
+  };
+  "autoWatchStreams" = {
+    enable = lib.options.mkEnableOption "Automatically watches streams in your voice channel when you join or when someone starts streaming. (Equicord-only)";
+    "whitelist" = lib.options.mkOption {
+      type = lib.types.str;
+      description = "Comma separated list of user IDs to watch. Leave empty to watch everyone.";
+      default = "";
+    };
+    "blacklist" = lib.options.mkOption {
+      type = lib.types.str;
+      description = "Comma separated list of user IDs to never watch.";
+      default = "";
     };
   };
   "autoZipper" = {
@@ -456,14 +469,60 @@ in
       description = "Show the current channel in the forward list popup. (restart required)";
       default = false;
     };
+    "multiForward" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Forward every message you have highlighted when you click Forward on one of them. (restart required)";
+      default = true;
+    };
+    "baseDelay" = lib.options.mkOption {
+      type = lib.types.int;
+      description = "Delay between each highlighted message in milliseconds.";
+      default = 2500;
+    };
+    "randomizeDelay" = lib.options.mkOption {
+      type = lib.types.int;
+      description = "Add or subtract up to this many milliseconds from each delay.";
+      default = 500;
+    };
+    "cooldownCount" = lib.options.mkOption {
+      type = lib.types.int;
+      description = "Take a longer break after this many messages. Set to 0 to disable.";
+      default = 5;
+    };
+    "cooldownDelay" = lib.options.mkOption {
+      type = lib.types.int;
+      description = "Extra time to wait during that break in milliseconds.";
+      default = 5000;
+    };
   };
   "betterGifAltText" = {
     enable = lib.options.mkEnableOption "Change GIF alt text from simply being 'GIF' to containing the gif tags / filename (Shared between Vencord and Equicord)";
 
   };
+  "betterGifLoad" = {
+    enable = lib.options.mkEnableOption "Caches your favorite GIFs and loads smaller previews in the GIF picker so it opens faster on slow connections. (Equicord-only)";
+    "quality" = lib.options.mkOption {
+      type = lib.types.enum [
+        "original"
+        "medium"
+        "low"
+      ];
+      description = "Quality of GIFs in the picker. Klipy favorites keep the quality they were saved in. Changing this clears the cached GIFs.";
+      default = "medium";
+    };
+  };
   "betterGifPicker" = {
-    enable = lib.options.mkEnableOption "Makes the gif picker open the favorite category by default (Shared between Vencord and Equicord)";
-
+    enable = lib.options.mkEnableOption "Makes the gif picker open the favorite category by default (Equicord-only)";
+    "keepOpen" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Keep the GIF picker open after selecting a GIF. (restart required)";
+      default = false;
+    };
+    "openFavorites" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Open the favorites category by default. (restart required)";
+      default = true;
+    };
   };
   "betterImageEditor" = {
     enable = lib.options.mkEnableOption "Keeps a shelf of your pictures in the avatar and banner editor, and remembers how you cropped each one. (Equicord-only)";
@@ -622,7 +681,7 @@ in
 
   };
   "blockPhoenix" = {
-    enable = lib.options.mkEnableOption "Stop Discord from switching to Phoenix, which isn't supported by Vencord (Vencord-only)";
+    enable = lib.options.mkEnableOption "Stop Discord from switching to Phoenix, which isn't supported by Equicord (Shared between Vencord and Equicord)";
     "shownPhoenixNotice" = lib.options.mkOption {
       type = lib.types.bool;
       description = "";
@@ -980,7 +1039,7 @@ in
     };
   };
   "channelTabs" = {
-    enable = lib.options.mkEnableOption "Group your commonly visited channels in tabs, like a browser (Equicord-only)";
+    enable = lib.options.mkEnableOption "Adds bookmarks, compact tabs and more options to Discord's channel tabs (Equicord-only)";
     "onStartup" = lib.options.mkOption {
       type = lib.types.enum [
         "nothing"
@@ -988,7 +1047,7 @@ in
         "preset"
       ];
       description = "On startup";
-      default = "nothing";
+      default = "remember";
     };
     "tabSet" = lib.options.mkOption {
       type = jsonAttrs;
@@ -1000,122 +1059,55 @@ in
       description = "Saved bookmarks per account";
       default = { };
     };
-    "showStatusIndicators" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Show status indicators for DM's";
-      default = true;
-    };
     "showBookmarkBar" = lib.options.mkOption {
       type = lib.types.bool;
+      description = "Show a bookmark bar";
+      default = true;
+    };
+    "bookmarkBarKeybind" = lib.options.mkOption {
+      type = lib.types.listOf lib.types.str;
       description = "";
-      default = true;
     };
-    "bookmarkNotificationDot" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Show notification dot for bookmarks";
-      default = true;
-    };
-    "persistUnreadCountFallback" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Persist unread badge fallbacks across reloads for tabs and bookmarks";
-      default = true;
-    };
-    "widerTabsAndBookmarks" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Extend the length of tabs and bookmarks for larger monitors";
-      default = false;
-    };
-    "tabWidthScale" = lib.options.mkOption {
-      type = lib.types.int;
-      description = "Tab width scale (percentage) - adjustable by dragging tab edges";
-      default = 100;
-    };
-    "tabHeightScale" = lib.options.mkOption {
-      type = lib.types.int;
-      description = "Tab height scale (percentage).";
-      default = 100;
-    };
-    "renderAllTabs" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Keep all tabs cached in memory for faster switching (caches scroll position and state)";
-      default = false;
-    };
-    "switchToExistingTab" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Switch to tab if it already exists for the channel you're navigating to";
-      default = false;
-    };
-    "createNewTabIfNotExists" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Create a new tab if one doesn't exist for the channel you're navigating to";
-      default = false;
-    };
-    "enableRapidNavigation" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Enable rapid navigation behavior - quickly navigating between channels will replace the current tab instead of creating new ones";
-      default = false;
-    };
-    "rapidNavigationThreshold" = lib.options.mkOption {
-      type = lib.types.float;
-      description = "Time window (in seconds) for rapid navigation. Within this time, new channels replace the current tab instead of creating new ones.";
-      default = 3.0;
-    };
-    "tabBarPosition" = lib.options.mkOption {
+    "bookmarkBarPosition" = lib.options.mkOption {
       type = lib.types.enum [
         "top"
         "bottom"
       ];
-      description = "Where to show the tab bar. (restart required)";
+      description = "Where to show the bookmark bar";
       default = "top";
     };
-    "enableNumberKeySwitching" = lib.options.mkOption {
+    "bookmarkFolderDropdown" = lib.options.mkOption {
       type = lib.types.bool;
-      description = "Enable number keys (1-9) to switch tabs";
+      description = "Open folders on the bookmark bar as a dropdown that closes once you pick a bookmark";
+      default = false;
+    };
+    "showBookmarks" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Show the bookmarks button in the header bar. It bookmarks the current page when the bookmark bar is on and opens your bookmarks when it is off";
       default = true;
     };
-    "numberKeySwitchCount" = lib.options.mkOption {
+    "bookmarkClickAction" = lib.options.mkOption {
+      type = lib.types.enum [
+        "replace"
+        "newTab"
+        "highlight"
+      ];
+      description = "What clicking a bookmark does";
+      default = "replace";
+    };
+    "bookmarkNotificationDot" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Show unread badges on bookmarks";
+      default = true;
+    };
+    "tabWidthScale" = lib.options.mkOption {
       type = lib.types.float;
-      description = "Number of tabs accessible via number keys (1-9)";
-      default = 3.0;
-    };
-    "enableCloseTabShortcut" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Enable close tab keyboard shortcut";
-      default = true;
-    };
-    "enableNewTabShortcut" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Enable new tab keyboard shortcut";
-      default = true;
-    };
-    "enableTabCycleShortcut" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Enable tab cycling keyboard shortcut";
-      default = true;
-    };
-    "closeTabKeybind" = lib.options.mkOption {
-      type = lib.types.str;
-      description = "Keyboard shortcut to close the current tab";
-      default = "CTRL+W";
-    };
-    "newTabKeybind" = lib.options.mkOption {
-      type = lib.types.str;
-      description = "Keyboard shortcut to open a new tab";
-      default = "CTRL+T";
-    };
-    "cycleTabForwardKeybind" = lib.options.mkOption {
-      type = lib.types.str;
-      description = "Keyboard shortcut to cycle to the next tab";
-      default = "CTRL+TAB";
-    };
-    "cycleTabBackwardKeybind" = lib.options.mkOption {
-      type = lib.types.str;
-      description = "Keyboard shortcut to cycle to the previous tab";
-      default = "CTRL+SHIFT+TAB";
+      description = "Tab width (percentage)";
+      default = 100.0;
     };
     "showTabNumbers" = lib.options.mkOption {
       type = lib.types.bool;
-      description = "Show numbered badges on tabs to indicate keyboard shortcuts";
+      description = "Show the number used by the jump to tab shortcut on each tab";
       default = false;
     };
     "tabNumberPosition" = lib.options.mkOption {
@@ -1126,80 +1118,20 @@ in
       description = "Where to display the numbered badge on tabs";
       default = "left";
     };
-    "animationHover" = lib.options.mkOption {
+    "showStatusIndicators" = lib.options.mkOption {
       type = lib.types.bool;
-      description = "Enable hover lift and scale effects";
+      description = "Show status indicators for DM's";
       default = true;
     };
-    "animationSelection" = lib.options.mkOption {
+    "persistUnreadCountFallback" = lib.options.mkOption {
       type = lib.types.bool;
-      description = "Enable selection animations (border glow, lift)";
+      description = "Persist unread badge fallbacks across reloads for tabs and bookmarks";
       default = true;
     };
-    "animationDragDrop" = lib.options.mkOption {
+    "openNewTabsInCompactMode" = lib.options.mkOption {
       type = lib.types.bool;
-      description = "Enable drag and drop ghost effects";
-      default = true;
-    };
-    "animationEnterExit" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Enable tab creation/closing slide animations";
-      default = true;
-    };
-    "animationIconPop" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Enable icon scale-up animation on selection";
-      default = true;
-    };
-    "animationCloseRotation" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Enable rotation animation for close buttons";
-      default = true;
-    };
-    "animationPlusPulse" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Enable pulse animation for plus button";
-      default = true;
-    };
-    "animationMentionGlow" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Enable pulsing red glow for mentions";
-      default = true;
-    };
-    "animationCompactExpand" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Enable smooth expansion for compact tabs";
-      default = true;
-    };
-    "animationSelectedBorder" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Enable border and glow styling for selected tabs";
-      default = true;
-    };
-    "animationSelectedBackground" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Enable background color change for selected tabs";
-      default = true;
-    };
-    "animationTabShadows" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Enable shadow effects on tabs";
-      default = true;
-    };
-    "animationTabPositioning" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Enable smooth transitions when tabs move positions";
-      default = true;
-    };
-    "animationResizeHandle" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Enable fade animation for resize handle";
-      default = true;
-    };
-    "animationQuestsActive" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Enable gradient animations on Quests tab when quests are actively running";
-      default = true;
+      description = "Open all newly created tabs in compact mode by default";
+      default = false;
     };
     "compactAutoExpandSelected" = lib.options.mkOption {
       type = lib.types.bool;
@@ -1216,29 +1148,29 @@ in
       description = "Automatically switch to new tabs opened from 'Open in New Tab' context menu";
       default = true;
     };
-    "bookmarksIndependentFromTabs" = lib.options.mkOption {
+    "switchToExistingTab" = lib.options.mkOption {
       type = lib.types.bool;
-      description = "Bookmarks navigate independently without affecting the active tabs bar";
-      default = true;
-    };
-    "showResizeHandle" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Show resize handle when hovering over tabs to adjust tab width";
-      default = true;
-    };
-    "openNewTabsInCompactMode" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Open all newly created tabs in compact mode by default";
+      description = "Switch to tab if it already exists for the channel you're navigating to";
       default = false;
     };
-    "newTabButtonBehavior" = lib.options.mkOption {
+    "createNewTabIfNotExists" = lib.options.mkOption {
       type = lib.types.bool;
-      description = "New tab (+) button follows tabs instead of staying pinned to the right";
-      default = true;
+      description = "Create a new tab if one doesn't exist for the channel you're navigating to";
+      default = false;
+    };
+    "enableRapidNavigation" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Replace the current tab instead of creating new ones when quickly navigating between channels";
+      default = false;
+    };
+    "rapidNavigationThreshold" = lib.options.mkOption {
+      type = lib.types.float;
+      description = "Time window (in seconds) for rapid navigation";
+      default = 3.0;
     };
     "oneTabPerServer" = lib.options.mkOption {
       type = lib.types.bool;
-      description = "Limit to one tab per server, so opening a new channel in that server will use the existing tab.";
+      description = "Limit to one tab per server, so opening a new channel in that server will use the existing tab";
       default = false;
     };
     "maxOpenTabs" = lib.options.mkOption {
@@ -1478,7 +1410,7 @@ in
     };
   };
   "consoleShortcuts" = {
-    enable = lib.options.mkEnableOption "Adds shorter Aliases for many things on the window. Run `shortcutList` for a list. (Shared between Vencord and Equicord)";
+    enable = lib.options.mkEnableOption "Adds shorter Aliases for many things on the window. Run `shortcutList` for a list. (Equicord-only)";
 
   };
   "contentWarning" = {
@@ -1608,11 +1540,16 @@ in
     };
   };
   "customIdle" = {
-    enable = lib.options.mkEnableOption "Allows you to set the time before Discord goes idle (or disable auto-idle) (Shared between Vencord and Equicord)";
+    enable = lib.options.mkEnableOption "Allows you to set the time before Discord goes idle (or disable auto-idle) (Equicord-only)";
     "idleTimeout" = lib.options.mkOption {
       type = lib.types.float;
       description = "Minutes before Discord goes idle (0 to disable auto-idle) (restart required)";
       default = 10.0;
+    };
+    "offlineTimeout" = lib.options.mkOption {
+      type = lib.types.float;
+      description = "Minutes of inactivity before going from idle to invisible (0 to disable)";
+      default = 0.0;
     };
     "remainInIdle" = lib.options.mkOption {
       type = lib.types.bool;
@@ -1865,17 +1802,17 @@ in
     };
     "mention1" = lib.options.mkOption {
       type = lib.types.str;
-      description = "Override for Mention 1 (@role)";
+      description = "Override for Mention 1";
       default = "{\"enabled\":false,\"selectedSound\":\"default\",\"volume\":100,\"useFile\":false}";
     };
     "mention2" = lib.options.mkOption {
       type = lib.types.str;
-      description = "Override for Mention 2 (@everyone)";
+      description = "Override for Mention 2 (Stream Ping)";
       default = "{\"enabled\":false,\"selectedSound\":\"default\",\"volume\":100,\"useFile\":false}";
     };
     "mention3" = lib.options.mkOption {
       type = lib.types.str;
-      description = "Override for Mention 3 (@here)";
+      description = "Override for Mention 3 (Audio Device Changed)";
       default = "{\"enabled\":false,\"selectedSound\":\"default\",\"volume\":100,\"useFile\":false}";
     };
     "message1" = lib.options.mkOption {
@@ -1885,12 +1822,12 @@ in
     };
     "message2" = lib.options.mkOption {
       type = lib.types.str;
-      description = "Override for Message 2 (Reply in Server)";
+      description = "Override for Message 2 (Activity Started)";
       default = "{\"enabled\":false,\"selectedSound\":\"default\",\"volume\":100,\"useFile\":false}";
     };
     "message3" = lib.options.mkOption {
       type = lib.types.str;
-      description = "Override for Message 3 (DMs and Group DMs)";
+      description = "Override for Message 3 (Current Channel)";
       default = "{\"enabled\":false,\"selectedSound\":\"default\",\"volume\":100,\"useFile\":false}";
     };
     "mute" = lib.options.mkOption {
@@ -2002,6 +1939,46 @@ in
       type = lib.types.str;
       description = "Override for Vibing Wumpus";
       default = "{\"enabled\":false,\"selectedSound\":\"default\",\"volume\":100,\"useFile\":false}";
+    };
+    "message1Dm" = lib.options.mkOption {
+      type = lib.types.str;
+      description = "Override for Direct Messages";
+      default = "{\"enabled\":false,\"selectedSound\":\"default\",\"volume\":100,\"useFile\":false}";
+    };
+    "message1GroupDm" = lib.options.mkOption {
+      type = lib.types.str;
+      description = "Override for Group DMs";
+      default = "{\"enabled\":false,\"selectedSound\":\"default\",\"volume\":100,\"useFile\":false}";
+    };
+    "message1Server" = lib.options.mkOption {
+      type = lib.types.str;
+      description = "Override for Server Messages";
+      default = "{\"enabled\":false,\"selectedSound\":\"default\",\"volume\":100,\"useFile\":false}";
+    };
+    "message1Reply" = lib.options.mkOption {
+      type = lib.types.str;
+      description = "Override for Replies to You";
+      default = "{\"enabled\":false,\"selectedSound\":\"default\",\"volume\":100,\"useFile\":false}";
+    };
+    "message1Mention" = lib.options.mkOption {
+      type = lib.types.str;
+      description = "Override for Mentions";
+      default = "{\"enabled\":false,\"selectedSound\":\"default\",\"volume\":100,\"useFile\":false}";
+    };
+    "message1Role" = lib.options.mkOption {
+      type = lib.types.str;
+      description = "Override for Role Mentions";
+      default = "{\"enabled\":false,\"selectedSound\":\"default\",\"volume\":100,\"useFile\":false}";
+    };
+    "message1Everyone" = lib.options.mkOption {
+      type = lib.types.str;
+      description = "Override for @everyone and @here";
+      default = "{\"enabled\":false,\"selectedSound\":\"default\",\"volume\":100,\"useFile\":false}";
+    };
+    "userRingtones" = lib.options.mkOption {
+      type = jsonAttrs;
+      description = "Ringtones for specific users";
+      default = { };
     };
     "soundpack" = lib.options.mkOption {
       type = lib.types.nullOr lib.types.str;
@@ -2363,8 +2340,35 @@ in
     enable = lib.options.mkEnableOption "Adds an option to duplicate a category with the same permissions. (Equicord-only)";
 
   };
+  "editEverything" = {
+    enable = lib.options.mkEnableOption "Customize how users, servers, roles, channels and group DMs appear in your Discord client. (Equicord-only)";
+    "users" = lib.options.mkOption {
+      type = jsonAttrs;
+      description = "";
+    };
+    "guilds" = lib.options.mkOption {
+      type = jsonAttrs;
+      description = "";
+    };
+    "channels" = lib.options.mkOption {
+      type = jsonAttrs;
+      description = "";
+    };
+    "roles" = lib.options.mkOption {
+      type = jsonAttrs;
+      description = "";
+    };
+    "names" = lib.options.mkOption {
+      type = jsonAttrs;
+      description = "";
+    };
+    "log" = lib.options.mkOption {
+      type = lib.types.listOf jsonAttrs;
+      description = "";
+    };
+  };
   "editUsers" = {
-    enable = lib.options.mkEnableOption "Customize how users appear in your Discord client. (Shared between Vencord and Equicord)";
+    enable = lib.options.mkEnableOption "Customize how users appear in your Discord client. (Vencord-only)";
     "users" = lib.options.mkOption {
       type = jsonAttrs;
       description = "";
@@ -2424,34 +2428,9 @@ in
   };
   "equiTweaks" = {
     enable = lib.options.mkEnableOption "A collection of small tweaks and fixes for Discord. (Equicord-only)";
-    "noMirroredCamera" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Prevents the camera from being mirrored on your screen (restart required)";
-      default = false;
-    };
-    "removeActivitySection" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Removes the activity section above member list (restart required)";
-      default = false;
-    };
-    "showYourOwnActivityButtons" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Discord hides your own activity buttons for some reason (restart required)";
-      default = false;
-    };
-    "refreshSlashCommands" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Refreshes Slash Commands to show newly added commands without restarting your client.";
-      default = false;
-    };
     "forceRoleIcon" = lib.options.mkOption {
       type = lib.types.bool;
       description = "Forces role icons to display next to messages in compact mode (restart required)";
-      default = false;
-    };
-    "accountStandingButton" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Show an account standing button in the header bar (restart required)";
       default = false;
     };
     "restoreFileDownloadButton" = lib.options.mkOption {
@@ -2464,49 +2443,19 @@ in
       description = "Stops you from typing markdown bullet points (stinky) (restart required)";
       default = false;
     };
-    "noModalAnimation" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Remove the 300ms long animation when opening or closing modals (restart required)";
-      default = false;
-    };
-    "disableAdoptTagPrompt" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Disable the prompt to adopt tags (restart required)";
-      default = false;
-    };
-    "disableHolidayNotifications" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Always use Discord's default notification sounds (restart required)";
-      default = false;
-    };
-    "jsonGateway" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Forces JSON on gateway reconnect (restart required)";
-      default = false;
-    };
-    "hideVoiceIndicatorForMutedChannels" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Hide voice indicator in server list when only active channels are muted (restart required)";
-      default = false;
-    };
-    "noOnboarding" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Skips the server onboarding by gaslighting it (restart required)";
-      default = false;
-    };
-    "removeChannelSuggestions" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Removes the Suggested channels category from the server sidebar (restart required)";
-      default = false;
-    };
-    "showAllBadges" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Shows every profile badge instead of collapsing the rest behind +n (restart required)";
-      default = false;
-    };
     "gifPickerTyping" = lib.options.mkOption {
       type = lib.types.bool;
       description = "Shows you as typing while the GIF picker is open (restart required)";
+      default = false;
+    };
+    "undoGifUnfavorite" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Keeps unfavorited GIFs grayed out in the GIF picker until you close it, so you can favorite them again (restart required)";
+      default = false;
+    };
+    "refreshSlashCommands" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Refreshes Slash Commands to show newly added commands without restarting your client.";
       default = false;
     };
     "enableAutoCorrect" = lib.options.mkOption {
@@ -2517,6 +2466,71 @@ in
     "autoCorrect" = lib.options.mkOption {
       type = lib.types.bool;
       description = "Use native autocorrection and text replacements in message editors";
+      default = false;
+    };
+    "removeActivitySection" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Removes the activity section above member list (restart required)";
+      default = false;
+    };
+    "hideVoiceIndicatorForMutedChannels" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Hide voice indicator in server list when only active channels are muted (restart required)";
+      default = false;
+    };
+    "removeChannelSuggestions" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Removes the Suggested channels category from the server sidebar (restart required)";
+      default = false;
+    };
+    "noOnboarding" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Skips the server onboarding by gaslighting it (restart required)";
+      default = false;
+    };
+    "disableAdoptTagPrompt" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Disable the prompt to adopt tags (restart required)";
+      default = false;
+    };
+    "showAllBadges" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Shows every profile badge instead of collapsing the rest behind +n (restart required)";
+      default = false;
+    };
+    "showYourOwnActivityButtons" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Discord hides your own activity buttons for some reason (restart required)";
+      default = false;
+    };
+    "accountStandingButton" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Show an account standing button in the header bar (restart required)";
+      default = false;
+    };
+    "removeChannelTabs" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Removes Discord's channel tabs (restart required)";
+      default = false;
+    };
+    "noMirroredCamera" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Prevents the camera from being mirrored on your screen (restart required)";
+      default = false;
+    };
+    "noModalAnimation" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Remove the 300ms long animation when opening or closing modals (restart required)";
+      default = false;
+    };
+    "disableHolidayNotifications" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Always use Discord's default notification sounds (restart required)";
+      default = false;
+    };
+    "jsonGateway" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Forces JSON on gateway reconnect (restart required)";
       default = false;
     };
   };
@@ -2681,6 +2695,11 @@ in
       description = "Allows sending fake emojis (also bypasses missing permission to use custom emojis) (restart required)";
       default = true;
     };
+    "enableFavoritesBypass" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Allow adding unlimited favorite channels. Any over Discord's limit are only saved on this client. (restart required)";
+      default = true;
+    };
     "enableStickerBypass" = lib.options.mkOption {
       type = lib.types.bool;
       description = "Allows sending fake stickers (also bypasses missing permission to use stickers) (restart required)";
@@ -2695,6 +2714,11 @@ in
       type = lib.types.str;
       description = "What text the hyperlink should use. {{NAME}} will be replaced with the emoji/sticker name.";
       default = "{{NAME}}";
+    };
+    "localFavorites" = lib.options.mkOption {
+      type = jsonAttrs;
+      description = "Favorite channels over Discord's limit per account";
+      default = { };
     };
     "stickerSize" = lib.options.mkOption {
       type = lib.types.enum [
@@ -2780,6 +2804,11 @@ in
     "localThumbnails" = lib.options.mkOption {
       type = lib.types.bool;
       description = "Generate file thumbnails locally instead of using an external service (placeholder.nin0.dev). Not compatible with mobile. Toggling this option will not affect existing favorites.";
+      default = false;
+    };
+    "uploadMedia" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Upload images and videos picked from the Media tab as files instead of sending a link. Only applies to media hosted on Discord.";
       default = false;
     };
   };
@@ -3198,7 +3227,7 @@ in
     };
   };
   "fullSearchContext" = {
-    enable = lib.options.mkEnableOption "Makes the message context menu in message search results have all options you'd expect (Shared between Vencord and Equicord)";
+    enable = lib.options.mkEnableOption "Makes the message context menu in message search results, pins and the inbox have all options you'd expect and adds a mention option for users in voice channels. (Equicord-only)";
 
   };
   "fullVcpfp" = {
@@ -3206,12 +3235,7 @@ in
 
   };
   "gameActivityToggle" = {
-    enable = lib.options.mkEnableOption "Adds a button next to the mic and deafen button to toggle game activity. Right click it to toggle Spotify activity. (Shared between Vencord and Equicord)";
-    "oldIcon" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Use the old icon style before Discord icon redesign";
-      default = false;
-    };
+    enable = lib.options.mkEnableOption "Adds a button next to the mic and deafen button to toggle game activity. Right click it to toggle Spotify activity or disable either for a set time. (Equicord-only)";
     "location" = lib.options.mkOption {
       type = lib.types.enum [
         "PANEL"
@@ -3219,6 +3243,16 @@ in
       ];
       description = "Where to show the game activity toggle button";
       default = "PANEL";
+    };
+    "oldIcon" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Use the old icon style before Discord icon redesign";
+      default = false;
+    };
+    "resumeTimes" = lib.options.mkOption {
+      type = jsonAttrs;
+      description = "";
+      default = { };
     };
   };
   "ghosted" = {
@@ -3259,9 +3293,14 @@ in
       description = "Only ghost DMs active within this timeframe\n\nValues: 0 = No limit, 3600000 = 1 hour, 86400000 = 1 day, 604800000 = 1 week, 2592000000 = 1 month";
       default = 0;
     };
+    "minMessageLength" = lib.options.mkOption {
+      type = lib.types.int;
+      description = "Ignore messages shorter than this many characters";
+      default = 0;
+    };
   };
   "gifCollections" = {
-    enable = lib.options.mkEnableOption "Allows you to create collections of gifs. (Equicord-only)";
+    enable = lib.options.mkEnableOption "Allows you to create collections of gifs, emojis and stickers, and keep favoriting gifs past Discord's limit. (Equicord-only)";
     "itemPrefix" = lib.options.mkOption {
       type = lib.types.str;
       description = "The prefix for gif items. (restart required)";
@@ -3536,6 +3575,24 @@ in
     "open" = lib.options.mkOption {
       type = lib.types.bool;
       description = "opened by default";
+      default = false;
+    };
+  };
+  "hideGroupDms" = {
+    enable = lib.options.mkEnableOption "Hide group DMs from your DM list without leaving them by right clicking them. (Equicord-only)";
+    "unhideOnMessage" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Unhide a group when it gets a new message, like closed DMs do.";
+      default = false;
+    };
+    "hiddenGroups" = lib.options.mkOption {
+      type = lib.types.listOf lib.types.str;
+      description = "Hidden group DMs";
+      default = [ ];
+    };
+    "showHidden" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Show hidden group DMs";
       default = false;
     };
   };
@@ -3926,6 +3983,10 @@ in
   };
   "lastActive" = {
     enable = lib.options.mkEnableOption "A plugin to jump to last active message from yourself or another user in a channel/server. (Equicord-only)";
+
+  };
+  "lastOnline" = {
+    enable = lib.options.mkEnableOption "Shows when your friends were last online in the friends list and on their profile. (Equicord-only)";
 
   };
   "limitlessScreenshare" = {
@@ -4429,6 +4490,11 @@ in
       description = "Whether to collapse deleted messages, similar to blocked messages (restart required)";
       default = false;
     };
+    "collapseEdits" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Only show the latest edit of messages with multiple edits until expanded";
+      default = false;
+    };
     "deleteStyle" = lib.options.mkOption {
       type = lib.types.enum [
         "text"
@@ -4555,6 +4621,11 @@ in
       description = "Always log DMs";
       default = true;
     };
+    "alwaysLogMentions" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Always log messages that mention you, including @everyone and role mentions, even if the server is not whitelisted.";
+      default = true;
+    };
     "alwaysLogCurrentChannel" = lib.options.mkOption {
       type = lib.types.bool;
       description = "Always log current selected channel. Blacklisted channels/users will still be ignored.";
@@ -4562,7 +4633,7 @@ in
     };
     "permanentlyRemoveLogByDefault" = lib.options.mkOption {
       type = lib.types.bool;
-      description = "Vencord's base MessageLogger remove log button wiil delete logs permanently";
+      description = "Vencord's base MessageLogger remove log button will delete logs permanently";
       default = false;
     };
     "hideMessageFromMessageLoggers" = lib.options.mkOption {
@@ -4572,13 +4643,21 @@ in
     };
     "showLogsButton" = lib.options.mkOption {
       type = lib.types.bool;
-      description = "Toggle to whenever show the toolbox or not (restart required)";
+      description = "Show a button that opens the logs.";
       default = true;
+    };
+    "logsButtonLocation" = lib.options.mkOption {
+      type = lib.types.enum [
+        "titlebar"
+        "toolbar"
+      ];
+      description = "Where to show the logs button.";
+      default = "titlebar";
     };
     "showWhereMessageIsFrom" = lib.options.mkOption {
       type = lib.types.bool;
       description = "Show message channel/author name and server name";
-      default = false;
+      default = true;
     };
     "messagesToDisplayAtOnceInLogs" = lib.options.mkOption {
       type = lib.types.int;
@@ -4752,6 +4831,19 @@ in
       type = lib.types.int;
       description = "Milliseconds until pasting is enabled again after a middle click.";
       default = 100;
+    };
+  };
+  "mobilePush" = {
+    enable = lib.options.mkEnableOption "Sends notifications to your phone as soon as you switch away from Discord, even while you are using your computer. (Equicord-only)";
+    "active" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Send notifications to your phone while Discord is open on this computer. The title bar button toggles this too.";
+      default = true;
+    };
+    "whileFocused" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Also send them while you are looking at Discord.";
+      default = false;
     };
   };
   "moreCommands" = {
@@ -5315,6 +5407,14 @@ in
       default = true;
     };
   };
+  "muteBeep" = {
+    enable = lib.options.mkEnableOption "Plays a beep when you talk while muted. (Equicord-only)";
+    "volume" = lib.options.mkOption {
+      type = lib.types.float;
+      description = "Beep volume.";
+      default = 50.0;
+    };
+  };
   "mutedServersActivityBadge" = {
     enable = lib.options.mkEnableOption "Keeps the servers activity badge visible even when server is muted. (Shared between Vencord and Equicord)";
 
@@ -5567,6 +5667,14 @@ in
     enable = lib.options.mkEnableOption "Strip canary/ptb from message links (Equicord-only)";
 
   };
+  "noticeDismisser" = {
+    enable = lib.options.mkEnableOption "Automatically dismisses notices that contain specific text, optionally only in a specific server. (Equicord-only)";
+    "rules" = lib.options.mkOption {
+      type = lib.types.listOf jsonAttrs;
+      description = "Rules for which notices to dismiss.";
+      default = [ ];
+    };
+  };
   "notificationTitle" = {
     enable = lib.options.mkEnableOption "Makes desktop notifications more informative (Equicord-only)";
 
@@ -5718,7 +5826,7 @@ in
     };
   };
   "permissionsViewer" = {
-    enable = lib.options.mkEnableOption "View the permissions a user or channel has, and the roles of a server (Shared between Vencord and Equicord)";
+    enable = lib.options.mkEnableOption "View the permissions a user or channel has, and the roles of a server (Equicord-only)";
     "permissionsSortOrder" = lib.options.mkOption {
       type = lib.types.enum [
         0
@@ -6348,6 +6456,14 @@ in
       default = false;
     };
   };
+  "randomEntranceSounds" = {
+    enable = lib.options.mkEnableOption "Plays a random entrance sound from the ones you picked when you join a voice channel. Requires Nitro. (Equicord-only)";
+    "sounds" = lib.options.mkOption {
+      type = lib.types.listOf jsonAttrs;
+      description = "";
+      default = [ ];
+    };
+  };
   "randomVoice" = {
     enable = lib.options.mkEnableOption "Adds a button near mute to join a random voice channel. (Equicord-only)";
     "keybind" = lib.options.mkOption {
@@ -6486,6 +6602,10 @@ in
     enable = lib.options.mkEnableOption "Replaces \"Minified React Error\" with the actual error. (Shared between Vencord and Equicord)";
 
   };
+  "reactionSearch" = {
+    enable = lib.options.mkEnableOption "Adds a search bar to the reactions list to find who reacted to a message. (Equicord-only)";
+
+  };
   "reactionTimestamps" = {
     enable = lib.options.mkEnableOption "Shows each reaction time in the reaction popout. (Equicord-only)";
 
@@ -6539,7 +6659,12 @@ in
     };
   };
   "relationshipNotifier" = {
-    enable = lib.options.mkEnableOption "Notifies you when a friend, group chat, or server removes you. (Equicord-only)";
+    enable = lib.options.mkEnableOption "Notifies you when a friend, group chat, or server removes you, or when your roles in a server change. (Equicord-only)";
+    "addedRoles" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Notify when a role is given to you";
+      default = true;
+    };
     "friendRequestCancels" = lib.options.mkOption {
       type = lib.types.bool;
       description = "Notify when a friend request is cancelled";
@@ -6565,6 +6690,11 @@ in
       description = "Notify you when starting discord if you were removed while offline.";
       default = true;
     };
+    "openDms" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Open your DMs with the user instead of their profile when clicking a notification.";
+      default = false;
+    };
     "roles" = lib.options.mkOption {
       type = lib.types.bool;
       description = "Notify when a role is removed from you";
@@ -6582,10 +6712,14 @@ in
   };
   "repeatMessages" = {
     enable = lib.options.mkEnableOption "Allows you to repeat messages quickly. If you hold shift while clicking the Repeat option, it will reply to the message. (Equicord-only)";
-
+    "pingMentions" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Ping users and roles mentioned in the repeated message.";
+      default = false;
+    };
   };
   "replaceGoogleSearch" = {
-    enable = lib.options.mkEnableOption "Replaces the Google search with different Engine(s) (Shared between Vencord and Equicord)";
+    enable = lib.options.mkEnableOption "Replaces the Google search with different Engine(s) (Equicord-only)";
     "customEngineName" = lib.options.mkOption {
       type = lib.types.nullOr lib.types.str;
       description = "Name of the custom search engine";
@@ -7058,6 +7192,56 @@ in
       default = 30.0;
     };
   };
+  "roleColorPalette" = {
+    enable = lib.options.mkEnableOption "Restrict role colors to your own palette or a readable range. (Equicord-only)";
+    "usePalette" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Replace role colors with the closest color in your palette. Turn off to limit their saturation and brightness instead. (restart required)";
+      default = true;
+    };
+    "colors" = lib.options.mkOption {
+      type = lib.types.listOf lib.types.str;
+      description = "";
+      default = [
+        "#f5e0dc"
+        "#f2cdcd"
+        "#f5c2e7"
+        "#cba6f7"
+        "#f38ba8"
+        "#eba0ac"
+        "#fab387"
+        "#f9e2af"
+        "#a6e3a1"
+        "#94e2d5"
+        "#89dceb"
+        "#74c7ec"
+        "#89b4fa"
+        "#b4befe"
+        "#cdd6f4"
+        "#a6adc8"
+      ];
+    };
+    "minSaturation" = lib.options.mkOption {
+      type = lib.types.float;
+      description = "Lowest saturation allowed. Gray roles stay gray. (restart required)";
+      default = 0.0;
+    };
+    "maxSaturation" = lib.options.mkOption {
+      type = lib.types.float;
+      description = "Highest saturation allowed. (restart required)";
+      default = 60.0;
+    };
+    "minBrightness" = lib.options.mkOption {
+      type = lib.types.float;
+      description = "Lowest brightness allowed. (restart required)";
+      default = 80.0;
+    };
+    "maxBrightness" = lib.options.mkOption {
+      type = lib.types.float;
+      description = "Highest brightness allowed. (restart required)";
+      default = 100.0;
+    };
+  };
   "rpcEditor" = {
     enable = lib.options.mkEnableOption "Edit the type and content of any Rich Presence (Equicord-only)";
 
@@ -7095,6 +7279,10 @@ in
   };
   "screenRecorder" = {
     enable = lib.options.mkEnableOption "Adds an option to record your screen and upload the recording to the channel (Equicord-only)";
+
+  };
+  "searchEverywhere" = {
+    enable = lib.options.mkEnableOption "Search messages across your DMs and all your servers at once. (Equicord-only)";
 
   };
   "searchFix" = {
@@ -8031,7 +8219,7 @@ in
     };
   };
   "splitLargeMessages" = {
-    enable = lib.options.mkEnableOption "Splits oversized messages into Discord-sized chunks before sending. (Equicord-only)";
+    enable = lib.options.mkEnableOption "Splits messages that are too long or have more than 10 attachments into multiple messages. (Equicord-only)";
     "sendDelay" = lib.options.mkOption {
       type = lib.types.float;
       description = "Minimum delay between each chunk in seconds.";
@@ -8076,16 +8264,16 @@ in
     };
   };
   "spotifyCrack" = {
-    enable = lib.options.mkEnableOption "Free listen along, no auto-pausing in voice chat, and allows activity to continue playing when idling (Shared between Vencord and Equicord)";
-    "noSpotifyAutoPause" = lib.options.mkOption {
-      type = lib.types.bool;
-      description = "Disable Spotify auto-pause (restart required)";
-      default = true;
-    };
+    enable = lib.options.mkEnableOption "Skips Discord's Spotify Premium check for listen along (playback still needs Premium), no auto-pausing in voice chat, and allows activity to continue playing when idling. (Equicord-only)";
     "keepSpotifyActivityOnIdle" = lib.options.mkOption {
       type = lib.types.bool;
       description = "Keep Spotify activity playing when idling (restart required)";
       default = false;
+    };
+    "noSpotifyAutoPause" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Disable Spotify auto-pause (restart required)";
+      default = true;
     };
   };
   "spotifyShareCommands" = {
@@ -8352,6 +8540,11 @@ in
       description = "Show time in 24h format";
       default = false;
     };
+    "showDayOfWeek" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Show the day of the week next to time.";
+      default = false;
+    };
     "showTimezoneInfo" = lib.options.mkOption {
       type = lib.types.bool;
       description = "Show timezone info next to time";
@@ -8571,6 +8764,11 @@ in
       description = "Target language (restart required)";
       default = "en";
     };
+    "autoChannels" = lib.options.mkOption {
+      type = lib.types.str;
+      description = "Channel, forum or category IDs to automatically translate, separated by commas. You can also right click a channel to toggle it.";
+      default = "";
+    };
     "toki" = lib.options.mkOption {
       type = lib.types.bool;
       description = "Enable Toki Pona (restart required)";
@@ -8788,7 +8986,17 @@ in
     };
   };
   "userMessagesPronouns" = {
-    enable = lib.options.mkEnableOption "Adds pronouns to chat user messages (Shared between Vencord and Equicord)";
+    enable = lib.options.mkEnableOption "Adds pronouns to chat user messages (Equicord-only)";
+    "autoLoad" = lib.options.mkOption {
+      type = lib.types.bool;
+      description = "Slowly load missing pronouns for people in the chat you have open. Sends extra requests to Discord.";
+      default = false;
+    };
+    "autoLoadDelay" = lib.options.mkOption {
+      type = lib.types.float;
+      description = "Seconds to wait between each loaded profile";
+      default = 5.0;
+    };
     "pronounsFormat" = lib.options.mkOption {
       type = lib.types.enum [
         "LOWERCASE"
@@ -9011,7 +9219,7 @@ in
 
   };
   "viewIcons" = {
-    enable = lib.options.mkEnableOption "Makes avatars and banners in user profiles clickable, adds View Icon/Banner/Avatar Decoration entries in the user, server and group channel context menu. (Shared between Vencord and Equicord)";
+    enable = lib.options.mkEnableOption "Makes avatars and banners in user profiles clickable, adds View Icon/Banner/Avatar Decoration entries in the user, server and group channel context menu. (Equicord-only)";
     "format" = lib.options.mkOption {
       type = lib.types.enum [
         "webp"
