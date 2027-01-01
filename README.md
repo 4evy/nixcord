@@ -21,32 +21,51 @@
 
 ## Binary cache
 
-Use the optional cache to download prebuilt mods and Goofcord instead of
-building them locally.
+Nixcord’s optional binary cache lets Nix download prebuilt mods and other
+packages instead of building them locally. Nix still downloads the Electron
+or Phoenix client directly from Discord and patches it locally.
 
-1. **Add the cache to Nix.** Put these lines in `nix.conf`:
+**1. Add the cache to Nix.** The URL tells Nix where to look. The public
+key tells Nix to trust packages signed by Nixcord. Choose the configuration
+that matches your installation.
 
-   ```ini
-   extra-substituters = https://github.com/4evy/nixcord/releases/download/nix-cache
-   extra-trusted-public-keys = nixcord-1:2M3lfHjqW+WLhAko6Gf36XPixO4BkMf/4cyytAHnIgA=
-   ```
+**NixOS or nix-darwin:** Add this to your system configuration and rebuild
+your system. The cache takes effect on subsequent builds.
 
-   For single-user Nix, use `~/.config/nix/nix.conf`. For multi-user Nix, use
-   `/etc/nix/nix.conf` (or your installer's custom config) and restart the Nix
-   daemon. On NixOS or nix-darwin, you can instead add each value as a one-item
-   list under the matching `nix.settings` key and rebuild your system.
+```nix
+nix.settings = {
+  extra-substituters = [
+    "https://github.com/4evy/nixcord/releases/download/nix-cache"
+  ];
+  extra-trusted-public-keys = [
+    "nixcord-1:2M3lfHjqW+WLhAko6Gf36XPixO4BkMf/4cyytAHnIgA="
+  ];
+};
+```
 
-2. **Use the prebuilt packages.** If you use a Nixcord flake module, add this
-   alongside `programs.nixcord.enable`, then rebuild as usual:
+**Other Nix installations:** Add these lines to `~/.config/nix/nix.conf`
+for single-user Nix. For multi-user Nix, use `/etc/nix/nix.conf` or your
+installer’s custom configuration file and restart the Nix daemon.
 
-   ```nix
-   programs.nixcord.useGlobalPkgs = false;
-   ```
+```ini
+extra-substituters = https://github.com/4evy/nixcord/releases/download/nix-cache
+extra-trusted-public-keys = nixcord-1:2M3lfHjqW+WLhAko6Gf36XPixO4BkMf/4cyytAHnIgA=
+```
 
-   This selects the same package set that Nixcord CI builds for the cache.
+**2. Match the cached packages.** By default, Nixcord uses your system’s
+Nixpkgs. If you use a Nixcord flake module, add this alongside
+`programs.nixcord.enable` and rebuild as usual:
 
-Nix still downloads Discord itself from Discord and assembles it locally.
-Custom packages and older pins may also need a local build.
+```nix
+programs.nixcord.useGlobalPkgs = false;
+```
+
+This selects the same Nixpkgs revision that Nixcord uses to build the cached
+packages. It doesn’t change Nixpkgs for the rest of your system.
+
+Nix needs an exact match for your platform and package inputs. If you use a
+custom package or an older pin, or CI hasn’t published your build yet, Nix
+builds the missing package locally.
 
 ## Choose your setup
 
