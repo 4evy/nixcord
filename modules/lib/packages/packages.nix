@@ -24,6 +24,7 @@ let
     let
       inherit (cfg.discord) electron phoenix;
       supports = packageSupportsOverride electron.package;
+      withMoonlight = electron.clientMod == "moonlight";
       # Nixpkgs selects the release channel by package name
       branchArgs =
         branch:
@@ -45,8 +46,12 @@ let
         vencord = if electron.clientMod == "vencord" then vencord else null;
         equicord = if electron.clientMod == "equicord" then equicord else null;
       }
-      // lib.attrsets.optionalAttrs (electron.clientMod == "moonlight") {
-        withMoonlight = true;
+      # Reset inherited Moonlight overrides without passing a new argument to
+      # older packages unless Moonlight is explicitly requested
+      // lib.attrsets.optionalAttrs (withMoonlight || supports "withMoonlight") {
+        inherit withMoonlight;
+      }
+      // lib.attrsets.optionalAttrs withMoonlight {
         moonlight = cfg.moonlight.package;
       }
       // lib.attrsets.optionalAttrs (supports "withDispatch") {
