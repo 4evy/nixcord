@@ -5,10 +5,10 @@ let
     source = {
       owner = "sunbird-tools";
       repo = "sunbird";
-      rev = "7d8e234aef672aebeb762bd130f5050b68880f87";
-      hash = "sha256-29nCqB7e2o3S0HoWBYwiWBxLuKbOHiRPKoChINERH+k=";
+      rev = "34e46491975a7ec122094c57d69e1af26cee97f9";
+      hash = "sha256-2lWzPWdy7+isMoH9+jkxsMUB9Y08n3EE2QEnYau8WjI=";
     };
-    cargoHash = "sha256-qU9e0ybbAWETLdj14Rr+KUNaOZeQCSA7DexIMAqC2NU=";
+    cargoHash = "sha256-elw8pN2q+EKyrsgnViiFk69mZ6TwQV4ctz0Oqt25AEI=";
   };
 in
 {
